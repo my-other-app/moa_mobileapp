@@ -80,6 +80,10 @@ import 'package:finnet/features/events/presentation/widgets/ticketing/ticket_typ
 import 'package:finnet/features/events/presentation/widgets/ticketing/waitlist_widgets.dart';
 import 'package:finnet/shared/widgets/event_card.dart'
     show EventCard, EventCardStatus;
+import 'package:finnet/shared/utils/share_origin.dart';
+import 'package:finnet/shared/widgets/app_spinner.dart';
+import 'package:finnet/shared/widgets/app_refresh.dart';
+import 'package:finnet/shared/widgets/app_share_button.dart';
 
 /// The `status` a card sends in its extras for an event that has already
 /// happened and that this person attended -- whether or not a certificate
@@ -117,6 +121,10 @@ class IndividualEventPage extends ConsumerStatefulWidget {
   /// A hidden ticket type a link named (`?ticket_type=`): shown with the
   /// others, and chosen on the form.
   final int? linkedTicketTypeId;
+
+  /// Pull down: the event, its page (speakers, agenda, team) and the
+  /// rest read again from the server.
+  static const refreshKey = ValueKey('event-page-refresh');
 
   const IndividualEventPage({
     super.key,
@@ -460,6 +468,15 @@ class _IndividualEventPageState extends ConsumerState<IndividualEventPage>
         // A call coming in, the app switcher opening: still on screen.
         break;
     }
+  }
+
+  /// Pulled down: everything on the page asked of the server again. The
+  /// website's part of the page (speakers, team, agenda's people) is read
+  /// afresh too: it is otherwise read once, when the page opens, so an
+  /// organiser's edit made while the page stayed open never showed.
+  Future<void> _refresh() async {
+    ref.invalidate(eventPageDetailsProvider(widget.ref));
+    await _fetchData();
   }
 
   /// Back online: the event again, over the saved copy shown offline. A
@@ -877,8 +894,8 @@ class _IndividualEventPageState extends ConsumerState<IndividualEventPage>
     await Share.share(
       name == null || name!.isEmpty ? link : '$name\n$link',
       subject: name,
-      sharePositionOrigin:
-          box == null ? null : box.localToGlobal(Offset.zero) & box.size,
+      sharePositionOrigin: anchoredShareOrigin(
+          box == null ? null : box.localToGlobal(Offset.zero) & box.size),
     );
   }
 
@@ -2053,12 +2070,17 @@ class _IndividualEventPageState extends ConsumerState<IndividualEventPage>
             ),
           IconButton(
             tooltip: 'Share event',
-            icon: const Icon(Icons.share_outlined),
+            icon: const AppShareIcon(),
             onPressed: _shareEvent,
           ),
         ],
       ),
-      body: SingleChildScrollView(
+      body: AppRefresh(
+        key: IndividualEventPage.refreshKey,
+        color: AppColors.ink,
+        onRefresh: _refresh,
+        child: SingleChildScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.all(16.0).copyWith(
           bottom: 100,
         ),
@@ -2551,6 +2573,7 @@ class _IndividualEventPageState extends ConsumerState<IndividualEventPage>
           ],
         ),
       ),
+      ),
       // BottomSheet - different UI based on status
       bottomSheet: _buildBottomSheet(context),
     );
@@ -2685,7 +2708,7 @@ class _IndividualEventPageState extends ConsumerState<IndividualEventPage>
                     ? const SizedBox(
                         width: 20,
                         height: 20,
-                        child: CircularProgressIndicator(
+                        child: AppSpinner(
                             strokeWidth: 2, color: Colors.white),
                       )
                     : Text(blocked ?? 'FINISH PAYMENT'),
@@ -2734,7 +2757,7 @@ class _IndividualEventPageState extends ConsumerState<IndividualEventPage>
                   ? const SizedBox(
                       width: 20,
                       height: 20,
-                      child: CircularProgressIndicator(
+                      child: AppSpinner(
                           strokeWidth: 2, color: Colors.white),
                     )
                   : const Text('CHECK PAYMENT'),
