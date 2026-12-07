@@ -1,12 +1,10 @@
 import 'dart:math' as math;
 
-import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:finnet/shared/widgets/club_logo.dart';
 import 'package:go_router/go_router.dart';
-import 'package:finnet/core/api/api_helper.dart';
-import 'package:finnet/core/utils/json_read.dart';
-import 'package:finnet/features/clubs/data/club_follow_service.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:finnet/features/clubs/data/club_list_actions.dart';
 import 'package:finnet/features/topics/domain/topic_emoji.dart';
 import 'package:finnet/features/topics/presentation/widgets/topic_chips.dart';
 import 'package:finnet/shared/motion.dart';
@@ -144,26 +142,16 @@ class _ExploreMoreClubCardState extends State<ExploreMoreClubCard> {
   //TODO: need to handle this toggle in a better way
   Future<void> _toggleFollow() async {
     Haptics.light();
-    final String endpoint;
-    if (!_isFollowing) {
-      endpoint = '/clubs/follow/${widget.id}';
-    } else {
-      endpoint = '/clubs/unfollow/${widget.id}';
-    }
-
     final asked = !_isFollowing;
 
     try {
-      Response<dynamic> res = await APIService.instance.request(
-          endpoint, DioMethod.post,
-          // A follow is credited to the club's tracking link, if one
-          // opened the app.
-          query: _isFollowing ? null : trackingQuery());
+      final said = await ProviderScope.containerOf(context, listen: false)
+          .read(clubListActionsProvider)
+          .setFollowing(widget.id, follow: asked);
       // The card may have gone while the server answered.
       if (!mounted) return;
       // What the server says now; a body without it, the change asked for.
-      final following =
-          jsonBool(jsonObject(res.data)?['is_following']) ?? asked;
+      final following = said ?? asked;
       setState(() {
         _isFollowing = following;
         // The count the card was shown with, moved by the change since.

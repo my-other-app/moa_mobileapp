@@ -5,11 +5,15 @@ import 'package:finnet/shared/widgets/club_tab_header.dart';
 import 'package:finnet/shared/widgets/explore_more_club_card.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../events/events_fakes.dart';
 
-Widget _app(Widget child) => MaterialApp(home: Scaffold(body: child));
+// In a ProviderScope, as the app is: the explore card follows through
+// clubListActionsProvider.
+Widget _app(Widget child) =>
+    ProviderScope(child: MaterialApp(home: Scaffold(body: child)));
 
 void main() {
   group('pinned clubs', () {

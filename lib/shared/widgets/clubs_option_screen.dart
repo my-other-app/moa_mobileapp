@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:finnet/shared/widgets/club_logo.dart';
-import 'package:finnet/core/api/api_helper.dart';
+import 'package:finnet/features/clubs/data/club_list_actions.dart';
 import 'package:finnet/core/resources/asset_resources.dart';
 import 'package:finnet/core/utils/error_utils.dart';
 import 'package:finnet/features/notifications/data/repositories/push_settings_repository_impl.dart';
@@ -95,10 +95,7 @@ class _ClubsOptionScreenState extends ConsumerState<ClubsOptionScreen> {
     setState(() => _isLoading = true);
 
     try {
-      await APIService.instance.request(
-        '/clubs/unfollow/${widget.clubId}',
-        DioMethod.post,
-      );
+      await ref.read(clubListActionsProvider).unfollow(widget.clubId);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -127,10 +124,7 @@ class _ClubsOptionScreenState extends ConsumerState<ClubsOptionScreen> {
     setState(() => _isLoading = true);
 
     try {
-      await APIService.instance.request(
-        '/clubs/hide/${widget.clubId}',
-        DioMethod.post,
-      );
+      await ref.read(clubListActionsProvider).toggleHidden(widget.clubId);
       final newHiddenState = !_isHidden;
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -163,10 +157,7 @@ class _ClubsOptionScreenState extends ConsumerState<ClubsOptionScreen> {
     setState(() => _isLoading = true);
 
     try {
-      await APIService.instance.request(
-        '/clubs/pin/${widget.clubId}',
-        DioMethod.post,
-      );
+      await ref.read(clubListActionsProvider).togglePinned(widget.clubId);
       final newPinnedState = !_isPinned;
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
