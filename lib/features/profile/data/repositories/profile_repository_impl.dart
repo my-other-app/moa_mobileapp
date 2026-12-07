@@ -94,6 +94,18 @@ class ProfileRepositoryImpl implements ProfileRepository {
   }
 
   @override
+  Future<Result<List<Organization>>> searchOrganizations(String query,
+      {int limit = 30}) async {
+    try {
+      final found =
+          await remoteDataSource.searchOrganizations(query, limit: limit);
+      return Either.right(found.map((e) => e.toEntity()).toList());
+    } catch (e) {
+      return Either.left(mapErrorToFailure(e));
+    }
+  }
+
+  @override
   Future<Result<List<Avatar>>> getAvatars() async {
     try {
       final response = await remoteDataSource.getAvatars();

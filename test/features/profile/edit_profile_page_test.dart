@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:finnet/core/error/either.dart';
+import 'package:finnet/core/error/failures.dart';
 import 'package:finnet/features/profile/data/repositories/profile_repository_impl.dart';
 import 'package:finnet/features/profile/domain/entities/profile_entity.dart';
 import 'package:finnet/features/profile/domain/repositories/profile_repository.dart';
@@ -27,6 +28,22 @@ class _Profiles implements ProfileRepository {
 
   UserProfile profile;
   int reads = 0;
+
+  /// The college list, read through the repository now; null fails.
+  List<Organization>? orgs = const [
+    Organization(id: 1, name: 'CET Trivandrum'),
+    Organization(id: 2, name: 'GEC Thrissur'),
+  ];
+  int orgReads = 0;
+
+  @override
+  Future<Result<List<Organization>>> getOrganizations() async {
+    orgReads++;
+    final list = orgs;
+    return list == null
+        ? Either.left(const ServerFailure(message: 'Server error'))
+        : Either.right(list);
+  }
 
   @override
   Future<UserProfile?> getSavedProfile() async => null;
@@ -59,12 +76,13 @@ void main() {
   /// Edit Profile, opened from a page that has the profile loaded (as the
   /// Profile tab has).
   Future<void> pumpEdit(WidgetTester tester,
-      {UserProfile profile = _asha}) async {
+      {UserProfile profile = _asha, bool orgsFail = false}) async {
     tester.view
       ..physicalSize = const Size(1200, 2600)
       ..devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     profiles = _Profiles(profile);
+    if (orgsFail) profiles.orgs = null;
 
     final router = GoRouter(routes: [
       GoRoute(
@@ -125,7 +143,7 @@ void main() {
     expect(find.text('GEC Thrissur'), findsOneWidget);
     expect(find.text('Edit Interests'), findsOneWidget);
     expect(find.text('Robotics'), findsOneWidget);
-    expect(api.sent('GET', '/orgs/list'), hasLength(1));
+    expect(profiles.orgReads, 1);
   });
 
   testWidgets(
@@ -311,9 +329,8 @@ void main() {
   testWidgets('when the college list cannot be read, SAVE keeps their college',
       (tester) async {
     api = useFakeApi()
-      ..on('GET', '/orgs/list', {'message': 'Server error'}, status: 500)
       ..on('POST', '/user/profile/update', {'message': 'Profile updated'});
-    await pumpEdit(tester);
+    await pumpEdit(tester, orgsFail: true);
 
     expect(find.text('GEC Thrissur'), findsOneWidget);
     await save(tester);

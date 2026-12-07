@@ -1,15 +1,15 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:dropdown_button2/dropdown_button2.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:finnet/core/api/api_helper.dart';
 import 'package:finnet/features/profile/presentation/providers/profile_provider.dart';
 import 'package:finnet/features/profile/presentation/widgets/change_avatar_sheet.dart';
 import 'package:finnet/features/profile/presentation/widgets/my_picture.dart';
-import 'package:finnet/features/auth/presentation/pages/onboarding_details_page.dart'
+import 'package:finnet/features/profile/domain/entities/profile_entity.dart'
     show Organization;
+import 'package:finnet/features/profile/presentation/widgets/organization_search_sheet.dart';
 import 'package:finnet/core/utils/error_utils.dart';
 import 'package:finnet/features/topics/presentation/widgets/interest_tags.dart';
 import 'package:finnet/shared/widgets/toast.dart';
@@ -40,7 +40,6 @@ class _EditProfilePageState extends ConsumerState<EditProfilePage> {
   /// Their college, or null for none: it is optional. SAVE sends it as
   /// `org_id`, and the server clears the college when `org_id` is left out.
   final ValueNotifier<Organization?> _collegeNameNotifier = ValueNotifier(null);
-  List<Organization> colleges = [];
   bool _isLoading = false;
 
   @override
@@ -59,11 +58,13 @@ class _EditProfilePageState extends ConsumerState<EditProfilePage> {
         // SAVE before the list arrives, or when it never does, keeps it.
         final org = initialProfile.organization;
         if (org != null) {
-          _collegeNameNotifier.value = Organization(id: org.id, name: org.name);
+          _collegeNameNotifier.value = org;
         }
       }
 
-      await fetchOrgDetails();
+      // Start reading the college list (once a session) so the search
+      // answers at once when opened.
+      if (mounted) ref.read(organizationIndexProvider);
     });
   }
 
@@ -73,32 +74,6 @@ class _EditProfilePageState extends ConsumerState<EditProfilePage> {
     _whatsappController.dispose();
     _collegeNameNotifier.dispose();
     super.dispose();
-  }
-
-  Future<void> fetchOrgDetails() async {
-    try {
-      final response =
-          await APIService.instance.request('/orgs/list', DioMethod.get);
-      final List data = response.data;
-      if (mounted) {
-        setState(() {
-          colleges = data.map((json) => Organization.fromJson(json)).toList();
-          // The dropdown matches its value by identity, so point it at the
-          // list's own entry for their college.
-          final chosen = _collegeNameNotifier.value;
-          if (chosen != null) {
-            for (final college in colleges) {
-              if (college.id == chosen.id) {
-                _collegeNameNotifier.value = college;
-                break;
-              }
-            }
-          }
-        });
-      }
-    } catch (e) {
-      debugPrint('Failed to fetch organizations: $e');
-    }
   }
 
   Widget _buildInputField({required String label, required Widget child}) {
@@ -245,105 +220,71 @@ class _EditProfilePageState extends ConsumerState<EditProfilePage> {
     );
   }
 
-  /// The list to pick from, with their own college first when the list
-  /// lacks it (it has not arrived, could not be read, or leaves it out).
-  List<Organization> _collegeChoices(Organization? college) =>
-      college == null || colleges.contains(college)
-          ? colleges
-          : [college, ...colleges];
+  Future<void> _pickCollege() async {
+    final picked = await showOrganizationSearchSheet(context);
+    if (!mounted || picked == null) return;
+    _collegeNameNotifier.value = picked;
+  }
 
+  /// Their college, picked by searching: the list can be every college in
+  /// the country, so it is never laid out whole in a menu.
   Widget _buildCollegeDropdown() {
     return ValueListenableBuilder<Organization?>(
       valueListenable: _collegeNameNotifier,
       builder: (_, college, __) => _buildInputField(
         label: 'College (if you are a student)',
-        child: DropdownButtonFormField2<Organization>(
-          value: college,
-          hint: _dropdownHint('Select your college'),
-          isExpanded: true,
-          buttonStyleData: const ButtonStyleData(
-            height: 40,
-            padding: EdgeInsets.only(right: 8),
-          ),
-          iconStyleData: const IconStyleData(
-            icon: Icon(Icons.keyboard_arrow_down, color: Color(0xFF2C333D)),
-          ),
-          dropdownStyleData: DropdownStyleData(
-            maxHeight: 300,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(8),
-              color: Colors.white,
-              boxShadow: [
-                BoxShadow(
-                  color: const Color(0xFF2C333D).withValues(alpha: 0.1),
-                  spreadRadius: 1,
-                  blurRadius: 4,
-                  offset: const Offset(0, 2),
-                ),
-              ],
+        child: InkWell(
+          onTap: _pickCollege,
+          borderRadius: BorderRadius.circular(8),
+          child: InputDecorator(
+            isEmpty: college == null,
+            decoration: InputDecoration(
+              hintText: 'Select your college',
+              hintStyle: const TextStyle(
+                color: Color(0xFFB4B4B4),
+                fontSize: 16,
+                fontFamily: 'DMSans',
+                fontWeight: FontWeight.w400,
+              ),
+              prefixIcon: const Padding(
+                padding: EdgeInsets.only(left: 16, right: 8),
+                child: Icon(Icons.school, size: 18, color: Color(0xFF2C333D)),
+              ),
+              prefixIconConstraints:
+                  const BoxConstraints(minWidth: 40, minHeight: 40),
+              // Optional, so it can be taken off again.
+              suffixIcon: college == null
+                  ? const Icon(Icons.keyboard_arrow_down,
+                      color: Color(0xFF2C333D))
+                  : IconButton(
+                      key: EditProfilePage.clearCollegeKey,
+                      tooltip: 'Remove college',
+                      icon: const Icon(Icons.close,
+                          size: 18, color: Color(0xFF2C333D)),
+                      onPressed: () => _collegeNameNotifier.value = null,
+                    ),
+              contentPadding:
+                  const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(8),
+                borderSide:
+                    const BorderSide(color: Color(0xFF2C333D), width: 0.5),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(8),
+                borderSide:
+                    const BorderSide(color: Color(0xFF2C333D), width: 0.5),
+              ),
             ),
-            offset: const Offset(0, -4),
-            scrollbarTheme: ScrollbarThemeData(
-              radius: const Radius.circular(40),
-              thickness: WidgetStateProperty.all(6),
-              thumbVisibility: WidgetStateProperty.all(true),
-            ),
-          ),
-          menuItemStyleData: const MenuItemStyleData(
-            height: 40,
-            padding: EdgeInsets.symmetric(horizontal: 16),
-          ),
-          style: _inputTextStyle,
-          decoration: InputDecoration(
-            hintText: 'Select your college',
-            hintStyle: const TextStyle(
-              color: Color(0xFFB4B4B4),
-              fontSize: 16,
-              fontFamily: 'DMSans',
-              fontWeight: FontWeight.w400,
-            ),
-            prefixIcon: const Padding(
-              padding: EdgeInsets.only(left: 16, right: 8),
-              child: Icon(Icons.school, size: 18, color: Color(0xFF2C333D)),
-            ),
-            prefixIconConstraints:
-                const BoxConstraints(minWidth: 40, minHeight: 40),
-            // Optional, so it can be taken off again.
-            suffixIcon: college == null
+            child: college == null
                 ? null
-                : IconButton(
-                    key: EditProfilePage.clearCollegeKey,
-                    tooltip: 'Remove college',
-                    icon: const Icon(Icons.close,
-                        size: 18, color: Color(0xFF2C333D)),
-                    onPressed: () => _collegeNameNotifier.value = null,
+                : Text(
+                    college.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: _inputTextStyle,
                   ),
-            contentPadding:
-                const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(8),
-              borderSide:
-                  const BorderSide(color: Color(0xFF2C333D), width: 0.5),
-            ),
-            enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(8),
-              borderSide:
-                  const BorderSide(color: Color(0xFF2C333D), width: 0.5),
-            ),
-            focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(8),
-              borderSide: const BorderSide(color: Color(0xFF2C333D), width: 1),
-            ),
           ),
-          items: _collegeChoices(college).map((Organization college) {
-            return DropdownMenuItem<Organization>(
-              value: college,
-              child: Text(college.name, style: _inputTextStyle),
-            );
-          }).toList(),
-          onChanged: (Organization? newValue) {
-            _collegeNameNotifier.value = newValue;
-          },
         ),
       ),
     );
@@ -521,16 +462,4 @@ class _EditProfilePageState extends ConsumerState<EditProfilePage> {
         fontFamily: 'DMSans',
         fontWeight: FontWeight.w400,
       );
-
-  Widget _dropdownHint(String hint) {
-    return Text(
-      hint,
-      style: const TextStyle(
-        color: Color(0xFFB4B4B4),
-        fontSize: 16,
-        fontFamily: 'DMSans',
-        fontWeight: FontWeight.w400,
-      ),
-    );
-  }
 }

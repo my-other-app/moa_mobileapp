@@ -28,6 +28,11 @@ abstract class ProfileRemoteDataSource {
   /// Get available organizations.
   Future<List<OrganizationModel>> getOrganizations();
 
+  /// `GET /orgs/search?q=&limit=`: not on the server yet
+  /// (docs/app-scale/BACKEND_NEEDS.md); [getOrganizations] is used until it is.
+  Future<List<OrganizationModel>> searchOrganizations(String query,
+      {int limit = 30});
+
   /// The preset avatars an admin keeps. Saved for everyone (the same
   /// list for all), so the picker opens on them at once next time.
   Future<List<AvatarModel>> getAvatars();
@@ -119,6 +124,17 @@ class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
     final List<dynamic> data = _listFrom(response.data);
     return data
         .map((e) => OrganizationModel.fromJson(e as Map<String, dynamic>))
+        .toList();
+  }
+
+  @override
+  Future<List<OrganizationModel>> searchOrganizations(String query,
+      {int limit = 30}) async {
+    final response = await _dio
+        .get('/orgs/search', queryParameters: {'q': query, 'limit': limit});
+    return _listFrom(response.data)
+        .whereType<Map<String, dynamic>>()
+        .map(OrganizationModel.fromJson)
         .toList();
   }
 

@@ -27,6 +27,10 @@ abstract class ProfileRepository {
   /// Get list of available organizations.
   Future<Result<List<Organization>>> getOrganizations();
 
+  /// Organisations by name, from the server's search (not live yet).
+  Future<Result<List<Organization>>> searchOrganizations(String query,
+      {int limit = 30});
+
   /// Get list of available avatars.
   Future<Result<List<Avatar>>> getAvatars();
 

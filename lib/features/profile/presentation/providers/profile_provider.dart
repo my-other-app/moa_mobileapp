@@ -1,3 +1,4 @@
+import 'package:finnet/features/profile/domain/search/organization_search.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -432,6 +433,36 @@ final organizationsProvider = FutureProvider<List<Organization>>((ref) async {
     (orgs) => orgs,
   );
 });
+
+/// Every organisation, indexed for search by name: built once a session
+/// from [organizationsProvider] (one `/orgs/list` read shared by every
+/// picker).
+final organizationIndexProvider = FutureProvider<OrgIndex>((ref) async {
+  final orgs = await ref.watch(organizationsProvider.future);
+  // Nothing came (offline, a failure): read again next time it is asked.
+  if (orgs.isEmpty) {
+    Future.microtask(() => ref.invalidate(organizationsProvider));
+  }
+  return OrgIndex(orgs);
+});
+
+/// How the college pickers search. Once `GET /orgs/search` is live
+/// (docs/app-scale/BACKEND_NEEDS.md) the one change is
+/// `_searchFromList` -> `_searchOnServer` here.
+final organizationSearchProvider =
+    Provider<OrganizationSearch>((ref) => _searchFromList(ref));
+
+OrganizationSearch _searchFromList(Ref ref) =>
+    IndexedOrganizationSearch(() => ref.read(organizationIndexProvider.future));
+
+// ignore: unused_element
+OrganizationSearch _searchOnServer(Ref ref) =>
+    ServerOrganizationSearch((query, limit) async {
+      final found = await ref
+          .read(profileRepositoryProvider)
+          .searchOrganizations(query, limit: limit);
+      return found.fold((_) => const <Organization>[], (orgs) => orgs);
+    });
 
 /// The preset avatars: the list saved on this phone at once, then the
 /// server's. With nothing saved, a failure is the provider's error (the

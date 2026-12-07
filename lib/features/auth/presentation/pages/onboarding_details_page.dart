@@ -4,7 +4,12 @@ import 'package:go_router/go_router.dart';
 import 'package:finnet/features/auth/presentation/sign_in_gate.dart';
 import 'package:finnet/core/api/api_helper.dart';
 import 'package:finnet/core/utils/error_utils.dart';
-import 'package:dropdown_button2/dropdown_button2.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:finnet/features/profile/domain/entities/profile_entity.dart'
+    show Organization;
+import 'package:finnet/features/profile/presentation/providers/profile_provider.dart'
+    show organizationIndexProvider;
+import 'package:finnet/features/profile/presentation/widgets/organization_search_sheet.dart';
 import 'package:dio/dio.dart';
 import 'package:finnet/shared/widgets/app_spinner.dart';
 
@@ -18,21 +23,6 @@ bool isProfileAlreadyExists(Object error) {
   final api = apiExceptionOf(error);
   return api?.errorCode == 'PROFILE_EXISTS' ||
       api?.serverMessage == 'Profile already exists';
-}
-
-// Organization model
-class Organization {
-  final int id;
-  final String name;
-
-  Organization({required this.id, required this.name});
-
-  factory Organization.fromJson(Map<String, dynamic> json) {
-    return Organization(
-      id: json['id'] ?? 0,
-      name: json['name'] ?? '',
-    );
-  }
 }
 
 class OnboardingDetailsPage extends StatefulWidget {
@@ -51,8 +41,6 @@ class _OnboardingDetailsPageState extends State<OnboardingDetailsPage> {
   final TextEditingController _whatsappController = TextEditingController();
   Organization? _selectedOrganization;
   bool _autovalidateMode = false;
-  List<Organization> _orgList = [];
-  final TextEditingController _searchController = TextEditingController();
   bool _isLoading = false;
 
   @override
@@ -66,21 +54,20 @@ class _OnboardingDetailsPageState extends State<OnboardingDetailsPage> {
     fetchOrganizations();
   }
 
-  // Fetch organization list from API.
-  Future<void> fetchOrganizations() async {
-    try {
-      final response =
-          await APIService.instance.request('/orgs/list', DioMethod.get);
-      // The page may have gone while the list loaded.
+  // Start reading the college list now, once a session, so the search
+  // answers at once when opened.
+  void fetchOrganizations() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      final data = response.data;
-      if (data is! List) return;
-      setState(() {
-        _orgList = data.map((json) => Organization.fromJson(json)).toList();
-      });
-    } catch (error) {
-      // Error handled silently - UI shows empty org list
-    }
+      ProviderScope.containerOf(context, listen: false)
+          .read(organizationIndexProvider);
+    });
+  }
+
+  Future<void> _pickOrganization() async {
+    final picked = await showOrganizationSearchSheet(context);
+    if (!mounted || picked == null) return;
+    setState(() => _selectedOrganization = picked);
   }
 
   // Function to create the user profile by calling the POST API.
@@ -170,7 +157,6 @@ class _OnboardingDetailsPageState extends State<OnboardingDetailsPage> {
   void dispose() {
     _nameController.dispose();
     _whatsappController.dispose();
-    _searchController.dispose();
     super.dispose();
   }
 
@@ -371,83 +357,46 @@ class _OnboardingDetailsPageState extends State<OnboardingDetailsPage> {
               borderRadius: BorderRadius.circular(8),
             ),
           ),
-          child: DropdownButtonHideUnderline(
-            child: DropdownButton2<Organization>(
-              isExpanded: true,
-              hint: Row(
-                children: const [
-                  Icon(Icons.search, size: 18, color: Color(0xFF2C333D)),
-                  SizedBox(width: 8),
-                  Text(
-                    'Search Your Organization',
-                    style: TextStyle(
-                      color: Color(0xFFB4B4B4),
-                      fontSize: 16,
-                      fontFamily: 'DMSans',
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                ],
-              ),
-              items: _orgList
-                  .map((org) => DropdownMenuItem<Organization>(
-                        value: org,
-                        child: Text(
-                          org.name,
-                          style: const TextStyle(
-                            fontSize: 16,
-                            fontFamily: 'DMSans',
-                            fontWeight: FontWeight.w500,
+          // The college list can be thousands long: a search sheet, never
+          // a menu of every college laid out at once.
+          child: InkWell(
+            onTap: _pickOrganization,
+            borderRadius: BorderRadius.circular(8),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: _selectedOrganization == null
+                        ? const Row(
+                            children: [
+                              Icon(Icons.search,
+                                  size: 18, color: Color(0xFF2C333D)),
+                              SizedBox(width: 8),
+                              Text(
+                                'Search Your Organization',
+                                style: TextStyle(
+                                  color: Color(0xFFB4B4B4),
+                                  fontSize: 16,
+                                  fontFamily: 'DMSans',
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                            ],
+                          )
+                        : Text(
+                            _selectedOrganization!.name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 16,
+                              fontFamily: 'DMSans',
+                              fontWeight: FontWeight.w500,
+                            ),
                           ),
-                        ),
-                      ))
-                  .toList(),
-              value: _selectedOrganization,
-              onChanged: (value) {
-                setState(() {
-                  _selectedOrganization = value;
-                });
-              },
-              buttonStyleData: ButtonStyleData(
-                padding: const EdgeInsets.symmetric(horizontal: 8),
-                height: 44,
-              ),
-              dropdownStyleData: DropdownStyleData(
-                maxHeight: 300,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(8),
-                  color: Colors.white,
-                ),
-                offset: const Offset(0, -4),
-                scrollbarTheme: ScrollbarThemeData(
-                  radius: const Radius.circular(40),
-                  thickness: WidgetStateProperty.all(6),
-                  thumbVisibility: WidgetStateProperty.all(true),
-                ),
-              ),
-              dropdownSearchData: DropdownSearchData<Organization>(
-                searchController: _searchController,
-                searchInnerWidget: Padding(
-                  padding: const EdgeInsets.all(8),
-                  child: TextField(
-                    controller: _searchController,
-                    decoration: const InputDecoration(
-                      isDense: true,
-                      contentPadding:
-                          EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                      hintText: 'Search...',
-                    ),
-                    onChanged: (value) {
-                      setState(() {});
-                    },
                   ),
-                ),
-                searchInnerWidgetHeight: 50,
-                searchMatchFn: (item, searchValue) {
-                  return item.value!.name
-                      .toLowerCase()
-                      .contains(searchValue.toLowerCase());
-                },
+                  const Icon(Icons.arrow_drop_down),
+                ],
               ),
             ),
           ),
