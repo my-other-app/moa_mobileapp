@@ -535,7 +535,10 @@ class _EditPublicProfilePageState extends ConsumerState<EditPublicProfilePage> {
                               color: AppColors.softGrey,
                               child: const Icon(Icons.work_outline, size: 20))
                           : AppNetworkImage(
-                              url: project.image, fit: BoxFit.cover),
+                              url: project.image,
+                              width: 56,
+                              height: 40,
+                              fit: BoxFit.cover),
                     ),
                   ),
                   title: Text(project.title),

@@ -329,7 +329,11 @@ class _ProjectSheetState extends ConsumerState<ProjectSheet> {
                           ? Container(
                               color: AppColors.softGrey,
                               child: const Icon(Icons.image_outlined))
-                          : AppNetworkImage(url: image, fit: BoxFit.cover),
+                          : AppNetworkImage(
+                              url: image,
+                              width: 96,
+                              height: 54,
+                              fit: BoxFit.cover),
                     ),
                   ),
                   const SizedBox(width: 12),
