@@ -4,6 +4,10 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:finnet/core/network/network_status.dart';
 import 'package:finnet/core/cache/saved_then_fresh.dart';
+import 'package:finnet/core/error/either.dart';
+import 'package:finnet/core/error/failure_mapper.dart';
+import 'package:finnet/features/discover/domain/discover_paging.dart';
+import 'package:finnet/features/discover/presentation/providers/paged_list.dart';
 import 'package:finnet/features/profile/data/certificate_documents.dart';
 import 'package:finnet/features/profile/data/datasources/certificate_pin_store.dart';
 import 'package:finnet/features/profile/data/datasources/certificate_remote_datasource.dart';
@@ -25,6 +29,105 @@ final certificatesProvider = StreamProvider<List<Certificate>>((ref) {
   );
 });
 
+typedef CertificatesPagedState = PagedState<Certificate, Object?>;
+
+/// The certificates list, a page at a time ([CertificateRemoteDataSource
+/// .certificatesPage]): opening the screen reads one page, not every
+/// registration the person ever made. Search, another order and the
+/// pinned tab need the whole list; [CertificatesPager.loadAll] reads the
+/// rest then, and only then.
+final certificatesPagedProvider =
+    StateNotifierProvider<CertificatesPager, CertificatesPagedState>((ref) {
+  final notifier =
+      CertificatesPager(ref.watch(certificateRemoteDataSourceProvider))..load();
+  refreshWhenBackOnline(ref, notifier);
+  return notifier;
+});
+
+class CertificatesPager extends PagedNotifier<Certificate, Object?> {
+  CertificatesPager(this._source);
+
+  final CertificateRemoteDataSource _source;
+
+  /// Pages [loadAll] reads at most (each up to ~150 registrations).
+  static const maxPagesForAll = 40;
+
+  @override
+  Future<Result<PageWithMeta<Certificate, Object?>>> fetchPage(
+      PageRequest page) async {
+    try {
+      final got = await _source.certificatesPage(cursor: page.after);
+      return Either.right((_pageOf(got), null));
+    } catch (e) {
+      return Either.left(mapErrorToFailure(e));
+    }
+  }
+
+  @override
+  Future<PageWithMeta<Certificate, Object?>?> savedFirstPage() async {
+    try {
+      final saved = await _source.savedFirstCertificatesPage();
+      return saved == null ? null : (_pageOf(saved), null);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static DiscoverPage<Certificate> _pageOf(CertificatePage page) =>
+      DiscoverPage<Certificate>(
+        items: page.items,
+        total: page.items.length,
+        cursored: true,
+        cursor: page.next,
+      );
+
+  @override
+  Object keyOf(Certificate item) => item.ticketId;
+
+  bool _loadingAll = false;
+
+  /// Read the rest of the list (search, another order, the pinned tab).
+  /// Stops at the end, on a failed page, or after [maxPagesForAll].
+  Future<void> loadAll() async {
+    if (_loadingAll) return;
+    _loadingAll = true;
+    try {
+      for (var i = 0; i < maxPagesForAll && mounted; i++) {
+        // The first page is still on its way: wait for it.
+        while (mounted && state.isLoading) {
+          await Future<void>.delayed(const Duration(milliseconds: 50));
+        }
+        if (!mounted || !state.hasMore || state.loadMoreError != null) break;
+        await loadMore();
+      }
+    } finally {
+      _loadingAll = false;
+    }
+  }
+}
+
+/// Whether what the list shows needs every certificate, not just the pages
+/// read: a search, an order other than newest, or the pinned tab.
+bool certificatesNeedAll({
+  required String query,
+  required CertificateSort sort,
+  required bool pinnedOnly,
+}) =>
+    pinnedOnly || query.trim().isNotEmpty || sort != CertificateSort.newest;
+
+/// The list as one tab shows it, worked out once each time the pages,
+/// the search, the order or the pins change -- not in every build.
+final shownCertificatesProvider =
+    Provider.family<List<Certificate>, bool>((ref, pinnedOnly) {
+  final all = ref.watch(certificatesPagedProvider.select((s) => s.items));
+  return applyCertificateFilters(
+    all,
+    query: ref.watch(certificateSearchProvider),
+    sort: ref.watch(certificateSortProvider),
+    onlyPinned: pinnedOnly ? ref.watch(pinnedCertificatesProvider) : null,
+  );
+});
+
 /// Certificate [ticketId]'s render as kept on the phone, or null. Reads
 /// the disk only: the list's thumbnails show it, [certificatesKeptProvider]
 /// and the certificate screen fill it.
@@ -39,11 +142,31 @@ final keptCertificateImageProvider =
 final certificatesKeptProvider = Provider<void>((ref) {
   final documents = ref.watch(certificateDocumentsProvider);
   final network = ref.watch(networkStatusProvider);
-  ref.listen<AsyncValue<List<Certificate>>>(certificatesProvider, (_, next) {
-    final certificates = next.valueOrNull;
+  void keep(List<Certificate>? certificates) {
     if (certificates == null || certificates.isEmpty) return;
     // Nothing to ask for with no network; the list is read again, and this
     // runs again, when it is back.
+    if (network.isOffline) return;
+    unawaited(documents.prefetch(
+      certificates,
+      onKept: (id) => ref.invalidate(keptCertificateImageProvider(id)),
+    ));
+  }
+
+  // The pages the list has read, as they come.
+  ref.listen<List<Certificate>>(
+      certificatesPagedProvider.select((s) => s.items), (_, next) => keep(next),
+      fireImmediately: true);
+});
+
+/// As [certificatesKeptProvider], for the whole list a certificate link
+/// reads ([certificatesProvider]).
+final allCertificatesKeptProvider = Provider<void>((ref) {
+  final documents = ref.watch(certificateDocumentsProvider);
+  final network = ref.watch(networkStatusProvider);
+  ref.listen<AsyncValue<List<Certificate>>>(certificatesProvider, (_, next) {
+    final certificates = next.valueOrNull;
+    if (certificates == null || certificates.isEmpty) return;
     if (network.isOffline) return;
     unawaited(documents.prefetch(
       certificates,

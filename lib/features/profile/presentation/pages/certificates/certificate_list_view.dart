@@ -21,75 +21,88 @@ class CertificateListView extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final certificatesAsync = ref.watch(certificatesProvider);
     // Each listed certificate's render and PDF, kept in the background.
     ref.watch(certificatesKeptProvider);
-    final pinned = ref.watch(pinnedCertificatesProvider);
+    final paged = ref.watch(certificatesPagedProvider.select((s) => (
+          loading: s.isLoading,
+          error: s.error,
+          more: s.hasMore,
+          loadingMore: s.isLoadingMore,
+        )));
+    final notifier = ref.read(certificatesPagedProvider.notifier);
     final query = ref.watch(certificateSearchProvider);
-    final sort = ref.watch(certificateSortProvider);
+    final needAll = ref.watch(certificateSortProvider.select((sort) =>
+        certificatesNeedAll(query: query, sort: sort, pinnedOnly: pinnedOnly)));
+    // Searched, sorted and pinned once per change, in a provider.
+    final shown = ref.watch(shownCertificatesProvider(pinnedOnly));
 
-    return certificatesAsync.when(
-      loading: () => const Center(child: AppSpinner()),
-      error: (error, _) => _CertificatesError(
-        onRetry: () => ref.invalidate(certificatesProvider),
+    if (needAll && paged.more) {
+      // A search or another order is over the whole list: read the rest,
+      // after this frame.
+      Future.microtask(notifier.loadAll);
+    }
+
+    if (paged.loading) return const Center(child: AppSpinner());
+    if (paged.error != null) {
+      return _CertificatesError(onRetry: notifier.load);
+    }
+
+    if (shown.isEmpty) {
+      if (paged.more || paged.loadingMore) {
+        return const Center(child: AppSpinner());
+      }
+      // Three different nothings, and they mean different things: you
+      // have none, you have pinned none, or your search matched none.
+      if (query.trim().isNotEmpty) {
+        return _EmptyMessage(
+          icon: Icons.search_off,
+          title: 'Nothing matches "${query.trim()}"',
+          subtitle: 'Try a different event, club or type.',
+        );
+      }
+      if (pinnedOnly) {
+        return const _EmptyMessage(
+          icon: Icons.push_pin_outlined,
+          title: 'No pinned certificates',
+          subtitle: 'Open a certificate and tap Pin It to keep it here.',
+        );
+      }
+      return const NoCertificatePage();
+    }
+
+    final footer = paged.more ? 1 : 0;
+    return AppRefresh(
+      onRefresh: notifier.refresh,
+      child: ListView.separated(
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
+        itemCount: shown.length + footer,
+        separatorBuilder: (_, __) => const SizedBox(height: 16),
+        itemBuilder: (context, index) {
+          if (index >= shown.length) {
+            // The end of what is read: the next page, once.
+            Future.microtask(notifier.loadMore);
+            return const Center(child: AppSpinner());
+          }
+          final certificate = shown[index];
+
+          return CertificateListCard(
+            // The whole certificate, at its own shape, in a slot as
+            // wide as one: cropped to a square it was a strip of its
+            // middle, which looked nothing like what the club sent.
+            leadingWidth: CertificateListCard.documentWidth,
+            leading: CertificateThumbnail(ticketId: certificate.ticketId),
+            title: certificate.title,
+            organization: certificate.clubName ?? '',
+            type: certificate.eventType ?? '',
+            date: _formatDate(certificate.issuedOn),
+            imageUrl: certificate.thumbnailUrl ?? '',
+            onTap: () => context.push(
+              '/profile/certificates/${certificate.ticketId}',
+              extra: {'certificate': certificate},
+            ),
+          );
+        },
       ),
-      data: (all) {
-        final shown = applyCertificateFilters(
-          all,
-          query: query,
-          sort: sort,
-          onlyPinned: pinnedOnly ? pinned : null,
-        );
-
-        if (shown.isEmpty) {
-          // Three different nothings, and they mean different things: you
-          // have none, you have pinned none, or your search matched none.
-          if (query.trim().isNotEmpty) {
-            return _EmptyMessage(
-              icon: Icons.search_off,
-              title: 'Nothing matches "${query.trim()}"',
-              subtitle: 'Try a different event, club or type.',
-            );
-          }
-          if (pinnedOnly) {
-            return const _EmptyMessage(
-              icon: Icons.push_pin_outlined,
-              title: 'No pinned certificates',
-              subtitle: 'Open a certificate and tap Pin It to keep it here.',
-            );
-          }
-          return const NoCertificatePage();
-        }
-
-        return AppRefresh(
-          onRefresh: () async => ref.invalidate(certificatesProvider),
-          child: ListView.separated(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
-            itemCount: shown.length,
-            separatorBuilder: (_, __) => const SizedBox(height: 16),
-            itemBuilder: (context, index) {
-              final certificate = shown[index];
-
-              return CertificateListCard(
-                // The whole certificate, at its own shape, in a slot as
-                // wide as one: cropped to a square it was a strip of its
-                // middle, which looked nothing like what the club sent.
-                leadingWidth: CertificateListCard.documentWidth,
-                leading: CertificateThumbnail(ticketId: certificate.ticketId),
-                title: certificate.title,
-                organization: certificate.clubName ?? '',
-                type: certificate.eventType ?? '',
-                date: _formatDate(certificate.issuedOn),
-                imageUrl: certificate.thumbnailUrl ?? '',
-                onTap: () => context.push(
-                  '/profile/certificates/${certificate.ticketId}',
-                  extra: {'certificate': certificate},
-                ),
-              );
-            },
-          ),
-        );
-      },
     );
   }
 }

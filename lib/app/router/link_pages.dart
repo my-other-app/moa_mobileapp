@@ -201,7 +201,7 @@ class CertificateLinkPage extends ConsumerWidget {
     final mine = ref.watch(certificatesProvider);
     // Opened from an event's VIEW CERTIFICATE: the person's other
     // certificates are kept for offline too, as the list keeps them.
-    ref.watch(certificatesKeptProvider);
+    ref.watch(allCertificatesKeptProvider);
     return mine.when(
       data: (certificates) {
         final certificate = _find(certificates);
