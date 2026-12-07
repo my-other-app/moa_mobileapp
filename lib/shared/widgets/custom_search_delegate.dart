@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:finnet/common/models/events/cohost_model.dart';
-import 'package:finnet/core/api/api_helper.dart';
+import 'package:finnet/core/api/list_source.dart';
 import 'package:finnet/core/utils/error_utils.dart';
 import 'package:finnet/core/utils/json_read.dart';
 import 'package:finnet/features/clubs/domain/club_summary.dart';
@@ -39,9 +39,9 @@ String clubSearchEndpoint(String query) =>
     '/clubs/list?search=${Uri.encodeQueryComponent(query)}&offset=0&limit=20';
 
 /// The `items` of a search's answer, from the server.
-Future<List<dynamic>> _searchItems(String endpoint) async {
-  final response = await APIService.instance.request(endpoint, DioMethod.get);
-  final data = response.data;
+Future<List<dynamic>> _searchItems(String endpoint,
+    {ListSource source = const ListSource()}) async {
+  final data = await source.get(endpoint);
   final items = data is Map ? data['items'] : null;
   return items is List ? items : const [];
 }
