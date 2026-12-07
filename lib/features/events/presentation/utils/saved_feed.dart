@@ -14,6 +14,88 @@ List<dynamic> feedItems(Object? body) {
   return items is List ? List<dynamic>.of(items) : const [];
 }
 
+/// Where an event feed's next page starts, and which rows it has shown.
+///
+/// * The server says whether there is a next page (`next`, from its
+///   limit+1 read): no empty request after a last page that was full.
+///   An answer without `next` falls back to "a full page means more".
+/// * A server that pages by cursor (`next_cursor`, as `/discover/events`
+///   does) is followed by `after=`; `/events/list` will, once it has keyset
+///   paging (docs/app-scale/BACKEND_NEEDS.md), with no change here.
+///   Until then, by offset.
+/// * A row already shown is not shown again (offset pages shift when a
+///   registration is added while scrolling).
+class FeedPaging {
+  FeedPaging({this.pageSize = SavedFirstPageFeed.pageSize});
+
+  final int pageSize;
+  int _offset = 0;
+  String? _after;
+  bool hasMore = true;
+  final _seen = <Object>{};
+
+  /// The query of the next page, to add to the feed's address.
+  Map<String, String> get nextQuery => _after != null
+      ? {'after': _after!, 'limit': '$pageSize'}
+      : {'offset': '${_offset + pageSize}', 'limit': '$pageSize'};
+
+  /// [url] with the next page's query in place of its own paging, keeping
+  /// the order of its parameters.
+  Uri nextPage(String url) {
+    final uri = Uri.parse(url);
+    final paging = nextQuery;
+    final query = <String, String>{
+      for (final e in uri.queryParameters.entries)
+        if (e.key != 'offset' && e.key != 'after')
+          e.key: paging[e.key] ?? e.value
+        else if (paging.containsKey(e.key))
+          e.key: paging[e.key]!,
+    };
+    for (final e in paging.entries) {
+      query.putIfAbsent(e.key, () => e.value);
+    }
+    return uri.replace(queryParameters: query);
+  }
+
+  /// The first page came: start again from it. Returns its rows.
+  List<dynamic> first(Object? body) {
+    _offset = 0;
+    _after = null;
+    _seen.clear();
+    return _take(body);
+  }
+
+  /// A later page came. Returns its rows not shown before.
+  List<dynamic> next(Object? body) {
+    if (_after == null) _offset += pageSize;
+    return _take(body);
+  }
+
+  List<dynamic> _take(Object? body) {
+    final items = feedItems(body);
+    final map = body is Map ? body : const {};
+    if (map.containsKey('next_cursor')) {
+      final cursor = map['next_cursor'];
+      _after = cursor is String && cursor.isNotEmpty ? cursor : null;
+      hasMore = _after != null && items.isNotEmpty;
+    } else if (map.containsKey('next')) {
+      final next = map['next'];
+      hasMore = next is String && next.isNotEmpty && items.isNotEmpty;
+    } else {
+      hasMore = items.length >= pageSize;
+    }
+    final fresh = <dynamic>[];
+    for (final item in items) {
+      final key = _keyOf(item);
+      if (key == null || _seen.add(key)) fresh.add(item);
+    }
+    return fresh;
+  }
+
+  static Object? _keyOf(Object? item) =>
+      item is Map ? (item['ticket_id'] ?? item['id']) : null;
+}
+
 /// The paging every event feed shares (for you, following, upcoming, past).
 ///
 /// The first page comes from the saved copy at once, then from the network
@@ -57,7 +139,7 @@ mixin SavedFirstPageFeed<W extends StatefulWidget> on State<W> {
   bool hasMore = true;
   String? errorMessage;
 
-  int _offset = 0;
+  final _paging = FeedPaging();
   bool _refreshingFirstPage = false;
 
   /// The address of the page starting at [offset], query included.
@@ -89,13 +171,12 @@ mixin SavedFirstPageFeed<W extends StatefulWidget> on State<W> {
         policy: feedPolicy,
         onData: (data, {required fresh}) {
           if (!mounted) return;
-          final items = feedItems(data);
+          final items = _paging.first(data);
           setState(() {
             events
               ..clear()
               ..addAll(items);
-            _offset = 0;
-            hasMore = items.length >= pageSize;
+            hasMore = _paging.hasMore;
             isLoading = false;
           });
           onFirstPage(items, fresh: fresh);
@@ -116,19 +197,17 @@ mixin SavedFirstPageFeed<W extends StatefulWidget> on State<W> {
   /// Append the next page.
   Future<void> loadMore() async {
     if (isLoadingMore || _refreshingFirstPage || !hasMore) return;
-    final next = _offset + pageSize;
     setState(() => isLoadingMore = true);
     try {
       final res = await APIService.instance.request(
-        feedPage(next),
+        _paging.nextPage(feedPage(0)).toString(),
         DioMethod.get,
       );
       if (!mounted) return;
-      final items = feedItems(res.data);
+      final items = _paging.next(res.data);
       setState(() {
         events.addAll(items);
-        _offset = next;
-        hasMore = items.length >= pageSize;
+        hasMore = _paging.hasMore;
         isLoadingMore = false;
       });
     } catch (e) {
