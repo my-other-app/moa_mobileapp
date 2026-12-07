@@ -7,6 +7,7 @@
 /// their settings (CONTRACT 7) and the room's theme (CONTRACT 9.1).
 library;
 
+import 'package:finnet/core/utils/json_equals.dart';
 import 'package:finnet/features/live/domain/live_theme.dart';
 
 int _int(Object? v, [int fallback = 0]) =>
@@ -510,10 +511,51 @@ class LiveRoom {
     this.quizLive = false,
     this.quizTitle,
     this.theme,
+    this.raw = const {},
   });
 
   final int eventId;
   final String? eventName;
+
+  /// The snapshot this was read from, by part (`event`, `banner`,
+  /// `updates`, `poll`, `questions`, `qa`, `quiz`, `theme`): what
+  /// [sharingWith] compares. Empty for a room not read from JSON.
+  final Map<String, Object?> raw;
+
+  /// The parts of the room [previous] (read from the last snapshot) that
+  /// came again unchanged are taken from it, not newly read, so they stay
+  /// the same objects and the screen redraws only what moved.
+  LiveRoom sharingWith(LiveRoom? previous) {
+    if (previous == null || previous.raw.isEmpty || raw.isEmpty) return this;
+    bool same(String part) => jsonEquals(previous.raw[part], raw[part]);
+    final sameUpdates = same('updates');
+    final sameBanner = same('banner');
+    final samePoll = same('poll');
+    final sameQuestions = same('questions');
+    final sameTheme = same('theme');
+    if (!(sameUpdates ||
+        sameBanner ||
+        samePoll ||
+        sameQuestions ||
+        sameTheme)) {
+      return this;
+    }
+    return LiveRoom(
+      eventId: eventId,
+      eventName: eventName,
+      eventStatus: eventStatus,
+      banner: sameBanner ? previous.banner : banner,
+      updates: sameUpdates ? previous.updates : updates,
+      poll: samePoll ? previous.poll : poll,
+      questions: sameQuestions ? previous.questions : questions,
+      qaOpen: qaOpen,
+      approveFirst: approveFirst,
+      quizLive: quizLive,
+      quizTitle: quizTitle,
+      theme: sameTheme ? previous.theme : theme,
+      raw: raw,
+    );
+  }
 
   /// `published`, `live`, `closed`, `archived`; null from a server that
   /// does not say.
@@ -578,6 +620,7 @@ class LiveRoom {
         quizLive: quizLive,
         quizTitle: quizTitle,
         theme: theme,
+        raw: raw,
       );
 
   static LiveRoom? tryParse(Object? json) {
@@ -606,6 +649,19 @@ class LiveRoom {
       quizLive: quiz['live'] == true,
       quizTitle: _str(quiz['title']),
       theme: LiveThemeState.fromJson(json['theme']),
+      raw: {
+        for (final part in const [
+          'event',
+          'banner',
+          'updates',
+          'poll',
+          'questions',
+          'qa',
+          'quiz',
+          'theme',
+        ])
+          part: json[part],
+      },
     );
   }
 }

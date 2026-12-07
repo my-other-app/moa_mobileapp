@@ -165,7 +165,16 @@ class LiveRoomCubit {
     _client.close();
   }
 
-  void _onRoom(LiveRoom room) {
+  /// The room as last read from the server, before anything shown on top
+  /// of it (a vote or an answer on its way): what the next snapshot is
+  /// compared with, part by part ([LiveRoom.sharingWith]).
+  LiveRoom? _lastRead;
+
+  void _onRoom(LiveRoom read) {
+    // Parts that came again unchanged keep their objects: the page redraws
+    // only the parts that moved.
+    final room = read.sharingWith(_lastRead);
+    _lastRead = room;
     // Votes on their way keep their tap until the server answers.
     final voting = _state.voting;
     final previous = {
