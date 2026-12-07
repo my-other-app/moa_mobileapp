@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:finnet/features/clubs/domain/club_summary.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:finnet/core/api/api_helper.dart';
+import 'package:finnet/core/api/list_source.dart';
 import 'package:finnet/features/auth/presentation/providers/auth_provider.dart';
 import 'package:finnet/features/auth/presentation/sign_in_gate.dart';
 import 'package:finnet/features/discover/domain/event_filters.dart';
@@ -170,20 +170,19 @@ class _ExploreMoreClubsPageState extends ConsumerState<ExploreMoreClubsPage> {
       if (_searchQuery.trim().isEmpty) {
         // A filter's list: the saved copy at once, then the network's. A
         // search is always asked fresh.
-        await APIService.instance.getSavedThenFresh(
+        await ref.read(listSourceProvider).savedThenFresh(
           '/clubs/list',
-          param: query,
+          query: query,
           onData: (data, {required fresh}) => show(data),
         );
       } else {
         // As query parameters, so the search is encoded: it was pasted
         // into the URL as typed.
-        final res = await APIService.instance.request(
+        final res = await ref.read(listSourceProvider).get(
           '/clubs/list',
-          DioMethod.get,
-          param: query,
+          query: query,
         );
-        show(res.data);
+        show(res);
       }
     } catch (e) {
       if (mounted && generation == _generation) {

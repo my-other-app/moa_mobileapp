@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:finnet/core/api/api_helper.dart';
+import 'package:finnet/core/api/list_source.dart';
 import 'package:finnet/features/events/presentation/utils/event_errors.dart';
 import 'package:finnet/features/events/presentation/utils/event_feed.dart';
 import 'package:finnet/features/topics/domain/entities/topic.dart';
@@ -171,9 +171,9 @@ class _ExploreEventsPageState extends ConsumerState<ExploreEventsPage> {
       if (_search.isEmpty) {
         // A topic's (or everything's) first page: the saved copy at once,
         // then the network's. A search is always asked fresh.
-        await APIService.instance.getSavedThenFresh(
+        await ref.read(listSourceProvider).savedThenFresh(
           '/events/list',
-          param: exploreEventsQuery(filter: _filter),
+          query: exploreEventsQuery(filter: _filter),
           onData: (data, {required fresh}) => show(_itemsOf(data)),
         );
       } else {
@@ -213,13 +213,12 @@ class _ExploreEventsPageState extends ConsumerState<ExploreEventsPage> {
   }
 
   Future<List<Map<String, dynamic>>> _page(int offset) async {
-    final res = await APIService.instance.request(
+    final res = await ref.read(listSourceProvider).get(
       '/events/list',
-      DioMethod.get,
-      param: exploreEventsQuery(
+      query: exploreEventsQuery(
           filter: _filter, search: _search, offset: offset),
     );
-    return _itemsOf(res.data);
+    return _itemsOf(res);
   }
 
   static List<Map<String, dynamic>> _itemsOf(Object? data) {

@@ -1,9 +1,8 @@
-import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:finnet/features/auth/presentation/providers/auth_provider.dart';
 import 'package:finnet/shared/utils/image_url.dart';
-import 'package:finnet/core/api/api_helper.dart';
+import 'package:finnet/core/api/list_source.dart';
 import 'package:finnet/features/events/presentation/utils/event_feed.dart';
 import 'package:finnet/shared/widgets/error_view.dart';
 import 'package:finnet/shared/widgets/shimmer_widgets.dart';
@@ -121,9 +120,9 @@ class _ClubEventsPageState extends ConsumerState<ClubEventsPage> {
     try {
       if (_offset == 0) {
         // The first page: the saved copy at once, then the network's.
-        await APIService.instance.getSavedThenFresh(
+        await ref.read(listSourceProvider).savedThenFresh(
           path,
-          param: query,
+          query: query,
           onData: (data, {required fresh}) {
             if (!mounted) return;
             final page = eventsOf(data);
@@ -137,13 +136,12 @@ class _ClubEventsPageState extends ConsumerState<ClubEventsPage> {
           },
         );
       } else {
-        final Response res = await APIService.instance.request(
+        final res = await ref.read(listSourceProvider).get(
           path,
-          DioMethod.get,
-          param: query,
+          query: query,
         );
         if (!mounted) return;
-        final page = eventsOf(res.data);
+        final page = eventsOf(res);
         setState(() {
           _events.addAll(page);
           _offset += page.length;

@@ -1,7 +1,10 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
-import 'package:finnet/core/api/api_helper.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import 'package:finnet/core/api/api_helper.dart' show CachePolicy, APIService;
+import 'package:finnet/core/api/list_source.dart';
 import 'package:finnet/core/network/network_status.dart';
 import 'package:finnet/features/events/presentation/utils/event_errors.dart';
 
@@ -140,6 +143,10 @@ mixin SavedFirstPageFeed<W extends StatefulWidget> on State<W> {
   String? errorMessage;
 
   final _paging = FeedPaging();
+
+  /// Where the pages come from: the data layer's [ListSource].
+  ListSource get _source =>
+      ProviderScope.containerOf(context, listen: false).read(listSourceProvider);
   bool _refreshingFirstPage = false;
 
   /// The address of the page starting at [offset], query included.
@@ -166,7 +173,7 @@ mixin SavedFirstPageFeed<W extends StatefulWidget> on State<W> {
       errorMessage = null;
     });
     try {
-      await APIService.instance.getSavedThenFresh(
+      await _source.savedThenFresh(
         feedPage(0),
         policy: feedPolicy,
         onData: (data, {required fresh}) {
@@ -199,12 +206,9 @@ mixin SavedFirstPageFeed<W extends StatefulWidget> on State<W> {
     if (isLoadingMore || _refreshingFirstPage || !hasMore) return;
     setState(() => isLoadingMore = true);
     try {
-      final res = await APIService.instance.request(
-        _paging.nextPage(feedPage(0)).toString(),
-        DioMethod.get,
-      );
+      final body = await _source.get(_paging.nextPage(feedPage(0)).toString());
       if (!mounted) return;
-      final items = _paging.next(res.data);
+      final items = _paging.next(body);
       setState(() {
         events.addAll(items);
         hasMore = _paging.hasMore;
