@@ -4,6 +4,8 @@ import 'package:finnet/features/notifications/data/datasources/notification_remo
 import 'package:finnet/features/notifications/data/models/notification_model.dart';
 import 'package:finnet/features/notifications/data/repositories/notification_repository_impl.dart';
 import 'package:finnet/features/notifications/domain/repositories/notification_repository.dart';
+import 'package:finnet/core/design/widgets/moa_icon.dart';
+import 'package:finnet/core/design/widgets/moa_notification_item.dart';
 import 'package:finnet/features/profile/presentation/pages/notifications/notifications_page.dart';
 import 'package:finnet/features/quests/presentation/pages/quest_page.dart';
 import 'package:finnet/features/quests/quest_routes.dart';
@@ -101,16 +103,12 @@ void main() {
         'Cloud Community Days x DevFest 2026');
   });
 
-  testWidgets('drawn on its own colour', (tester) async {
+  testWidgets('drawn with the trophy', (tester) async {
     useFakeApi().on('GET', '/events/1/quest', questJson());
     await _pumpInbox(
         tester, [_line('n1', 'quest_unlocked', '🎁 You unlocked Tier 1')]);
-    expect(find.text('🎯'), findsOneWidget);
-    expect(find.text('🔔'), findsNothing);
-    final circle = tester.widget<Container>(find
-        .ancestor(of: find.text('🎯'), matching: find.byType(Container))
-        .first);
-    expect((circle.decoration! as BoxDecoration).color, questNoteColor);
+    final item = tester.widget<MoaNotificationItem>(find.byType(MoaNotificationItem));
+    expect(item.icon, MoaIcons.trophy);
   });
 
   for (final withEvent in [true, false]) {

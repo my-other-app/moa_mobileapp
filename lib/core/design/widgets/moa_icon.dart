@@ -26,6 +26,12 @@ enum MoaIcons {
   calendar,
   sofa,
   video,
+  chevronLeft,
+  settings,
+  award,
+  megaphone,
+  userPlus,
+  trophy,
 }
 
 class MoaIcon extends StatelessWidget {

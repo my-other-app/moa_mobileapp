@@ -1,3 +1,5 @@
+import 'package:finnet/core/design/widgets/moa_icon.dart';
+import 'package:finnet/core/design/widgets/moa_notification_item.dart';
 import 'package:finnet/app/router/app_router.dart';
 import 'package:finnet/core/error/either.dart';
 import 'package:finnet/features/auth/presentation/providers/auth_provider.dart';
@@ -98,6 +100,10 @@ class _FakeAuth extends StateNotifier<AuthState> implements AuthStateNotifier {
       throw UnimplementedError('${invocation.memberName} not needed here');
 }
 
+/// The inbox rows' icons, in order.
+List<MoaIcons> _icons(WidgetTester tester) =>
+    [for (final w in tester.widgetList<MoaNotificationItem>(find.byType(MoaNotificationItem))) w.icon];
+
 void main() {
   group('tapping a line in the inbox', () {
     late List<(String, Object?)> opened;
@@ -146,7 +152,7 @@ void main() {
         (tester) async {
       final inbox = await pump(tester, [_volunteer, _certificate]);
 
-      expect(find.text('🎖️'), findsOneWidget);
+      expect(_icons(tester), contains(MoaIcons.ticket));
       await tester.tap(find.text(_volunteer.title));
       await tester.pumpAndSettle();
 
@@ -160,7 +166,7 @@ void main() {
     testWidgets("'certificate ready' opens My Certificates", (tester) async {
       final inbox = await pump(tester, [_volunteer, _certificate]);
 
-      expect(find.text('🏆'), findsOneWidget);
+      expect(_icons(tester), contains(MoaIcons.award));
       await tester.tap(find.text(_certificate.title));
       await tester.pumpAndSettle();
 
@@ -204,7 +210,7 @@ void main() {
       );
       final inbox = await pump(tester, [line]);
 
-      expect(find.text('📝'), findsOneWidget);
+      expect(_icons(tester), contains(MoaIcons.ticket));
       await tester.tap(find.text(line.title));
       await tester.pumpAndSettle();
 

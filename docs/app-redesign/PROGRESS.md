@@ -59,7 +59,7 @@ rasterisation (Figma vs Skia), which weighs most on small components. Next: try 
 
 - [x] 1. Android tab bar (Platform=Android): goldens L/D, 1.42 / 1.08, pass
 - [x] 2. Shell with 5 tabs: MoaTabBar in MainShell; /explore is a new tab route; Tickets=/events, Community=/clubs (+/network), Profile. Old pages end above the floating bar until their pass.
-- [~] 3. Home: H1 For you DONE in code (L 1.45 / D 1.46, full 393x2510 frame). H0 Discover DONE in code (L 1.45 / D 1.56, 393x2265; new DS: MoaLocationChip, MoaQuickFilterChip, MoaSectionHead, MoaTopicTile, MoaPopularClubCard, MoaRail; topic/* colours + 6 type styles added to tokens.app.json). H2 Following + H3 no clubs DONE in code (L 1.76 / D 1.92; L 1.54 / D 1.55; MoaClubAvatar, MoaClubBubble, MoaFollowRow; followedClubsProvider). Left: H4 event day, H5 guest, H6/H7 notifications, H1A Android (the same feed on 412).
+- [~] 3. Home: H1 For you DONE in code (L 1.45 / D 1.46, full 393x2510 frame). H0 Discover DONE in code (L 1.45 / D 1.56, 393x2265; new DS: MoaLocationChip, MoaQuickFilterChip, MoaSectionHead, MoaTopicTile, MoaPopularClubCard, MoaRail; topic/* colours + 6 type styles added to tokens.app.json). H2 Following + H3 no clubs DONE in code (L 1.76 / D 1.92; L 1.54 / D 1.55; MoaClubAvatar, MoaClubBubble, MoaFollowRow; followedClubsProvider). H6/H7 Notifications DONE in code (L 1.45 / D 1.71; L 0.90 / D 1.02; MoaAppBar, MoaNotificationItem, MoaListSectionHead; Lucide icons per type replace the emoji). Left: H4 event day, H5 guest, H1A Android (the same feed on 412).
 - [ ] 4. Event detail
 - [ ] 5. Register flow (Razorpay sheet = approved diff; guidelines agree step)
 - [ ] 6. Tickets / my ticket
