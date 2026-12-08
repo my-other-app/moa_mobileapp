@@ -154,7 +154,7 @@ class EventDetailBody extends StatelessWidget {
             else
               MoaTag(tags[i]),
         ]),
-      Text(title, key: const ValueKey('event-title'), style: MoaType.displayL.copyWith(color: c.ink)),
+      Text.rich(moaSpacedSpan(title, MoaType.displayL.copyWith(color: c.ink)), key: const ValueKey('event-title')),
       MoaOrgRow(
         key: const ValueKey('event-club'),
         name: clubName,

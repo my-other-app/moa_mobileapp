@@ -12,6 +12,18 @@ TextStyle _rowTitle(BuildContext context) => MoaType.labelStrong.copyWith(height
 TextStyle _rowMeta(BuildContext context) => MoaType.postByline.copyWith(height: 20 / 13, color: context.moa.muted);
 
 /// A small grey tag under the poster ("Beginners welcome").
+/// [text] in [style] without the letter spacing after its last letter:
+/// Figma leaves it out of a line's width, Skia counts it, so a Bebas title
+/// that just fits in Figma (E1A's 380 px) would wrap.
+TextSpan moaSpacedSpan(String text, TextStyle style) {
+  final chars = text.characters;
+  if (chars.length < 2 || (style.letterSpacing ?? 0) == 0) return TextSpan(text: text, style: style);
+  return TextSpan(style: style, children: [
+    TextSpan(text: chars.skipLast(1).toString()),
+    TextSpan(text: chars.last, style: const TextStyle(letterSpacing: 0)),
+  ]);
+}
+
 class MoaTag extends StatelessWidget {
   const MoaTag(this.label, {super.key, this.large = false});
 

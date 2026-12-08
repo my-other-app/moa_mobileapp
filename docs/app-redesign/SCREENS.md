@@ -7,7 +7,7 @@ Columns follow MASTER_PLAN.md's definition of done: **built** in the new design 
 
 Mark: ✓ done · ~ partly · blank = not yet. Frame IDs are the Figma node IDs (light / dark).
 
-Progress: 54 / 236 rows done in code (H0–H7, H1A, E1–E5, E5A, E7–E9, E11 light + dark, E6 as Razorpay's screen + our confirming page, Q13, E10, E12–E14, E15, E17, E18; E16 built, waits on batch 8).
+Progress: 56 / 236 rows done in code (H0–H7, H1A, E1–E5, E5A, E7–E9, E11 light + dark, E6 as Razorpay's screen + our confirming page, Q13, E10, E12–E14, E15, E17, E18, E1A; E16 built, waits on batch 8).
 
 Masks (approved differences, `test/figma_refs/masks.txt`): the iOS status bar (system) and pictures (club logos, posters, which are data). The club post's 🔥 has no emoji font in flutter_test (a device draws it).
 H0: topic tiles masked whole (the art fills the tile; topic art is data), club card logos masked; the club cards' topic emoji (🚀 💡 🧑‍💻 🤖) are not masked and count in the mean.
@@ -296,8 +296,8 @@ H1A: Android status bar + gesture bar (system), next-event poster, post logo + p
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | H0A · Home — Discover (Android) | light | 570:20650 | 412x2251 |  |  |  | n/a |  |  |  |  |
 | H0A · Home — Discover (Android) | dark | 570:20819 | 412x2251 |  |  | n/a |  |  |  |  |  |
-| E1A · Event page (Android) | light | 570:20864 | 412x2323 |  |  |  | n/a |  |  |  |  |
-| E1A · Event page (Android) | dark | 570:21069 | 412x2323 |  |  | n/a |  |  |  |  |  |
+| E1A · Event page (Android) | light | 570:20864 | 412x2323 | ✓ | ✓ | ✓ 1.77 | n/a | n/a |  | ✓ |  |
+| E1A · Event page (Android) | dark | 570:21069 | 412x2323 | ✓ | ✓ | n/a | ✓ 2.40 | n/a |  | ✓ |  |
 | E5A · Checkout — UPI first (Android) | light | 570:21197 | 412x915 | ✓ CheckoutPage on Android (MoaAppBar android: 64 px, arrow back, title 26 left) | ✓ as E5 | ✓ 1.35 | n/a | ✓ one order |  | ✓ |  |
 | E5A · Checkout — UPI first (Android) | dark | 570:21302 | 412x915 | ✓ | ✓ as E5 | n/a | ✓ 1.91 | ✓ one order |  | ✓ |  |
 | T3A · Ticket — QR (Android) | light | 570:21358 | 412x915 |  |  |  | n/a |  |  |  |  |

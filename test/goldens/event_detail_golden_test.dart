@@ -16,17 +16,20 @@ import 'harness.dart';
 
 void _noop() {}
 
-Widget eventUpcoming({double height = 2353, List<Widget> beforeFacts = const [], Widget? bar}) => Builder(
+Widget eventUpcoming({double height = 2353, List<Widget> beforeFacts = const [], Widget? bar, bool android = false}) =>
+    Builder(
       builder: (context) => SizedBox(
-        width: 393,
+        width: android ? 412 : 393,
         height: height,
         child: Stack(children: [
           Column(children: [
-            const SizedBox(height: 54), // iOS status bar (system; masked)
-            const MoaAppBar(
+            // iOS / Android status bar (system; masked)
+            SizedBox(height: android ? 40 : 54),
+            MoaAppBar(
               title: 'Hackathon',
               inline: true,
-              actions: [
+              android: android,
+              actions: const [
                 MoaAppBarIcon(icon: MoaIcons.share, label: 'Share', onTap: _noop),
                 MoaAppBarIcon(icon: MoaIcons.bookmark, label: 'Save', onTap: _noop),
               ],
@@ -88,13 +91,15 @@ Widget eventUpcoming({double height = 2353, List<Widget> beforeFacts = const [],
             left: 0,
             right: 0,
             bottom: 0,
-            child: bar ?? const MoaEventActionBar(
+            child: bar ?? MoaEventActionBar(
               deadline: 'Registration closes in 2d 07h 32m',
               deadlineTrailing: '86 of 475 left',
               price: 'Free',
               priceNote: '475 spots',
               label: 'Register now',
               onPressed: _noop,
+              // Android's drawing keeps the iOS foot's 46 px under the
+              // button (34 + 12); a device gives its own inset (24 + 12).
               bottomInset: 34,
             ),
           ),
@@ -104,4 +109,7 @@ Widget eventUpcoming({double height = 2353, List<Widget> beforeFacts = const [],
 
 void main() {
   goldenBoth('screen-E1-event-upcoming', const Size(393, 2353), () => eventUpcoming(), fill: true);
+  // E1A (Figma 570:20864, dark 570:21069): the same page on Android, 412x2323.
+  goldenBoth('screen-E1A-event-android', const Size(412, 2323), () => eventUpcoming(height: 2323, android: true),
+      fill: true);
 }

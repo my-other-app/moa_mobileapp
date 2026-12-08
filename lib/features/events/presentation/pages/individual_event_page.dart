@@ -1981,6 +1981,7 @@ class _IndividualEventPageState extends ConsumerState<IndividualEventPage>
                 MoaAppBar(
                   title: category?.name ?? 'Event',
                   inline: true,
+                  android: defaultTargetPlatform == TargetPlatform.android,
                   actions: [
                     MoaAppBarIcon(
                         key: const ValueKey('event-share'),
