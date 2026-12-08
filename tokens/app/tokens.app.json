@@ -23,7 +23,19 @@
       "border-on-secondary": "#ffffff24",
       "text-on-secondary-subtle": "#9ca3af",
       "qr": "#ffffff",
-      "qr-ink": "#15181a"
+      "qr-ink": "#15181a",
+      "topic-blue-100": "#e7ecfa",
+      "topic-blue-800": "#263f8f",
+      "topic-purple-100": "#eee6f8",
+      "topic-purple-800": "#4e2c94",
+      "topic-pink-100": "#f7e6ee",
+      "topic-pink-800": "#7d2050",
+      "topic-teal-100": "#e3f3ee",
+      "topic-teal-800": "#0c7360",
+      "topic-red-100": "#fbe4e4",
+      "topic-red-800": "#b42318",
+      "topic-tile": "#edf0f7",
+      "topic-ink": "#1e2530"
     },
     "dark": {
       "button-ink": "#eef1ee",
@@ -77,7 +89,13 @@
     "body-relaxed": { "family": "sans", "size": "14px", "line": "21px", "weight": "400", "tracking": "0" },
     "body-strong": { "family": "sans", "size": "14px", "line": "19.6px", "weight": "600", "tracking": "0" },
     "post-title": { "family": "sans", "size": "15px", "line": "19.5px", "weight": "700", "tracking": "0" },
-    "post-byline": { "family": "sans", "size": "13px", "line": "19.5px", "weight": "400", "tracking": "0" }
+    "post-byline": { "family": "sans", "size": "13px", "line": "19.5px", "weight": "400", "tracking": "0" },
+    "display-l": { "family": "display", "size": "36px", "line": "36px", "weight": "400", "tracking": "0.72px" },
+    "section-title": { "family": "display", "size": "30px", "line": "30px", "weight": "400", "tracking": "0.3px" },
+    "tile-title": { "family": "display", "size": "26px", "line": "26px", "weight": "400", "tracking": "0.26px" },
+    "label-strong": { "family": "sans", "size": "15px", "line": "19.5px", "weight": "600", "tracking": "0" },
+    "lede": { "family": "sans", "size": "16px", "line": "24px", "weight": "400", "tracking": "0" },
+    "name-l": { "family": "sans", "size": "18px", "line": "27px", "weight": "700", "tracking": "0" }
   },
   "flutter-font-fallback": ["MoaSymbols"],
   "flutter-font": {

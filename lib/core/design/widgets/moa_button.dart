@@ -66,6 +66,7 @@ class _MoaButtonState extends State<MoaButton> {
       widget.label,
       maxLines: 1,
       softWrap: false,
+      overflow: TextOverflow.ellipsis,
       style: (md ? MoaType.buttonMd : MoaType.buttonSm).copyWith(color: fg),
     );
     final body = Row(
@@ -76,7 +77,7 @@ class _MoaButtonState extends State<MoaButton> {
           MoaIcon(widget.icon!, size: md ? 18 : 16, color: fg),
           const SizedBox(width: MoaSpace.s8),
         ],
-        label,
+        Flexible(child: label),
       ],
     );
 

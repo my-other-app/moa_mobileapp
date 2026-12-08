@@ -4,7 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:finnet/features/auth/presentation/providers/auth_provider.dart';
 import 'package:finnet/features/auth/presentation/widgets/email_verification_banner.dart';
 import 'package:finnet/features/discover/presentation/discover_navigation.dart';
-import 'package:finnet/features/home/presentation/pages/home_page_tabs/discover_home_page.dart';
+import 'package:finnet/features/home/presentation/redesign/discover_feed_page.dart';
 import 'package:finnet/features/home/presentation/pages/home_page_tabs/following_events_page.dart';
 import 'package:finnet/core/design/moa_theme.dart';
 import 'package:finnet/features/home/presentation/redesign/for_you_feed_page.dart';
@@ -54,12 +54,10 @@ class _HomePageState extends ConsumerState<HomePage> {
     final signedIn = ref.watch(isAuthenticatedProvider);
     final titles = signedIn ? HomePage.signedInTabs : HomePage.signedOutTabs;
     final tab = _tab.clamp(0, titles.length - 1);
-    final following = titles.indexOf('FOLLOWING');
     final unread = signedIn && ref.watch(notificationsProvider.select((s) => s.unreadCount)) > 0;
 
-    // Redesign (P9, Figma H1): the new header on MoaThemeScope; For you is
-    // the new feed, Discover and Following keep their pages until their
-    // own passes (H0, H2).
+    // Redesign (P9, Figma H0/H1): the new header on MoaThemeScope; Discover
+    // and For you are the new feeds, Following keeps its page until H2.
     return MoaThemeScope(
       child: Column(
         children: [
@@ -76,9 +74,7 @@ class _HomePageState extends ConsumerState<HomePage> {
             child: IndexedStack(
               index: tab,
               children: [
-                DiscoverHomePage(
-                  onSeeFollowing: following < 0 ? null : () => setState(() => _tab = following),
-                ),
+                const DiscoverFeedPage(),
                 if (signedIn) ...const [ForYouFeedPage(), FollowingEventsPage()],
               ],
             ),

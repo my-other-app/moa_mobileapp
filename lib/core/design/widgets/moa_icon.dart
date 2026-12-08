@@ -20,6 +20,12 @@ enum MoaIcons {
   bell,
   share,
   externalLink,
+  mapPin,
+  chevronDown,
+  chevronRight,
+  calendar,
+  sofa,
+  video,
 }
 
 class MoaIcon extends StatelessWidget {

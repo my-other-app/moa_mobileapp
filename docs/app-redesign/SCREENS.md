@@ -7,9 +7,10 @@ Columns follow MASTER_PLAN.md's definition of done: **built** in the new design 
 
 Mark: ✓ done · ~ partly · blank = not yet. Frame IDs are the Figma node IDs (light / dark).
 
-Progress: 2 / 236 rows done in code (H1 light + dark).
+Progress: 4 / 236 rows done in code (H0, H1 light + dark).
 
 Masks (approved differences, `test/figma_refs/masks.txt`): the iOS status bar (system) and pictures (club logos, posters, which are data). The club post's 🔥 has no emoji font in flutter_test (a device draws it).
+H0: topic tiles masked whole (the art fills the tile; topic art is data), club card logos masked; the club cards' topic emoji (🚀 💡 🧑‍💻 🤖) are not masked and count in the mean.
 
 
 ## 1 · Onboarding
@@ -45,8 +46,8 @@ Masks (approved differences, `test/figma_refs/masks.txt`): the iOS status bar (s
 
 | Frame | Theme | Node | Size | built | working | pixel light | pixel dark | scale | waits on backend | done in code | live |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| H0 · Home — Discover | light | 478:18518 | 393x2265 |  |  |  | n/a |  |  |  |  |
-| H0 · Home — Discover | dark | 478:18772 | 393x2265 |  |  | n/a |  |  |  |  |  |
+| H0 · Home — Discover | light | 478:18518 | 393x2265 | ✓ | ✓ /discover/home + topics | ✓ 1.45 | n/a | ✓ rails capped, See all → paged lists | | ✓ | |
+| H0 · Home — Discover | dark | 478:18772 | 393x2265 | ✓ | ✓ | n/a | ✓ 1.56 | ✓ | | ✓ | |
 | H1 · Home — For you | light | 466:18718 | 393x2510 | ✓ | ✓ /events/for-you + saved tickets | ✓ 1.45 | n/a | ✓ paged feed | | ✓ | |
 | H1 · Home — For you | dark | 466:18947 | 393x2510 | ✓ | ✓ | n/a | ✓ 1.46 | ✓ | | ✓ | |
 | H2 · Home — Following | light | 466:18970 | 393x1386 |  |  |  | n/a |  |  |  |  |

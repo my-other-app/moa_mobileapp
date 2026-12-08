@@ -59,7 +59,7 @@ void main() {
 
   Finder place() => find.byKey(const ValueKey('discover-home-place'));
   Finder nearRail(String name) => find.descendant(
-      of: find.byKey(const ValueKey('rail-near')), matching: find.text(name));
+      of: find.byKey(const ValueKey('discover-home-events')), matching: find.text(name));
   String placeText(WidgetTester tester) => tester.widget<Text>(place()).data!;
 
   testWidgets('a new place: the old place\'s rails are not drawn under it',
