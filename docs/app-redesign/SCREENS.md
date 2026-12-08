@@ -7,7 +7,7 @@ Columns follow MASTER_PLAN.md's definition of done: **built** in the new design 
 
 Mark: ✓ done · ~ partly · blank = not yet. Frame IDs are the Figma node IDs (light / dark).
 
-Progress: 28 / 236 rows done in code (H0–H7, H1A, E1–E3, E8, E9 light + dark).
+Progress: 30 / 236 rows done in code (H0–H7, H1A, E1–E4, E8, E9 light + dark).
 
 Masks (approved differences, `test/figma_refs/masks.txt`): the iOS status bar (system) and pictures (club logos, posters, which are data). The club post's 🔥 has no emoji font in flutter_test (a device draws it).
 H0: topic tiles masked whole (the art fills the tile; topic art is data), club card logos masked; the club cards' topic emoji (🚀 💡 🧑‍💻 🤖) are not masked and count in the mean.
@@ -104,8 +104,8 @@ H1A: Android status bar + gesture bar (system), next-event poster, post logo + p
 | E2 · Event — paid online (iOS: pay on web) | dark | 531:22240 | 393x1981 | ✓ | ✓ | n/a | ✓ 1.95 | ✓ one event |  | ✓ |  |
 | E3 · Choose a ticket (sheet) | light | 535:22035 | 393x852 | ✓ showChooseTicketSheet before the form (MoaSheetHeader, MoaRadioCard, MoaSheetFooter); form skips its picker | ✓ ticket-types (B5 10d); self-cancel note waits on B4#4 deploy | ✓ 1.00 | n/a | ✓ one event's types | B4#4 note (waits on deploy) | ✓ |  |
 | E3 · Choose a ticket (sheet) | dark | 535:22133 | 393x852 | ✓ | ✓ | n/a | ✓ 1.23 | ✓ one event's types | B4#4 note (waits on deploy) | ✓ |  |
-| E4 · Registration — questions | light | 535:22157 | 393x852 |  |  |  | n/a |  |  |  |  |
-| E4 · Registration — questions | dark | 579:22677 | 393x852 |  |  | n/a |  |  |  |  |  |
+| E4 · Registration — questions | light | 535:22157 | 393x852 | ✓ EventFormPage on MoaFormPage (step header, profile fields off the page when the profile gives them, questions as DS text fields/chips, ink sticky button over the grass) | ✓ register API + questions/conditions | ✓ 1.39 | n/a | ✓ one event's questions |  | ✓ |  |
+| E4 · Registration — questions | dark | 579:22677 | 393x852 | ✓ | ✓ register API + questions/conditions | n/a | ✓ 1.97 | ✓ one event's questions |  | ✓ |  |
 | E5 · Checkout — UPI first | light | 535:22295 | 393x852 |  |  |  | n/a |  | G12 |  |  |
 | E5 · Checkout — UPI first | dark | 535:22407 | 393x852 |  |  | n/a |  |  | G12 |  |  |
 | E6 · Payment pending | light | 537:22657 | 393x852 |  |  |  | n/a |  | D7, G12 |  |  |

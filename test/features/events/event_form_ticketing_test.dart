@@ -95,8 +95,8 @@ Future<(List<Object?>, FakePaymentRepository)> _pump(WidgetTester tester,
 }
 
 Future<void> _continue(WidgetTester tester) async {
-  await tester.ensureVisible(find.text('Continue'));
-  await tester.tap(find.text('Continue'));
+  await tester.ensureVisible(find.byKey(EventFormPage.submitKey));
+  await tester.tap(find.byKey(EventFormPage.submitKey));
   await tester.pumpAndSettle();
 }
 

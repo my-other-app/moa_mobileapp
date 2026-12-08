@@ -41,6 +41,9 @@ import 'package:finnet/core/api/api_helper.dart';
 import 'package:finnet/features/profile/presentation/providers/profile_provider.dart';
 import 'package:finnet/features/profile/domain/entities/profile_entity.dart';
 import 'package:finnet/shared/widgets/app_spinner.dart';
+import 'package:finnet/core/design/moa_theme.dart';
+import 'package:finnet/core/design/widgets/moa_button.dart';
+import 'package:finnet/core/design/widgets/moa_form.dart';
 
 class EventFormPage extends ConsumerStatefulWidget {
   /// The event's id; null when the form was opened by the event's slug (a
@@ -99,6 +102,9 @@ class EventFormPage extends ConsumerStatefulWidget {
     this.requiresApproval,
   }) : assert(eventId != null || eventRef != null,
             'A registration form needs an event');
+
+  /// The sticky button: Continue, Continue to payment or Register.
+  static const submitKey = ValueKey('register-submit');
 
   @override
   ConsumerState<EventFormPage> createState() => _EventFormPageState();
@@ -421,7 +427,43 @@ class _EventFormPageState extends ConsumerState<EventFormPage> {
     if (profile.organization != null) {
       _selectedOrganization = profile.organization;
     }
+    _profileKnown = _nameController.text.trim().length >= 3 &&
+        looksLikeEmail(_emailController.text) &&
+        _phoneController.text.length == 10 &&
+        _selectedOrganization != null;
   }
+
+  /// The profile gives name, email, phone and college: Figma E4 leaves them
+  /// off the page ("come from your profile"); a refusal opens them.
+  bool _profileKnown = false;
+  bool _profileOpen = false;
+  bool get _profileHidden => _profileKnown && !_profileOpen;
+
+  /// The ticket chosen on the sheet before this page is step 1; payment,
+  /// when the order costs money, the last.
+  int get _stepNow => _chosenOnSheet ? 2 : 1;
+  int get _stepCount => _stepNow + (_paysNext ? 1 : 0);
+  bool get _paysNext =>
+      !_confirmsEach &&
+      ((_chosenType?.isFree == false) ||
+          (_chosenType == null && (_ticketing?.anyPaid ?? false)));
+
+  String get _lede {
+    final who = _clubName.trim();
+    final what = (_eventName ?? '').trim();
+    final asks = _questions.isEmpty
+        ? null
+        : '${who.isEmpty ? 'The club' : who} asks these${what.isEmpty ? '' : ' for $what'}.';
+    final known = _profileHidden
+        ? 'Your name, college and number come from your profile.'
+        : null;
+    return [asks, known].whereType<String>().join(' ').ifEmpty(
+        'Check your details${what.isEmpty ? '' : ' for $what'}.');
+  }
+
+  String get _onPhone => _profileHidden
+      ? 'On ${_phoneController.text}.'
+      : 'On the phone number above.';
 
   Widget _buildInputField({
     Key? key,
@@ -435,6 +477,7 @@ class _EventFormPageState extends ConsumerState<EventFormPage> {
         label: label,
         errorText: errorText,
         isRequired: isRequired,
+        moa: true,
         child: child,
       );
 
@@ -713,6 +756,8 @@ class _EventFormPageState extends ConsumerState<EventFormPage> {
       _bringIntoView(_ticketKey);
     }
     final valid = _formKey.currentState!.validate();
+    // A profile value the form refuses is shown, so it can be fixed.
+    if (!valid && _profileHidden) setState(() => _profileOpen = true);
     if (valid && !typeMissing) {
       setState(() {
         _isSubmitting = true;
@@ -1000,45 +1045,58 @@ class _EventFormPageState extends ConsumerState<EventFormPage> {
 
     final shown = _fields.shownKeys;
 
-    return Scaffold(
-      backgroundColor: Colors.white,
-      appBar: AppBar(
-        leading: IconButton(
-          icon: Icon(Icons.arrow_back, color: Color(0xFF2C333D)),
-          onPressed: () => Navigator.pop(context),
-        ),
-        backgroundColor: Colors.white,
-        elevation: 0,
-      ),
-      body: _notAForm(context) ??
-          Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: Form(
-          key: _formKey,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  // Flexible: on a narrow phone the heading wraps rather
-                  // than running off the edge.
-                  Flexible(
-                    child: Text(
-                      'Hop on and fill out this form! 📝✨',
-                      style: TextStyle(
-                        color: Color(0xFF1E1E1E),
-                        fontSize: 24,
-                        fontFamily: 'BebasNeue',
-                        fontWeight: FontWeight.w400,
+    return MoaThemeScope(
+      child: Builder(builder: (context) {
+        final c = context.moa;
+        return Scaffold(
+          backgroundColor: moaFormPageColor(context),
+          body: _notAForm(context) ??
+              Form(
+                key: _formKey,
+                child: MoaFormPage(
+                  header: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      MoaStepHeader(
+                        step: _stepNow,
+                        of: _stepCount,
+                        label: _stepCount > 1
+                            ? 'Step $_stepNow of $_stepCount · Questions'
+                            : 'Questions',
+                        onBack: () => Navigator.pop(context),
                       ),
-                    ),
+                      const SizedBox(height: 18),
+                      Text(
+                        _questions.isEmpty ? 'Your details' : 'A few quick Qs',
+                        style: MoaType.displayL.copyWith(color: c.ink),
+                      ),
+                    ],
                   ),
-                ],
-              ),
-              const SizedBox(height: 24),
-              Expanded(
-                child: SingleChildScrollView(
-                  child: Column(
+                  above: [
+                    if (_confirmsEach)
+                      Text(
+                        reviewsEveryRegistrationNote(_clubName),
+                        key: const ValueKey('form-approval-note'),
+                        style: MoaType.small.copyWith(color: c.text),
+                      ),
+                  ],
+                  action: MoaButton(
+                    key: EventFormPage.submitKey,
+                    label: _isSubmitting
+                        ? 'Sending…'
+                        : _confirmsEach
+                            ? 'Register'
+                            : _paysNext
+                                ? 'Continue to payment'
+                                : 'Continue',
+                    variant: MoaButtonVariant.ink,
+                    expand: true,
+                    onPressed: _isSubmitting ? null : _submitForm,
+                  ),
+                  children: [
+                    Text(_lede, style: MoaType.lede.copyWith(color: c.ink)),
+                    Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       // The ticket: which of the event's types, when it
                       // sells more than one.
@@ -1071,6 +1129,13 @@ class _EventFormPageState extends ConsumerState<EventFormPage> {
                         ),
                         const SizedBox(height: 16),
                       ],
+                      // Name, email and phone: hidden while the profile
+                      // already gives all four (Figma E4); a refusal opens them.
+                      Offstage(
+                        offstage: _profileHidden,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
                       // Name field
                       _buildInputField(
                         label: 'Name',
@@ -1255,6 +1320,9 @@ class _EventFormPageState extends ConsumerState<EventFormPage> {
                           },
                         ),
                       ),
+                          ],
+                        ),
+                      ),
                       const SizedBox(height: 8),
                       CheckboxListTile(
                         key: const ValueKey('register-whatsapp'),
@@ -1276,8 +1344,8 @@ class _EventFormPageState extends ConsumerState<EventFormPage> {
                             fontWeight: FontWeight.w500,
                           ),
                         ),
-                        subtitle: const Text(
-                          'On the phone number above. It needs WhatsApp.',
+                        subtitle: Text(
+                          '$_onPhone It needs WhatsApp.',
                           style: TextStyle(fontSize: 13, fontFamily: 'DMSans'),
                         ),
                       ),
@@ -1302,8 +1370,8 @@ class _EventFormPageState extends ConsumerState<EventFormPage> {
                               fontWeight: FontWeight.w500,
                             ),
                           ),
-                          subtitle: const Text(
-                            'On the phone number above.',
+                          subtitle: Text(
+                            _onPhone,
                             style:
                                 TextStyle(fontSize: 13, fontFamily: 'DMSans'),
                           ),
@@ -1311,6 +1379,11 @@ class _EventFormPageState extends ConsumerState<EventFormPage> {
                       ],
                       const SizedBox(height: 24),
 
+                      Offstage(
+                        offstage: _profileHidden,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
                       // Organization field
                       organizationsAsync.when(
                         data: (organizations) =>
@@ -1377,6 +1450,9 @@ class _EventFormPageState extends ConsumerState<EventFormPage> {
                           ),
                         ),
                       ),
+                          ],
+                        ),
+                      ),
 
                       // The event's own questions, in order: those the
                       // answers so far show. A follow-up appears as its
@@ -1385,13 +1461,15 @@ class _EventFormPageState extends ConsumerState<EventFormPage> {
                         if (shown.contains(detail.key))
                           Padding(
                             key: _questionKeys[i],
-                            padding: const EdgeInsets.only(top: 24),
+                            padding: const EdgeInsets.only(top: 18),
                             child: detail.showIf == null
                                 ? QuestionField(
-                                    detail: detail, answers: _fields)
+                                    detail: detail, answers: _fields, moa: true)
                                 : RevealedQuestion(
                                     child: QuestionField(
-                                        detail: detail, answers: _fields)),
+                                        detail: detail,
+                                        answers: _fields,
+                                        moa: true)),
                           ),
 
                       // The shelf: what the event sells with its ticket.
@@ -1438,52 +1516,11 @@ class _EventFormPageState extends ConsumerState<EventFormPage> {
                       ],
                     ],
                   ),
+                  ],
                 ),
               ),
-              SizedBox(height: 16),
-              if (_confirmsEach) ...[
-                SizedBox(
-                  width: double.infinity,
-                  child: Text(
-                    reviewsEveryRegistrationNote(_clubName),
-                    key: const ValueKey('form-approval-note'),
-                    style: const TextStyle(
-                        fontSize: 13, height: 1.35, color: Color(0xFF4B5563)),
-                  ),
-                ),
-                const SizedBox(height: 12),
-              ],
-              SizedBox(
-                width: double.infinity,
-                height: 48,
-                child: ElevatedButton(
-                  onPressed: _isSubmitting ? null : _submitForm,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Color(0xFF2C333D),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    disabledBackgroundColor: Colors.grey,
-                  ),
-                  child: _isSubmitting
-                      ? AppSpinner(color: Colors.white)
-                      : Text(
-                          _confirmsEach ? 'Register' : 'Continue',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 24,
-                            fontFamily: 'BebasNeue',
-                            fontWeight: FontWeight.w400,
-                          ),
-                        ),
-                ),
-              ),
-              SizedBox(height: 12),
-            ],
-          ),
-        ),
-      ),
+        );
+      }),
     );
   }
 }
@@ -1543,4 +1580,8 @@ class _OrderSummary extends StatelessWidget {
       ),
     );
   }
+}
+
+extension on String {
+  String ifEmpty(String other) => isEmpty ? other : this;
 }

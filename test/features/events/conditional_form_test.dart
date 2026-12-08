@@ -91,7 +91,7 @@ Future<void> _pump(
 Finder _question(String label) => find.byWidgetPredicate((widget) {
       if (widget is! Text) return false;
       final text = widget.data ?? widget.textSpan?.toPlainText();
-      return text == label || text == '$label *';
+      return text == label || text == '$label *' || text == '$label (optional)';
     }, description: 'the question "$label"');
 
 Future<void> _tap(WidgetTester tester, String text) async {
@@ -102,6 +102,8 @@ Future<void> _tap(WidgetTester tester, String text) async {
 
 /// Picks [option] from the dropdown whose hint is [hint].
 Future<void> _select(WidgetTester tester, String hint, String option) async {
+  // A short list is chips now (Figma E4): the option is tapped as it is.
+  if (find.text(hint).evaluate().isEmpty) return _tap(tester, option);
   await tester.ensureVisible(find.text(hint));
   await tester.tap(find.text(hint));
   await tester.pumpAndSettle();
@@ -211,7 +213,7 @@ void main() {
     // Back to Student: what was typed there is gone.
     await _tap(tester, 'Student');
     expect(_controllerOf(tester, 'Enter college name')!.text, isEmpty);
-    expect(find.text('Select year of study'), findsOneWidget);
+    expect(_question('Year of study'), findsOneWidget); // chips, none picked
     expect(_question('PG specialisation'), findsNothing,
         reason: 'the degree type was cleared with the rest');
     // And Working again: so are the work answers.
@@ -470,7 +472,7 @@ void main() {
     await _pump(tester, questions: plain);
     expect(find.byType(RevealedQuestion), findsNothing);
     expect(find.bySemanticsLabel('College, required'), findsOneWidget);
-    expect(find.bySemanticsLabel('Size'), findsOneWidget);
+    expect(find.bySemanticsLabel('Size (optional)'), findsOneWidget);
 
     await _tap(tester, 'Continue');
     expect(find.text('Please enter college'), findsOneWidget);

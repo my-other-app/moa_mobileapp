@@ -142,7 +142,7 @@ class MoaRadioCard extends StatelessWidget {
         ),
         if (meta != null) ...[
           const SizedBox(width: MoaSpace.s12),
-          _HugText(meta!, style: MoaType.postTitle.copyWith(color: c.ink)),
+          MoaHugText(meta!, style: MoaType.postTitle.copyWith(color: c.ink)),
         ],
       ]),
     );
@@ -228,8 +228,8 @@ class MoaSheetFooter extends StatelessWidget {
 
 /// A one-line text in a box of whole pixels, as Figma rounds a hug-width
 /// box up: the text beside it wraps where Figma's does.
-class _HugText extends StatelessWidget {
-  const _HugText(this.text, {required this.style});
+class MoaHugText extends StatelessWidget {
+  const MoaHugText(this.text, {required this.style});
 
   final String text;
   final TextStyle style;

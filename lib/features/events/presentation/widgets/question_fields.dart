@@ -1,5 +1,8 @@
 import 'package:dropdown_button2/dropdown_button2.dart';
 import 'package:flutter/material.dart';
+import 'package:finnet/core/design/moa_theme.dart';
+import 'package:finnet/core/design/widgets/moa_form.dart';
+import 'package:finnet/core/design/widgets/moa_icon.dart';
 import 'package:flutter/semantics.dart';
 
 import 'package:finnet/common/models/events/event_model.dart';
@@ -241,6 +244,7 @@ class QuestionFrame extends StatelessWidget {
     required this.child,
     this.errorText,
     this.isRequired = false,
+    this.moa = false,
   });
 
   final String label;
@@ -248,8 +252,28 @@ class QuestionFrame extends StatelessWidget {
   final String? errorText;
   final bool isRequired;
 
+  /// Drawn as the redesign's field (Figma E4): a SemiBold label with
+  /// "(optional)", the error in the error token.
+  final bool moa;
+
   @override
   Widget build(BuildContext context) {
+    if (moa) {
+      final c = context.moa;
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          MoaFieldLabel(label, optional: !isRequired),
+          const SizedBox(height: MoaSpace.s6),
+          child,
+          if (errorText != null) ...[
+            const SizedBox(height: MoaSpace.s6),
+            Text(errorText!, style: moaHelper.copyWith(color: c.textError)),
+          ],
+        ],
+      );
+    }
     return SizedBox(
       width: double.infinity,
       child: Column(
@@ -300,10 +324,18 @@ class QuestionFrame extends StatelessWidget {
 /// required question shown must be answered, and an email, a web address, a
 /// phone number or a number must be one.
 class QuestionField extends StatelessWidget {
-  const QuestionField({super.key, required this.detail, required this.answers});
+  const QuestionField(
+      {super.key, required this.detail, required this.answers, this.moa = false});
 
   final AdditionalDetail detail;
   final QuestionAnswers answers;
+
+  /// The redesign's controls (Figma E4): text fields as DS "Text Field",
+  /// one-of choices (and a short dropdown) as chips.
+  final bool moa;
+
+  /// A dropdown this long stays a dropdown, not a wall of chips.
+  static const maxChips = 8;
 
   /// Field types that are entered as free text, and the keyboard each wants.
   ///
@@ -348,6 +380,7 @@ class QuestionField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final control = questionControlOf(detail.fieldType);
+    if (moa) return _moa(context, control);
     if (isPickerControl(control)) return _picker(context, control);
     switch (control) {
       case QuestionControl.checkbox:
@@ -358,6 +391,90 @@ class QuestionField extends StatelessWidget {
         return _select(context);
       default:
         return _text();
+    }
+  }
+
+  Widget _moa(BuildContext context, QuestionControl control) {
+    final required = detail.requiredIfShown;
+    if (isPickerControl(control)) {
+      return MoaTextField(
+        label: detail.label,
+        optional: !required,
+        controller: answers.texts[detail.key],
+        readOnly: true,
+        onTap: () => _pick(context, control),
+        hint: switch (control) {
+          QuestionControl.date => 'Pick a date',
+          QuestionControl.time => 'Pick a time',
+          _ => 'Pick a date and time',
+        },
+        icon: control == QuestionControl.time ? MoaIcons.clock : MoaIcons.calendar,
+        errorText: answers.errors[detail.key],
+        validator: (_) {
+          final picked = answers.picked[detail.key];
+          if (required && (picked == null || picked.isEmpty)) {
+            return 'Please pick ${detail.label.toLowerCase()}';
+          }
+          return null;
+        },
+      );
+    }
+    final values = control == QuestionControl.checkbox
+        ? checkboxValues(detail.options)
+        : detail.options;
+    final chips = switch (control) {
+      QuestionControl.radio => true,
+      QuestionControl.checkbox => values.length > 1,
+      QuestionControl.select => values.length <= maxChips,
+      _ => false,
+    };
+    if (chips) {
+      return FormField<String>(
+        validator: (_) {
+          final picked = answers.choices[detail.key];
+          if (required && (picked == null || picked.isEmpty)) {
+            return control == QuestionControl.select
+                ? 'Please select ${detail.label.toLowerCase()}'
+                : 'Please choose ${detail.label.toLowerCase()}';
+          }
+          return null;
+        },
+        builder: (field) => MoaChoiceChips(
+          label: detail.label,
+          optional: !required,
+          options: values,
+          selected: answers.choices[detail.key],
+          errorText: field.errorText ?? answers.errors[detail.key],
+          onSelect: (value) {
+            _choose(context, value);
+            field.didChange(value);
+          },
+        ),
+      );
+    }
+    switch (control) {
+      case QuestionControl.checkbox:
+        return _choice(context, checkbox: true);
+      case QuestionControl.select:
+        return _select(context);
+      default:
+        return MoaTextField(
+          label: detail.label,
+          optional: !required,
+          controller: answers.texts[detail.key],
+          onChanged: (_) => answers.typed(detail.key),
+          keyboardType: _textKeyboards[detail.fieldType] ?? TextInputType.text,
+          maxLines: detail.fieldType == 'textarea' ? 4 : 1,
+          minLines: detail.fieldType == 'textarea' ? 3 : null,
+          hint: 'Enter ${detail.label.toLowerCase()}',
+          errorText: answers.errors[detail.key],
+          validator: (value) {
+            if (required && (value == null || value.trim().isEmpty)) {
+              return 'Please enter ${detail.label.toLowerCase()}';
+            }
+            return typedAnswerProblem(detail.fieldType, value ?? '');
+          },
+        );
     }
   }
 
@@ -515,6 +632,7 @@ class QuestionField extends StatelessWidget {
         return QuestionFrame(
           label: detail.label,
           isRequired: detail.requiredIfShown,
+          moa: moa,
           errorText: field.errorText ?? answers.errors[detail.key],
           child: options,
         );
@@ -563,6 +681,7 @@ class QuestionField extends StatelessWidget {
     return QuestionFrame(
       label: detail.label,
       isRequired: detail.requiredIfShown,
+      moa: moa,
       errorText: answers.errors[detail.key],
       child: DropdownButtonFormField2<String>(
         value: answers.choices[detail.key],

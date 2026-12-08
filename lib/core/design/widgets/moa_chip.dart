@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../moa_theme.dart';
 import 'moa_button.dart' show MoaControlState;
 import 'moa_icon.dart';
+import 'moa_sheet.dart' show MoaHugText;
 
 /// Figma "Mobile Chip" (516:3878): 38 tall, ink border, lime when selected
 /// with a check; optional count.
@@ -44,7 +45,8 @@ class MoaChip extends StatelessWidget {
             MoaIcon(MoaIcons.check, size: 16, color: c.onAccent),
             const SizedBox(width: MoaSpace.s6),
           ],
-          Text(label, maxLines: 1, style: MoaType.chipLabel.copyWith(color: fg)),
+          // Figma hugs the label to whole pixels.
+          MoaHugText(label, style: MoaType.chipLabel.copyWith(color: fg)),
           if (count != null) ...[
             const SizedBox(width: MoaSpace.s6),
             Text(count!, style: MoaType.chipCount.copyWith(color: c.muted)),

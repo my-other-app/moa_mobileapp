@@ -16,6 +16,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:finnet/core/design/widgets/moa_chip.dart';
 import 'package:go_router/go_router.dart';
 
 import 'events_fakes.dart';
@@ -107,16 +108,17 @@ void main() {
 
     expect(find.text('Pick a date'), findsOneWidget);
     expect(find.text('Pick a time'), findsOneWidget);
-    // One "I agree" box, a box for each meal, and "Send my ticket on
-    // WhatsApp" under the phone number.
-    expect(find.byType(CheckboxListTile), findsNWidgets(4));
-    expect(find.byType(RadioListTile<String>), findsNWidgets(2));
-    // Only the select question and the organisation are dropdowns.
-    expect(find.byType(DropdownButtonFormField2<String>), findsOneWidget);
+    // One "I agree" box and "Send my ticket on WhatsApp" under the phone
+    // number; the meals and the track are chips (Figma E4).
+    expect(find.byType(CheckboxListTile), findsNWidgets(2));
+    expect(find.byType(RadioListTile<String>), findsNothing);
+    expect(find.widgetWithText(MoaChip, 'Veg'), findsOneWidget);
+    expect(find.widgetWithText(MoaChip, 'Web'), findsOneWidget);
+    // Only the organisation is a dropdown: the short select is chips.
+    expect(find.byType(DropdownButtonFormField2<String>), findsNothing);
 
     // The heading is in the declared family.
-    final heading =
-        tester.widget<Text>(find.text('Hop on and fill out this form! 📝✨'));
+    final heading = tester.widget<Text>(find.text('A few quick Qs'));
     expect(heading.style?.fontFamily, 'BebasNeue');
   });
 
@@ -164,10 +166,10 @@ void main() {
 
     // Ticking another meal unticks the first: the server keeps one.
     final ticked = tester
-        .widgetList<CheckboxListTile>(find.byType(CheckboxListTile))
-        .where((c) => c.value == true)
-        .length;
-    expect(ticked, 2); // "I agree" and "Non-veg"
+        .widgetList<MoaChip>(find.byType(MoaChip))
+        .where((c) => c.selected)
+        .map((c) => c.label);
+    expect(ticked, ['Non-veg', 'Web']);
 
     await tester.tap(find.text('Continue'));
     await tester.pumpAndSettle();
