@@ -910,8 +910,10 @@ class _EventFormPageState extends ConsumerState<EventFormPage> {
             return;
           }
           if (due > 0) {
-            Future<Result<CheckoutResult>> payWith(String? method) =>
+            Future<Result<CheckoutResult>> payWith(String? method,
+                    [void Function(String? reason)? declined]) =>
                 RegistrationCheckout.pay(
+                  onDeclined: declined,
                   repository: ref.read(paymentRepositoryProvider),
                   eventId: _eventId!,
                   sellable: _sellable,
@@ -937,7 +939,7 @@ class _EventFormPageState extends ConsumerState<EventFormPage> {
                       stepLabel: _stepCount > 1
                           ? 'Step $_stepCount of $_stepCount · Pay'
                           : null,
-                      pay: (m) => payWith(m.razorpay),
+                      pay: (m, declined) => payWith(m.razorpay, declined),
                     ))
                 : await payWith(null);
             if (!mounted) return;

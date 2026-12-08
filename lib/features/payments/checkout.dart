@@ -42,6 +42,7 @@ class RegistrationCheckout {
     required String phone,
     bool sellable = true,
     String? method,
+    void Function(String? reason)? onDeclined,
     PaidCheck? isPaidNow,
     Future<CheckoutResult> Function(Future<CheckoutResult> confirming)?
         whileConfirming,
@@ -76,6 +77,13 @@ class RegistrationCheckout {
       completer.complete(whileConfirming?.call(confirming) ?? confirming);
     });
     razorpay.on(Razorpay.EVENT_PAYMENT_ERROR, (PaymentFailureResponse r) {
+      // Tried and refused (not closed by the person): what Razorpay said,
+      // for the checkout's "didn't go through" (Figma E7).
+      if (r.code != Razorpay.PAYMENT_CANCELLED && onDeclined != null) {
+        final said = r.error?['error'];
+        final reason = said is Map ? said['description'] ?? said['reason'] : null;
+        onDeclined(reason is String && reason.trim().isNotEmpty ? reason.trim() : r.message);
+      }
       if (!completer.isCompleted) completer.complete(CheckoutResult.notCompleted);
     });
     razorpay.on(Razorpay.EVENT_EXTERNAL_WALLET, (ExternalWalletResponse r) {});

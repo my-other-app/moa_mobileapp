@@ -9,8 +9,13 @@ import 'package:finnet/core/design/widgets/moa_result.dart';
 import 'package:flutter/material.dart';
 
 /// A close-only bar over a scrolling body, with a sticky foot.
-class _ResultScaffold extends StatelessWidget {
-  const _ResultScaffold({required this.body, required this.foot, this.onClose, this.top = MoaSpace.s16});
+/// The result screens' frame: bar, scrolling body (20 apart), sticky foot.
+class MoaResultScaffold extends StatelessWidget {
+  const MoaResultScaffold(
+      {super.key, required this.body, required this.foot, this.onClose, this.top = MoaSpace.s16, this.title});
+
+  /// A titled bar with back (E7 "Payment"); null: the close-only bar.
+  final String? title;
 
   final List<Widget> body;
   final Widget foot;
@@ -21,6 +26,9 @@ class _ResultScaffold extends StatelessWidget {
   Widget build(BuildContext context) {
     return Stack(children: [
       Column(children: [
+        if (title != null)
+          MoaAppBar(title: title!, inline: true, onBack: onClose)
+        else
         MoaAppBar(
           title: '',
           showBack: false,
@@ -70,7 +78,7 @@ class RegistrationDoneView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.moa;
-    return _ResultScaffold(
+    return MoaResultScaffold(
       onClose: onClose,
       body: [
         Container(
@@ -175,7 +183,7 @@ class RequestSentView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.moa;
-    return _ResultScaffold(
+    return MoaResultScaffold(
       onClose: onClose,
       top: 40,
       body: [

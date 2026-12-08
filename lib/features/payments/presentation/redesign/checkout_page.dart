@@ -7,6 +7,7 @@ import 'package:finnet/features/events/domain/event_page_rules.dart';
 import 'package:finnet/features/events/presentation/providers/event_page_provider.dart';
 import 'package:finnet/features/payments/payment_confirmation.dart';
 import 'package:finnet/features/payments/presentation/redesign/checkout_view.dart';
+import 'package:finnet/features/payments/presentation/redesign/payment_failed_view.dart';
 import 'package:finnet/shared/widgets/event_poster_image.dart';
 import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/material.dart';
@@ -30,7 +31,9 @@ class CheckoutPage extends ConsumerStatefulWidget {
   final String? stepLabel;
 
   /// Opens Razorpay at the method chosen; the checkout's answer.
-  final Future<Result<CheckoutResult>> Function(CheckoutMethod method) pay;
+  /// [declined] hears Razorpay's reason when a payment is tried and refused.
+  final Future<Result<CheckoutResult>> Function(
+      CheckoutMethod method, void Function(String? reason) declined) pay;
 
   static Future<Result<CheckoutResult>?> open(BuildContext context, CheckoutPage page) =>
       Navigator.of(context).push<Result<CheckoutResult>>(MaterialPageRoute(builder: (_) => page));
@@ -43,11 +46,22 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
   CheckoutMethod _method = CheckoutMethod.upiApp;
   bool _paying = false;
 
+  /// Tried and refused: Razorpay's reason ('' when it gave none). Shows E7.
+  String? _declined;
+
   Future<void> _pay() async {
-    setState(() => _paying = true);
-    final outcome = await widget.pay(_method);
+    String? declined;
+    setState(() {
+      _paying = true;
+      _declined = null;
+    });
+    final outcome = await widget.pay(_method, (reason) => declined = reason ?? '');
     if (!mounted) return;
-    setState(() => _paying = false);
+    setState(() {
+      _paying = false;
+      _declined = declined;
+    });
+    if (declined != null && outcome.isRight && outcome.right == CheckoutResult.notCompleted) return;
     // Razorpay's sheet closed without a payment: stay, to try again or
     // another way; anything else goes back to the form to act on.
     if (outcome.isRight && outcome.right == CheckoutResult.notCompleted) {
@@ -71,7 +85,21 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
           backgroundColor: context.moa.bg,
           body: SafeArea(
             bottom: false,
-            child: CheckoutView(
+            child: _declined != null
+                ? PaymentFailedView(
+                    lede: 'The payment didn’t complete. Your spot is still held — try again or pay another way.',
+                    amount: widget.total,
+                    thumb: EventPosterImage(
+                        eventId: widget.eventId, startsAt: start, isOnline: online, slot: PosterSlot.thumb),
+                    eventName: widget.eventName ?? page?.name ?? 'Event',
+                    eventMeta: meta,
+                    triedWith: _method.label,
+                    reason: _declined!.isEmpty ? null : _declined,
+                    onTryAgain: _pay,
+                    onOtherWay: () => setState(() => _declined = null),
+                    onBack: () => setState(() => _declined = null),
+                  )
+                : CheckoutView(
               stepLabel: widget.stepLabel,
               thumb: EventPosterImage(
                   eventId: widget.eventId, startsAt: start, isOnline: online, slot: PosterSlot.thumb),

@@ -14,6 +14,7 @@ import 'package:go_router/go_router.dart';
 
 import '../events/events_fakes.dart';
 import 'package:finnet/features/payments/presentation/redesign/checkout_view.dart';
+import 'package:finnet/features/payments/presentation/redesign/payment_failed_view.dart';
 
 import 'razorpay_flow_fakes.dart';
 
@@ -369,6 +370,38 @@ void main() {
       expect(api.sent('POST', '/payments/verify'), isEmpty);
       expect(went, isEmpty);
       expect(find.text('Continue'), findsOneWidget);
+    });
+
+    testWidgets(
+        'refused by the bank: "didn\'t go through" with the reason; Pay '
+        'another way goes back to the ways to pay', (tester) async {
+      FakeRazorpaySheet(const {
+        'type': 1,
+        'data': {
+          'code': 0,
+          'message': 'Payment failed',
+          'responseBody': {
+            'error': {'description': 'Declined by bank'},
+          },
+        },
+      }).install(tester);
+      registersOwing250();
+      api.on('POST', '/payments/orders', paymentOrderBody());
+      final went = await pumpForm(tester);
+
+      await tester.tap(find.text('Continue'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(CheckoutView.payKey));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Payment didn’t go through'), findsOneWidget);
+      expect(find.text('Declined by bank'), findsOneWidget);
+      expect(find.text('Any UPI app'), findsOneWidget);
+      expect(went, isEmpty);
+
+      await tester.tap(find.byKey(PaymentFailedView.otherWayKey));
+      await tester.pumpAndSettle();
+      expect(find.byKey(CheckoutView.payKey), findsOneWidget);
     });
 
     testWidgets(
