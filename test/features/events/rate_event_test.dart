@@ -1,5 +1,7 @@
 import 'package:finnet/features/auth/presentation/providers/auth_provider.dart';
 import 'package:finnet/features/events/presentation/pages/individual_event_page.dart';
+import 'package:finnet/features/events/presentation/redesign/rate_event_sheet.dart';
+import 'package:finnet/core/design/widgets/moa_button.dart';
 import 'package:finnet/features/payments/data/repositories/payment_repository_impl.dart';
 import 'package:finnet/features/profile/data/repositories/profile_repository_impl.dart';
 import 'package:flutter/material.dart';
@@ -72,8 +74,8 @@ Future<void> _openSheet(WidgetTester tester) async {
   await _settle(tester);
 }
 
-FilledButton _submit(WidgetTester tester) =>
-    tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'SUBMIT'));
+MoaButton _submit(WidgetTester tester) =>
+    tester.widget<MoaButton>(find.byKey(RateEventView.submitKey));
 
 void main() {
   late RouteAdapter api;
@@ -97,12 +99,12 @@ void main() {
     await _pump(tester);
     await _openSheet(tester);
 
-    expect(find.text('RATE YOUR EXPERIENCE'), findsOneWidget);
-    expect(find.textContaining('How Tinkerhub do?', findRichText: true),
+    expect(find.byType(RateEventView), findsOneWidget);
+    expect(find.descendant(of: find.byType(RateEventView), matching: find.textContaining('Tinkerhub')),
         findsOneWidget);
     expect(_submit(tester).onPressed, isNull);
 
-    await tester.tap(find.text('😸'));
+    await tester.tap(find.bySemanticsLabel('Great'));
     await tester.pump();
     expect(_submit(tester).onPressed, isNotNull);
   });
@@ -116,16 +118,16 @@ void main() {
     await _pump(tester);
     await _openSheet(tester);
 
-    await tester.tap(find.text('😸'));
+    await tester.tap(find.bySemanticsLabel('Great'));
     await tester.enterText(find.byType(TextField), 'Great mentors');
     await tester.pump();
-    await tester.tap(find.text('SUBMIT'));
+    await tester.tap(find.byKey(RateEventView.submitKey));
     await _settle(tester);
 
     final sent = api.sent('POST', '/events/rate/7');
     expect(sent, hasLength(1));
     expect(sent.single.data, {'rating': 4, 'review': 'Great mentors'});
-    expect(find.text('RATE YOUR EXPERIENCE'), findsNothing);
+    expect(find.byType(RateEventView), findsNothing);
     expect(find.text('Thanks for your rating!'), findsOneWidget);
     expect(find.text('Rate this event'), findsNothing);
     // The average shown is still the event's.
@@ -140,9 +142,9 @@ void main() {
     await _pump(tester);
     await _openSheet(tester);
 
-    await tester.tap(find.text('😻'));
+    await tester.tap(find.bySemanticsLabel('Loved it'));
     await tester.pump();
-    await tester.tap(find.text('SUBMIT'));
+    await tester.tap(find.byKey(RateEventView.submitKey));
     await _settle(tester);
 
     expect(api.sent('POST', '/events/rate/7').single.data, {'rating': 5});
@@ -159,9 +161,9 @@ void main() {
     await _pump(tester);
     await _openSheet(tester);
 
-    await tester.tap(find.text('😾'));
+    await tester.tap(find.bySemanticsLabel('Bad'));
     await tester.pump();
-    await tester.tap(find.text('SUBMIT'));
+    await tester.tap(find.byKey(RateEventView.submitKey));
     await _settle(tester);
 
     expect(api.sent('POST', '/events/rate/7').single.data, {'rating': 1});
@@ -193,7 +195,7 @@ void main() {
     await _openSheet(tester);
 
     expect(find.text('Sign in to rate this event.'), findsOneWidget);
-    expect(find.text('RATE YOUR EXPERIENCE'), findsNothing);
+    expect(find.byType(RateEventView), findsNothing);
     expect(api.sent('POST', '/events/rate/7'), isEmpty);
   });
 }

@@ -8,6 +8,7 @@ import 'package:finnet/features/clubs/data/club_follow_service.dart';
 import 'package:finnet/features/clubs/data/club_list_actions.dart';
 import 'package:finnet/features/events/data/saved_events_repository.dart';
 import 'package:finnet/features/events/presentation/redesign/event_detail_view.dart';
+import 'package:finnet/features/events/presentation/redesign/rate_event_sheet.dart';
 import 'package:flutter/foundation.dart' show defaultTargetPlatform, TargetPlatform;
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
@@ -1805,153 +1806,22 @@ class _IndividualEventPageState extends ConsumerState<IndividualEventPage>
     }
   }
 
-  /// Shows rating bottom sheet
+  /// E13: the rating sheet (faces 1–5, an optional review); "What stood
+  /// out?" chips wait on the server (PARITY D11).
   void _showRatingDialog(BuildContext context) {
-    int selectedRating = 0;
-    final reviewController = TextEditingController();
-
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.white,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (context) => StatefulBuilder(
-        builder: (context, setDialogState) => Padding(
-          padding: EdgeInsets.only(
-            left: 24,
-            right: 24,
-            top: 24,
-            bottom: MediaQuery.of(context).viewInsets.bottom + 24,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              // Title
-              const Text(
-                'RATE YOUR EXPERIENCE',
-                style: TextStyle(
-                  fontSize: 22,
-                  fontWeight: FontWeight.w900,
-                  letterSpacing: 1.2,
-                ),
-              ),
-              const SizedBox(height: 12),
-
-              // Description with club name
-              RichText(
-                textAlign: TextAlign.center,
-                text: TextSpan(
-                  style: const TextStyle(
-                    fontSize: 13,
-                    color: Colors.black87,
-                    height: 1.5,
-                  ),
-                  children: [
-                    const TextSpan(text: 'How '),
-                    TextSpan(
-                      text: club?.name ?? 'the organizer',
-                      style: const TextStyle(fontWeight: FontWeight.bold),
-                    ),
-                    const TextSpan(
-                      text:
-                          ' do? Let them know your thoughts and help them improve for future events. Your feedback means everything! 💬✨',
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 24),
-
-              // Cat Emoji Rating
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                children: List.generate(5, (index) {
-                  final ratingEmojis = ['😾', '😿', '🐱', '😸', '😻'];
-                  return GestureDetector(
-                    onTap: () {
-                      setDialogState(() {
-                        selectedRating = index + 1;
-                      });
-                    },
-                    child: Container(
-                      width: 50,
-                      height: 50,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: selectedRating == index + 1
-                            ? const Color(0xFFE8F5E9)
-                            : Colors.transparent,
-                      ),
-                      child: Center(
-                        child: Text(
-                          ratingEmojis[index],
-                          style: const TextStyle(fontSize: 30),
-                        ),
-                      ),
-                    ),
-                  );
-                }),
-              ),
-              const SizedBox(height: 24),
-
-              // Review Text Field
-              Container(
-                decoration: BoxDecoration(
-                  border: Border.all(color: Colors.grey.shade300),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: TextField(
-                  controller: reviewController,
-                  maxLines: 4,
-                  decoration: const InputDecoration(
-                    hintText: 'Write Your Review',
-                    hintStyle: TextStyle(color: Colors.grey),
-                    border: InputBorder.none,
-                    contentPadding: EdgeInsets.all(16),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 24),
-
-              // Submit Button
-              SizedBox(
-                width: double.infinity,
-                child: FilledButton(
-                  onPressed: selectedRating > 0
-                      ? () async {
-                          Navigator.pop(context);
-                          await _submitRating(
-                              selectedRating, reviewController.text);
-                        }
-                      : null,
-                  style: FilledButton.styleFrom(
-                    backgroundColor: const Color(0xFF2C333D),
-                    disabledBackgroundColor: Colors.grey.shade300,
-                    padding: const EdgeInsets.symmetric(vertical: 16),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
-                  child: const Text(
-                    'SUBMIT',
-                    style: TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w600,
-                      letterSpacing: 1.5,
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
+    final club = _page?.club?.name ?? this.club?.name;
+    showRateEventSheet(
+      context,
+      subtitle: [if (name != null) name!, if (club != null) club].join(' · '),
+      // Clubs see who rated (their people's timeline), so not Figma's
+      // "not your name" (PROGRESS.md, E13).
+      note: 'The club sees your rating and review.',
+      send: _submitRating,
     );
   }
 
   /// Submit rating to API
-  Future<void> _submitRating(int ratingValue, String? review) async {
+  Future<bool> _submitRating(int ratingValue, String? review) async {
     try {
       await APIService.instance.request(
         '/events/rate/$_idOrZero',
@@ -1962,7 +1832,7 @@ class _IndividualEventPageState extends ConsumerState<IndividualEventPage>
         },
       );
 
-      if (!mounted) return;
+      if (!mounted) return true;
       setState(() {
         // The picker offers whole stars; the field holds the
         // server's float, so widen rather than narrow.
@@ -1973,6 +1843,7 @@ class _IndividualEventPageState extends ConsumerState<IndividualEventPage>
         showToast(context, 'Thanks for your rating!',
             icon: Icons.star_rounded);
       }
+      return true;
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -1985,6 +1856,7 @@ class _IndividualEventPageState extends ConsumerState<IndividualEventPage>
           ),
         );
       }
+      return false;
     }
   }
 
