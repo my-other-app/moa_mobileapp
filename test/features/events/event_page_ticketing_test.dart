@@ -276,7 +276,7 @@ void main() {
       expect(find.byKey(TicketTypesList.listKey), findsNothing);
       expect(find.byKey(WaitlistPlacesCard.cardKey), findsNothing);
       expect(find.text('REGISTER NOW'), findsOneWidget);
-      expect(find.text('₹ 199'), findsWidgets); // the fee tile and the sticky foot (Figma E1)
+      expect(find.text('₹199'), findsWidgets); // the fee tile and the sticky foot (Figma E1)
     });
   });
 }

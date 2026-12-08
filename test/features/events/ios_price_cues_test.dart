@@ -155,14 +155,14 @@ void main() {
         await _pumpPage(tester);
 
         if (platform == TargetPlatform.iOS) {
-          expect(find.text('Registration fee'), findsNothing);
-          expect(find.text('₹ 250'), findsNothing);
+          expect(find.text('Fee'), findsNothing);
+          expect(find.text('₹250'), findsNothing);
           expect(find.text('On sale with your ticket'), findsNothing);
           expect(find.textContaining('₹'), findsNothing);
           expect(find.text('Online'), findsWidgets);
         } else {
-          expect(find.text('Registration fee'), findsOneWidget);
-          expect(find.text('₹ 250'), findsWidgets); // the fee tile and the sticky foot (Figma E1)
+          expect(find.text('Fee'), findsOneWidget);
+          expect(find.text('₹250'), findsWidgets); // the fee tile and the sticky foot (Figma E1)
           expect(find.text('On sale with your ticket'), findsOneWidget);
           expect(find.text('Online · ₹99'), findsOneWidget);
         }
@@ -177,8 +177,8 @@ void main() {
       api.on('GET', '/events/info/7', eventInfo(hasFee: true));
       await _pumpPage(tester);
 
-      expect(find.text('Registration fee'), findsOneWidget);
-      expect(find.text('₹ 250'), findsWidgets); // the fee tile and the sticky foot (Figma E1)
+      expect(find.text('Fee'), findsOneWidget);
+      expect(find.text('₹250'), findsWidgets); // the fee tile and the sticky foot (Figma E1)
       debugDefaultTargetPlatformOverride = null;
     });
   });

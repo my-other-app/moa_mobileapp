@@ -80,9 +80,11 @@ class MoaOrgRow extends StatelessWidget {
           behavior: HitTestBehavior.opaque,
           onTap: onOpen,
           child: Row(children: [
+            // Figma: a club's own logo art is 44 (E2), initials sit in a 40
+            // well (E1).
             Container(
-              width: 40,
-              height: 40,
+              width: logo == null ? 40 : 44,
+              height: logo == null ? 40 : 44,
               alignment: Alignment.center,
               clipBehavior: Clip.antiAlias,
               decoration: BoxDecoration(
@@ -92,7 +94,7 @@ class MoaOrgRow extends StatelessWidget {
               ),
               child: logo == null
                   ? Text(initials(name), style: MoaType.bodyStrong.copyWith(color: c.ink))
-                  : Image(image: logo!, fit: BoxFit.cover, width: 40, height: 40),
+                  : Image(image: logo!, fit: BoxFit.cover, width: 44, height: 44),
             ),
             const SizedBox(width: MoaSpace.s12),
             Expanded(
@@ -420,10 +422,11 @@ class MoaEventActionBar extends StatelessWidget {
     super.key,
     this.deadline,
     this.deadlineTrailing,
-    required this.price,
+    this.price,
     this.priceNote,
-    required this.label,
-    required this.onPressed,
+    this.label,
+    this.onPressed,
+    this.icon,
     this.bottomInset,
     this.deadlineLabel,
     this.above = const [],
@@ -443,10 +446,16 @@ class MoaEventActionBar extends StatelessWidget {
   final List<Widget> below;
   final Key buttonKey;
   final String? deadlineTrailing;
-  final String price;
+
+  /// Price and button; a bar with neither shows only [above] (an iPhone's
+  /// note for an event it doesn't sell).
+  final String? price;
   final String? priceNote;
-  final String label;
+  final String? label;
   final VoidCallback? onPressed;
+
+  /// The button's leading icon (E2's external link on "Pay on web").
+  final MoaIcons? icon;
 
   /// Space under the button (the home indicator); defaults to the view's.
   final double? bottomInset;
@@ -498,18 +507,21 @@ class MoaEventActionBar extends StatelessWidget {
                 ),
                 const SizedBox(height: MoaSpace.s10),
               ],
-              Row(children: [
+              if (label != null) Row(children: [
+                if (price != null) ...[
                 Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
                   SizedBox(
-                      height: 27, child: Text(price, style: MoaType.cardTitle.copyWith(color: c.ink))),
+                      height: 27, child: Text(price!, style: MoaType.cardTitle.copyWith(color: c.ink))),
                   if (priceNote != null)
                     SizedBox(height: 20, child: Text(priceNote!, style: MoaType.postByline.copyWith(color: c.muted))),
                 ]),
                 const SizedBox(width: MoaSpace.s12),
+                ],
                 Expanded(
                   child: MoaButton(
                     key: buttonKey,
-                    label: label,
+                    label: label!,
+                    icon: icon,
                     variant: MoaButtonVariant.ink,
                     expand: true,
                     onPressed: onPressed,

@@ -62,6 +62,7 @@ class EventDetailBody extends StatelessWidget {
     this.onAllSpeakers,
     this.speakerCardsGrow = true,
     this.venueName,
+    this.venueTitle = 'Venue',
     this.venueDetail,
     this.venueOnline = false,
     this.onDirections,
@@ -107,6 +108,9 @@ class EventDetailBody extends StatelessWidget {
   /// Q9b: cards grow to fit long roles; goldens pass false (as drawn).
   final bool speakerCardsGrow;
   final String? venueName;
+
+  /// "Venue", or E2's "How to join" for an online event.
+  final String venueTitle;
   final String? venueDetail;
   final bool venueOnline;
   final VoidCallback? onDirections;
@@ -221,7 +225,7 @@ class EventDetailBody extends StatelessWidget {
       if (venueName != null)
         Column(key: const ValueKey('event-venue'), crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           MoaPlainSectionHead(
-              title: 'Venue', action: onDirections == null ? null : 'Directions', onAction: onDirections),
+              title: venueTitle, action: onDirections == null ? null : 'Directions', onAction: onDirections),
           const SizedBox(height: MoaSpace.s10),
           MoaVenueCard(
             name: venueName!,

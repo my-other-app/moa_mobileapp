@@ -93,6 +93,19 @@ String eventTileDate(DateTime d) {
   return '${days[l.weekday - 1]} ${l.day} ${months[l.month - 1]}';
 }
 
+/// The Dates tile of an event over more than one day (Figma E2):
+/// "Sat 12 – Sun 13", or with months when they differ ("Thu 31 Dec – Fri 1
+/// Jan"); one day reads as [eventTileDate].
+String eventTileDates(DateTime start, DateTime end) {
+  final a = start.toLocal(), b = end.toLocal();
+  if (a.year == b.year && a.month == b.month && a.day == b.day) return eventTileDate(start);
+  if (a.year == b.year && a.month == b.month) {
+    const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    return '${days[a.weekday - 1]} ${a.day} – ${days[b.weekday - 1]} ${b.day}';
+  }
+  return '${eventTileDate(start)} – ${eventTileDate(end)}';
+}
+
 /// The redesigned page's Time tile (Figma E1): "09:00 AM".
 String eventTileTime(DateTime d) => eventTimeLabel(d).padLeft(8, '0');
 

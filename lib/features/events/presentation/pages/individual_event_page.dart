@@ -2054,7 +2054,9 @@ class _IndividualEventPageState extends ConsumerState<IndividualEventPage>
         ? 'Online event'
         : (locationName ?? _page?.locationName ?? 'Venue to be announced');
     final venueDetail = online
-        ? 'The joining link is on your ticket once you register.'
+        ? (hasFee == true
+            ? 'Link appears in your ticket after payment'
+            : 'Link appears in your ticket after you register')
         : (_lat != null && _lng != null ? 'Pinned on the map' : null);
     return MoaThemeScope(
       child: Builder(builder: (context) {
@@ -2191,6 +2193,7 @@ class _IndividualEventPageState extends ConsumerState<IndividualEventPage>
                                   speakers: true))
                           : null,
                       venueName: hasVenue ? venue : null,
+                      venueTitle: online ? 'How to join' : 'Venue',
                       venueDetail: venueDetail,
                       venueOnline: online,
                       onDirections: online || _directions == null ? null : _openDirections,
@@ -2238,14 +2241,20 @@ class _IndividualEventPageState extends ConsumerState<IndividualEventPage>
   /// Figma E1's six fact tiles; each opens the old page's popup with more.
   List<EventFact> _facts(BuildContext context, bool online) {
     final at = eventDateTime;
+    // Figma E2: an event over two days or more says "Dates", start – end.
+    final end = at != null && duration != null
+        ? at.add(Duration(minutes: (duration! * 60).round()))
+        : null;
+    final dates = at == null ? null : (end == null ? eventTileDate(at) : eventTileDates(at, end));
+    final days = at != null && end != null && dates != eventTileDate(at);
     return [
       // Owner Q2 (9 Dec): the Date tile adds the event to the calendar; the
       // app bar keeps only Share and Save, as in Figma.
       if (at != null && !_eventEnded)
-        EventFact('🗓️', 'Date', eventTileDate(at),
+        EventFact('🗓️', days ? 'Dates' : 'Date', dates!,
             onTap: _addToCalendar, tapLabel: 'Add to calendar')
       else
-        EventFact('🗓️', 'Date', at == null ? 'To be announced' : eventTileDate(at),
+        EventFact('🗓️', days ? 'Dates' : 'Date', dates ?? 'To be announced',
             onTap: () => _showDatePopup(context)),
       EventFact('🕑', 'Time', at == null ? '—' : eventTileTime(at),
           onTap: () => _showTimePopup(context)),
@@ -2254,19 +2263,21 @@ class _IndividualEventPageState extends ConsumerState<IndividualEventPage>
       if (_sellable)
         EventFact(
             '💰',
-            'Registration fee',
+            // Figma: E1's free event says "Registration fee", E2's paid one "Fee".
+            hasFee == true ? 'Fee' : 'Registration fee',
             (_ticketing?.types.length ?? 0) > 1
                 ? _ticketing!.priceRange!
                 : hasFee == true
-                    ? '₹ $regFee'
+                    ? '₹$regFee'
                     : 'Free',
             onTap: () => _showFeePopup(context)),
       EventFact('⏳', 'Duration', duration == null ? '—' : hoursLabel(duration!),
           onTap: () => _showDurationPopup(context)),
-      EventFact('📍', 'Location', online ? 'Online' : (locationName ?? 'To be announced'),
+      EventFact(online ? '💻' : '📍', online ? 'Where' : 'Location',
+          online ? 'Online' : (locationName ?? 'To be announced'),
           onTap: () => _showLocationPopup(context)),
       if (hasPrize == true)
-        EventFact('🏆', 'Prize pool', '₹ ${NumberFormat.decimalPattern('en_IN').format(prizeAmount ?? 0)}',
+        EventFact('🏆', 'Prize pool', '₹${NumberFormat.decimalPattern('en_IN').format(prizeAmount ?? 0)}',
             onTap: () => _showPrizePopup(context)),
     ];
   }
@@ -2949,16 +2960,14 @@ class _IndividualEventPageState extends ConsumerState<IndividualEventPage>
     ];
     // An iPhone that doesn't sell this event: only the notice.
     if (!_sellable) {
-      return MoaThemeScope(
-        child: Builder(
-          builder: (context) => Container(
-            width: double.infinity,
-            color: context.moa.bg,
-            padding: EdgeInsets.fromLTRB(16, 12, 16, 12 + MediaQuery.viewPaddingOf(context).bottom),
-            child: const IosSaleBlockedNotice(),
-          ),
-        ),
-      );
+      // Figma E2 draws "Pay on web" here; the owner's 3.1.3(d) decision
+      // (no link to buy elsewhere) stands until they say otherwise, so the
+      // bar keeps only the note (open question, PROGRESS.md).
+      return MoaEventActionBar(above: [
+        Text(iosOnlineSaleBlockedMessage,
+            key: IosSaleBlockedNotice.noticeKey,
+            style: MoaType.postByline.copyWith(color: c.muted)),
+      ]);
     }
     final cap = page?.capacity;
     final left = page?.seatsLeft;
@@ -2976,7 +2985,7 @@ class _IndividualEventPageState extends ConsumerState<IndividualEventPage>
       price: (_ticketing?.types.length ?? 0) > 1
           ? _ticketing!.priceRange!
           : hasFee == true
-              ? '₹ $regFee'
+              ? '₹$regFee'
               : 'Free',
       priceNote: cap == null ? null : '$cap spots',
       label: label,
