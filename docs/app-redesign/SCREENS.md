@@ -7,7 +7,7 @@ Columns follow MASTER_PLAN.md's definition of done: **built** in the new design 
 
 Mark: ✓ done · ~ partly · blank = not yet. Frame IDs are the Figma node IDs (light / dark).
 
-Progress: 16 / 236 rows done in code (H0–H7 light + dark).
+Progress: 18 / 236 rows done in code (H0–H7, H1A light + dark).
 
 Masks (approved differences, `test/figma_refs/masks.txt`): the iOS status bar (system) and pictures (club logos, posters, which are data). The club post's 🔥 has no emoji font in flutter_test (a device draws it).
 H0: topic tiles masked whole (the art fills the tile; topic art is data), club card logos masked; the club cards' topic emoji (🚀 💡 🧑‍💻 🤖) are not masked and count in the mean.
@@ -15,6 +15,7 @@ H2: strip logos masked inside the ring (the ring is ours), post/event logos + po
 H6/H7: the status bar and the iOS gesture bar (system) only.
 H5: H0's masks moved down 110 px (the header is 6 shorter with the Sign in button; nudge 88 + gap 28).
 H4: status bar, next-event poster, post logo + poster.
+H1A: Android status bar + gesture bar (system), next-event poster, post logo + poster.
 
 
 ## 1 · Onboarding
@@ -66,8 +67,8 @@ H4: status bar, next-event poster, post logo + poster.
 | H6 · Notifications | dark | 467:19945 | 393x919 | ✓ | ✓ | n/a | ✓ 1.71 | ✓ | | ✓ | |
 | H7 · Notifications — all caught up | light | 467:19963 | 393x852 | ✓ | ✓ | ✓ 0.90 | n/a | ✓ | | ✓ | |
 | H7 · Notifications — all caught up | dark | 467:20023 | 393x852 | ✓ | ✓ | n/a | ✓ 1.02 | ✓ | | ✓ | |
-| H1A · Home — For you (Android) | light | 468:20187 | 412x1228 |  |  |  | n/a |  |  |  |  |
-| H1A · Home — For you (Android) | dark | 468:20336 | 412x1228 |  |  | n/a |  |  |  |  |  |
+| H1A · Home — For you (Android) | light | 468:20187 | 412x1228 | ✓ | ✓ as H1 | ✓ 1.42 | n/a | ✓ as H1 | | ✓ | |
+| H1A · Home — For you (Android) | dark | 468:20336 | 412x1228 | ✓ | ✓ | n/a | ✓ 1.31 | ✓ | | ✓ | |
 
 ## 3 · Explore
 

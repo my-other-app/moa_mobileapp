@@ -225,13 +225,17 @@ class MoaEventPost extends StatelessWidget {
             ]),
           ),
           const SizedBox(height: MoaSpace.s12),
-          AspectRatio(
-            aspectRatio: 1,
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(MoaRadius.md),
-              child: Container(
-                color: c.sunken,
-                child: poster == null ? null : Image(image: poster!, fit: BoxFit.cover),
+          // Figma: square up to 361 tall (iOS 393), then 361 on wider
+          // phones (Android 412: 380x361, H1A).
+          LayoutBuilder(
+            builder: (_, box) => SizedBox(
+              height: box.maxWidth.clamp(0.0, 361.0),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(MoaRadius.md),
+                child: Container(
+                  color: c.sunken,
+                  child: poster == null ? null : Image(image: poster!, fit: BoxFit.cover),
+                ),
               ),
             ),
           ),
