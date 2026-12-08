@@ -28,6 +28,7 @@ const _fonts = {
     'assets/fonts/IBMPlexMono-SemiBold.ttf',
   ],
   'BebasNeue': ['assets/fonts/BebasNeue-Regular.ttf'],
+  'MoaSymbols': ['assets/fonts/MoaSymbols-Regular.ttf'],
 };
 
 bool _fontsLoaded = false;

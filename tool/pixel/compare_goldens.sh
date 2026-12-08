@@ -9,7 +9,11 @@ for ref in test/figma_refs/*.png; do
   name=$(basename "$ref")
   cap="test/goldens/goldens/$name"
   if [ ! -f "$cap" ]; then echo "MISSING $name"; fail=1; continue; fi
-  printf '%-32s ' "$name"
-  "$PY" -I tool/pixel/pixel_compare.py "$ref" "$cap" || fail=1
+  masks=()
+  if [ -f test/figma_refs/masks.txt ]; then
+    for m in $(grep -E "^$name " test/figma_refs/masks.txt | cut -d' ' -f2-); do masks+=(--mask "$m"); done
+  fi
+  printf '%-40s ' "$name"
+  "$PY" -I tool/pixel/pixel_compare.py "$ref" "$cap" "${masks[@]+"${masks[@]}"}" || fail=1
 done
 exit $fail

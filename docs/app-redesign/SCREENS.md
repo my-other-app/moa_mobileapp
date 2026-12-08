@@ -7,7 +7,9 @@ Columns follow MASTER_PLAN.md's definition of done: **built** in the new design 
 
 Mark: ✓ done · ~ partly · blank = not yet. Frame IDs are the Figma node IDs (light / dark).
 
-Progress: 0 / 236 rows done in code (P8 built the theme, tokens and primitives only).
+Progress: 2 / 236 rows done in code (H1 light + dark).
+
+Masks (approved differences, `test/figma_refs/masks.txt`): the iOS status bar (system) and pictures (club logos, posters, which are data). The club post's 🔥 has no emoji font in flutter_test (a device draws it).
 
 
 ## 1 · Onboarding
@@ -45,8 +47,8 @@ Progress: 0 / 236 rows done in code (P8 built the theme, tokens and primitives o
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | H0 · Home — Discover | light | 478:18518 | 393x2265 |  |  |  | n/a |  |  |  |  |
 | H0 · Home — Discover | dark | 478:18772 | 393x2265 |  |  | n/a |  |  |  |  |  |
-| H1 · Home — For you | light | 466:18718 | 393x2510 |  |  |  | n/a |  |  |  |  |
-| H1 · Home — For you | dark | 466:18947 | 393x2510 |  |  | n/a |  |  |  |  |  |
+| H1 · Home — For you | light | 466:18718 | 393x2510 | ✓ | ✓ /events/for-you + saved tickets | ✓ 1.45 | n/a | ✓ paged feed | | ✓ | |
+| H1 · Home — For you | dark | 466:18947 | 393x2510 | ✓ | ✓ | n/a | ✓ 1.46 | ✓ | | ✓ | |
 | H2 · Home — Following | light | 466:18970 | 393x1386 |  |  |  | n/a |  |  |  |  |
 | H2 · Home — Following | dark | 466:19130 | 393x1386 |  |  | n/a |  |  |  |  |  |
 | H3 · Home — Following, no clubs yet | light | 466:19164 | 393x956 |  |  |  | n/a |  |  |  |  |

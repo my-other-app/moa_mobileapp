@@ -21,7 +21,8 @@ class MoaNextEventCard extends StatelessWidget {
     this.directionsLabel = 'Directions',
   });
 
-  final ImageProvider poster;
+  /// Null draws the sunken placeholder.
+  final ImageProvider? poster;
 
   /// Drawn upper-case.
   final String when;
@@ -51,10 +52,13 @@ class MoaNextEventCard extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              SizedBox(
+              Container(
                 width: 72,
                 height: 90,
-                child: Image(image: poster, fit: BoxFit.cover, filterQuality: FilterQuality.medium),
+                color: c.sunken,
+                child: poster == null
+                    ? null
+                    : Image(image: poster!, fit: BoxFit.cover, filterQuality: FilterQuality.medium),
               ),
               const SizedBox(width: MoaSpace.s14),
               Expanded(

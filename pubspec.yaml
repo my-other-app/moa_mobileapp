@@ -161,6 +161,11 @@ flutter:
     - family: DMSans14
       fonts:
         - asset: assets/fonts/DMSans-Opsz14-VariableFont_wght.ttf
+    # Symbols DM Sans lacks (the feed's ✷ separators, ★, ●): a cut of Noto
+    # Sans Symbols 2 (OFL), every redesign text style's fallback.
+    - family: MoaSymbols
+      fonts:
+        - asset: assets/fonts/MoaSymbols-Regular.ttf
     # IBM Plex Mono, the weights @moa/dc ships (400, 500, 600).
     - family: IBMPlexMono
       fonts:

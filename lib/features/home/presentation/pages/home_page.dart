@@ -6,8 +6,10 @@ import 'package:finnet/features/auth/presentation/widgets/email_verification_ban
 import 'package:finnet/features/discover/presentation/discover_navigation.dart';
 import 'package:finnet/features/home/presentation/pages/home_page_tabs/discover_home_page.dart';
 import 'package:finnet/features/home/presentation/pages/home_page_tabs/following_events_page.dart';
-import 'package:finnet/features/home/presentation/pages/home_page_tabs/for_you_events_page.dart';
-import 'package:finnet/features/home/presentation/widgets/home_header.dart';
+import 'package:finnet/core/design/moa_theme.dart';
+import 'package:finnet/features/home/presentation/redesign/for_you_feed_page.dart';
+import 'package:finnet/features/home/presentation/redesign/home_for_you_view.dart';
+import 'package:finnet/features/notifications/presentation/providers/notifications_provider.dart';
 import 'package:finnet/shared/widgets/custom_search_delegate.dart';
 
 /// Where Home's search opens: Find events, its search box ready.
@@ -31,37 +33,18 @@ class HomePage extends ConsumerStatefulWidget {
   ConsumerState<HomePage> createState() => _HomePageState();
 }
 
-class _HomePageState extends ConsumerState<HomePage>
-    with TickerProviderStateMixin {
-  TabController? _tabs;
+class _HomePageState extends ConsumerState<HomePage> {
+  int _tab = 0;
 
-  /// The controller for [length] tabs: the same one while the tabs stay,
-  /// a new one when signing in or out changes them. The old one is let go
-  /// after the frame, once the tab bar has stopped listening to it.
-  TabController _controllerFor(int length) {
-    final current = _tabs;
-    if (current != null && current.length == length) return current;
-    if (current != null) {
-      WidgetsBinding.instance.addPostFrameCallback((_) => current.dispose());
-    }
-    return _tabs = TabController(length: length, vsync: this);
-  }
-
-  @override
-  void dispose() {
-    _tabs?.dispose();
-    super.dispose();
-  }
-
-  void _search(int index, List<String> titles) {
-    if (titles[index] == HomePage.discoverTab) {
+  void _search(String title) {
+    if (title == HomePage.discoverTab) {
       context.push(homeSearchLocation);
       return;
     }
     showSearch(
       context: context,
       delegate: EventSearchDelegate(
-        filterType: titles[index] == 'FOLLOWING' ? 'following' : 'for_you',
+        filterType: title == 'FOLLOWING' ? 'following' : 'for_you',
       ),
     );
   }
@@ -70,33 +53,45 @@ class _HomePageState extends ConsumerState<HomePage>
   Widget build(BuildContext context) {
     final signedIn = ref.watch(isAuthenticatedProvider);
     final titles = signedIn ? HomePage.signedInTabs : HomePage.signedOutTabs;
-    final controller = _controllerFor(titles.length);
+    final tab = _tab.clamp(0, titles.length - 1);
     final following = titles.indexOf('FOLLOWING');
+    final unread = signedIn && ref.watch(notificationsProvider.select((s) => s.unreadCount)) > 0;
 
-    return Column(
-      children: [
-        if (signedIn) const EmailVerificationBanner(),
-        Expanded(
-          child: HomeHeader(
-            key: ValueKey('home-tabs-${titles.length}'),
-            controller: controller,
-            tabTitles: titles,
-            tabPages: [
-              DiscoverHomePage(
-                onSeeFollowing: following < 0
-                    ? null
-                    : () => controller.animateTo(following),
-              ),
-              if (signedIn) ...const [
-                ForYouEventsPage(),
-                FollowingEventsPage()
-              ],
-            ],
-            searchHintText: 'Search for Events, Interests, Locations....',
-            onSearch: (index) => _search(index, titles),
+    // Redesign (P9, Figma H1): the new header on MoaThemeScope; For you is
+    // the new feed, Discover and Following keep their pages until their
+    // own passes (H0, H2).
+    return MoaThemeScope(
+      child: Column(
+        children: [
+          if (signedIn) const EmailVerificationBanner(),
+          HomeHeaderBar(
+            tabs: [for (final t in titles) _label(t)],
+            selected: tab,
+            onSelect: (i) => setState(() => _tab = i),
+            onSearch: () => _search(titles[tab]),
+            onBell: signedIn ? () => context.push('/profile/notifications') : null,
+            unread: unread,
           ),
-        ),
-      ],
+          Expanded(
+            child: IndexedStack(
+              index: tab,
+              children: [
+                DiscoverHomePage(
+                  onSeeFollowing: following < 0 ? null : () => setState(() => _tab = following),
+                ),
+                if (signedIn) ...const [ForYouFeedPage(), FollowingEventsPage()],
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
+
+  static String _label(String t) => switch (t) {
+        'DISCOVER' => 'Discover',
+        'FOR YOU' => 'For you',
+        'FOLLOWING' => 'Following',
+        _ => t,
+      };
 }

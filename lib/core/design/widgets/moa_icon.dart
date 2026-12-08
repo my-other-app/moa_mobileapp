@@ -7,7 +7,20 @@ import 'moa_icon_paths.dart';
 /// Lucide-style icons from the Figma design system (24 px grid, 2 px round
 /// stroke). Figma keeps the stroke at 2 px when an icon is drawn at 16, 18 or
 /// 22, so the stroke is scaled back here rather than shrinking with the icon.
-enum MoaIcons { home, compass, ticket, users, user, check, search, clock, navigation }
+enum MoaIcons {
+  home,
+  compass,
+  ticket,
+  users,
+  user,
+  check,
+  search,
+  clock,
+  navigation,
+  bell,
+  share,
+  externalLink,
+}
 
 class MoaIcon extends StatelessWidget {
   const MoaIcon(this.icon, {super.key, this.size = 24, this.color, this.strokeWidth = 2});

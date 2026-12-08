@@ -6,6 +6,7 @@ import 'package:finnet/features/discover/data/models/discover_models.dart';
 import 'package:finnet/features/discover/data/repositories/discover_repository_impl.dart';
 import 'package:finnet/features/home/presentation/pages/home_page.dart';
 import 'package:finnet/features/topics/presentation/providers/topics_provider.dart';
+import 'package:finnet/core/design/widgets/moa_feed.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -276,8 +277,7 @@ void main() {
       await tester.tap(find.descendant(
           of: _rail('following'), matching: find.text('See all')));
       await settle(tester, 12);
-      final tabs = tester.widget<TabBar>(find.byType(TabBar));
-      expect(tabs.controller!.index, 2);
+      expect(tester.widget<MoaToggleTabs>(find.byType(MoaToggleTabs)).selected, 2);
     });
   });
 

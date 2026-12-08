@@ -1,0 +1,123 @@
+import 'package:finnet/core/design/moa_theme.dart';
+import 'package:finnet/core/design/widgets/moa_feed.dart';
+import 'package:finnet/core/design/widgets/moa_icon.dart';
+import 'package:finnet/core/design/widgets/moa_next_event_card.dart';
+import 'package:finnet/core/design/widgets/moa_search_field.dart';
+import 'package:flutter/material.dart';
+
+/// Home's top (Figma H1 "header", 466:18736): the search bar that opens
+/// search, the notifications bell, and the Discover / For you / Following
+/// toggle.
+class HomeHeaderBar extends StatelessWidget {
+  const HomeHeaderBar({
+    super.key,
+    required this.tabs,
+    required this.selected,
+    required this.onSelect,
+    required this.onSearch,
+    required this.onBell,
+    this.unread = false,
+  });
+
+  final List<String> tabs;
+  final int selected;
+  final ValueChanged<int> onSelect;
+  final VoidCallback onSearch;
+  final VoidCallback? onBell;
+  final bool unread;
+
+  @override
+  Widget build(BuildContext context) {
+    // Figma: a 1 px soft shadow under the header (Elevation/Pill).
+    return DecoratedBox(
+      decoration: BoxDecoration(
+          color: context.moa.bg, boxShadow: context.moaShadows.pill),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(
+            MoaSpace.s16, MoaSpace.s8, MoaSpace.s16, MoaSpace.s16),
+        child: Column(
+          children: [
+            SizedBox(
+              height: 48,
+              child: Row(children: [
+                Expanded(
+                  child: MoaSearchField(
+                    key: const ValueKey('home-search'),
+                    hint: 'Search events, clubs, interests…',
+                    readOnly: true,
+                    onTap: onSearch,
+                  ),
+                ),
+                const SizedBox(width: MoaSpace.s10),
+                MoaAppBarAction(
+                  icon: MoaIcons.bell,
+                  onTap: onBell,
+                  dot: unread,
+                  semanticLabel:
+                      unread ? 'Notifications, unread' : 'Notifications',
+                ),
+              ]),
+            ),
+            if (tabs.length > 1) ...[
+              const SizedBox(height: MoaSpace.s12),
+              MoaToggleTabs(
+                  labels: tabs, selected: selected, onSelect: onSelect),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Home › For you (Figma H1 "feed", 466:18756): your next event, then the
+/// events and posts picked for you, ruled apart.
+class HomeForYouFeed extends StatelessWidget {
+  const HomeForYouFeed({
+    super.key,
+    required this.items,
+    this.nextEvent,
+    this.pickedLabel = 'Picked for you',
+    this.footer,
+    this.controller,
+    this.physics,
+  });
+
+  final MoaNextEventCard? nextEvent;
+  final String pickedLabel;
+  final List<Widget> items;
+
+  /// A spinner while the next page loads.
+  final Widget? footer;
+  final ScrollController? controller;
+  final ScrollPhysics? physics;
+
+  @override
+  Widget build(BuildContext context) {
+    final children = <Widget>[
+      if (nextEvent != null) ...[
+        const MoaEyebrow('Your next event'),
+        nextEvent!,
+      ],
+      MoaEyebrow(pickedLabel),
+      for (var i = 0; i < items.length; i++) ...[
+        if (i > 0) const MoaFeedDivider(),
+        items[i],
+      ],
+      if (footer != null) footer!,
+    ];
+    return ListView.separated(
+      controller: controller,
+      physics: physics,
+      padding: EdgeInsets.fromLTRB(
+        MoaSpace.s16,
+        MoaSpace.s20,
+        MoaSpace.s16,
+        MoaSpace.s24 + MediaQuery.paddingOf(context).bottom,
+      ),
+      itemCount: children.length,
+      separatorBuilder: (_, __) => const SizedBox(height: MoaSpace.s20),
+      itemBuilder: (_, i) => children[i],
+    );
+  }
+}

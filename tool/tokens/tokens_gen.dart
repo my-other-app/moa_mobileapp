@@ -79,6 +79,9 @@ String generateTokens(String dcJson, String appJson) {
 
   // ---- type ----
   final fonts = (app['flutter-font'] as Map).cast<String, String>();
+  // Families tried for glyphs the face lacks (the feed's ✷), so the phone
+  // and the goldens draw them the same way.
+  final fallback = ((app['flutter-font-fallback'] as List?) ?? const []).cast<String>();
   final types = <String, Map<String, dynamic>>{
     ...(dc['type'] as Map).cast<String, Map<String, dynamic>>(),
   };
@@ -252,6 +255,7 @@ String generateTokens(String dcJson, String appJson) {
     final variable = t['family'] == 'sans';
     final parts = <String>[
       "fontFamily: '$family'",
+      if (fallback.isNotEmpty) 'fontFamilyFallback: [${fallback.map((f) => "'$f'").join(', ')}]',
       'fontSize: ${_num(size)}',
       'height: ${_num(line / size)}',
       'fontWeight: FontWeight.w$weight',

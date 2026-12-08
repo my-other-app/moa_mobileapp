@@ -75,8 +75,11 @@
     "card-title": { "family": "display", "size": "26px", "line": "26.52px", "weight": "400", "tracking": "0.26px" },
     "card-kicker": { "family": "sans", "size": "12px", "line": "15.6px", "weight": "700", "tracking": "0.72px", "case": "uppercase" },
     "body-relaxed": { "family": "sans", "size": "14px", "line": "21px", "weight": "400", "tracking": "0" },
-    "body-strong": { "family": "sans", "size": "14px", "line": "19.6px", "weight": "600", "tracking": "0" }
+    "body-strong": { "family": "sans", "size": "14px", "line": "19.6px", "weight": "600", "tracking": "0" },
+    "post-title": { "family": "sans", "size": "15px", "line": "19.5px", "weight": "700", "tracking": "0" },
+    "post-byline": { "family": "sans", "size": "13px", "line": "19.5px", "weight": "400", "tracking": "0" }
   },
+  "flutter-font-fallback": ["MoaSymbols"],
   "flutter-font": {
     "sans": "DMSans14",
     "mono": "IBMPlexMono",
