@@ -336,7 +336,7 @@ void main() {
       await _pumpPage(tester);
 
       expect(find.byKey(TicketTypesList.listKey), findsOneWidget);
-      expect(find.text('JOIN THE WAITING LIST'), findsNothing);
+      expect(find.text('Join waitlist'), findsNothing);
       expect(find.byKey(const ValueKey('event-also-waitlist')), findsNothing);
       expect(find.text('Join the waiting list'), findsNothing);
       expect(find.textContaining('waiting list open'), findsNothing);
@@ -351,7 +351,7 @@ void main() {
         ..on('GET', '/discover/events/7', _page(requiresApproval: true));
       await _pumpPage(tester);
 
-      expect(find.text('JOIN THE WAITING LIST'), findsNothing);
+      expect(find.text('Join waitlist'), findsNothing);
       expect(find.byKey(const ValueKey('event-also-waitlist')), findsNothing);
       expect(find.textContaining('waiting list open'), findsNothing);
     });
@@ -361,7 +361,7 @@ void main() {
       useFakeApi()
           .on('GET', '/events/info/7', eventInfo(extra: {'ticketing': _soldOut}));
       await _pumpPage(tester);
-      expect(find.text('JOIN THE WAITING LIST'), findsOneWidget);
+      expect(find.text('Join waitlist'), findsOneWidget);
     });
 
     testWidgets('a refused join says why, with no button to try again',

@@ -536,3 +536,39 @@ class MoaEventActionBar extends StatelessWidget {
     );
   }
 }
+
+/// E10 "How the waitlist works": a 1 px ink box, a users-icon heading and
+/// check lines in muted text.
+class MoaWaitlistCard extends StatelessWidget {
+  const MoaWaitlistCard({super.key, this.title = 'How the waitlist works', required this.points});
+
+  final String title;
+  final List<String> points;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.moa;
+    return Container(
+      padding: const EdgeInsets.all(MoaSpace.s16),
+      decoration: BoxDecoration(
+        border: Border.all(color: c.ink),
+        borderRadius: BorderRadius.circular(MoaRadius.xl),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          MoaIcon(MoaIcons.users, size: 18, color: c.ink),
+          const SizedBox(width: MoaSpace.s8),
+          Expanded(child: Text(title, style: MoaType.labelStrong.copyWith(color: c.ink, height: 19 / 15))),
+        ]),
+        for (final p in points) ...[
+          const SizedBox(height: MoaSpace.s10),
+          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            MoaIcon(MoaIcons.check, size: 16, color: c.muted),
+            const SizedBox(width: MoaSpace.s8),
+            Expanded(child: Text(p, style: MoaType.body.copyWith(color: c.muted, height: 1.5))),
+          ]),
+        ],
+      ]),
+    );
+  }
+}

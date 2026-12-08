@@ -83,6 +83,14 @@ class TicketType {
   /// Sold out, and its waiting list can be joined.
   final bool waitlist;
 
+  /// People in its waiting list now (`waiting`, batch 5 10a); null from a
+  /// server that doesn't say.
+  final int? waiting;
+
+  /// The place someone joining now would take ("You'd be #39",
+  /// `next_position`); null unless its list can be joined.
+  final int? nextPosition;
+
   const TicketType({
     required this.id,
     required this.name,
@@ -97,6 +105,8 @@ class TicketType {
     this.perPersonLimit,
     this.isHidden = false,
     this.waitlist = false,
+    this.waiting,
+    this.nextPosition,
   });
 
   bool get isFree => price <= 0;
@@ -147,6 +157,8 @@ class TicketType {
       perPersonLimit: jsonInt(json['per_person_limit']),
       isHidden: jsonBool(json['is_hidden']) ?? false,
       waitlist: jsonBool(json['waitlist']) ?? false,
+      waiting: jsonInt(json['waiting']),
+      nextPosition: jsonInt(json['next_position']),
     );
   }
 
@@ -167,6 +179,7 @@ class TicketType {
           salesEnd: salesEnd,
           perPersonLimit: perPersonLimit,
           isHidden: isHidden,
+          waiting: waiting,
         );
 }
 
@@ -261,6 +274,10 @@ class EventTicketing {
   final bool waitlistEnabled;
   final int offerHours;
 
+  /// People in the event's waiting lists (`waitlist.waiting`); null from a
+  /// server that doesn't say.
+  final int? waiting;
+
   /// The signed-in viewer's own places in line.
   final List<WaitlistEntry> viewerWaitlist;
 
@@ -297,6 +314,7 @@ class EventTicketing {
     this.soldOut = false,
     this.waitlistEnabled = false,
     this.offerHours = 24,
+    this.waiting,
     this.viewerWaitlist = const [],
     this.requiresApproval = false,
     this.viewerRequest,
@@ -325,6 +343,7 @@ class EventTicketing {
       soldOut: jsonBool(json['sold_out']) ?? false,
       waitlistEnabled: jsonBool(waitlist?['enabled']) ?? false,
       offerHours: jsonInt(waitlist?['offer_hours']) ?? 24,
+      waiting: jsonInt(waitlist?['waiting']),
       viewerWaitlist: [
         for (final item in jsonObjects(json['viewer_waitlist']))
           if (WaitlistEntry.fromJson(item) case final entry?) entry,
@@ -349,6 +368,7 @@ class EventTicketing {
         soldOut: soldOut,
         waitlistEnabled: false,
         offerHours: offerHours,
+        waiting: waiting,
         viewerWaitlist: viewerWaitlist,
         requiresApproval: true,
         viewerRequest: viewerRequest,
@@ -378,6 +398,23 @@ class EventTicketing {
       : [for (final type in types) if (type.waitlist) type];
 
   bool get canJoinWaitlist => waitlistTypes.isNotEmpty;
+
+  /// People in line, for "Sold out · 42 people on the waitlist": the
+  /// event's total, else the joinable types' counts; null when unknown.
+  int? get waitingCount {
+    if (waiting != null) return waiting;
+    final counts = [for (final t in waitlistTypes) if (t.waiting != null) t.waiting!];
+    return counts.isEmpty ? null : counts.fold<int>(0, (a, b) => a + b);
+  }
+
+  /// "You'd be #43": the first joinable type's `next_position` (the one
+  /// joining picks when there is only one); null when unknown.
+  int? get nextPosition {
+    for (final t in waitlistTypes) {
+      if (t.nextPosition != null) return t.nextPosition;
+    }
+    return null;
+  }
 
   /// The viewer's places still in line or held.
   List<WaitlistEntry> get openPlaces =>

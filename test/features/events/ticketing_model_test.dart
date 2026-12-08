@@ -58,6 +58,27 @@ ApiException _refusal(int status, String code,
 
 void main() {
   group('EventTicketing', () {
+    test('waiting counts and the next place (batch 5 10a)', () {
+      final t = EventTicketing.fromJson(const {
+        'types': [
+          {'id': 1, 'name': 'Free', 'status': 'sold_out', 'waitlist': true, 'waiting': 42, 'next_position': 43},
+          {'id': 2, 'name': 'VIP', 'status': 'sold_out', 'waitlist': false, 'waiting': 3},
+        ],
+        'sold_out': true,
+        'waitlist': {'enabled': true, 'offer_hours': 2, 'waiting': 45},
+      })!;
+      expect(t.waitingCount, 45);
+      expect(t.nextPosition, 43);
+      expect(t.offerHours, 2);
+      final older = EventTicketing.fromJson(const {
+        'types': [
+          {'id': 1, 'name': 'Free', 'status': 'sold_out', 'waitlist': true},
+        ],
+      })!;
+      expect(older.waitingCount, isNull);
+      expect(older.nextPosition, isNull);
+    });
+
     test('a server without ticket types sends none: null, today\'s flow', () {
       expect(EventTicketing.fromJson(null), isNull);
       expect(EventTicketing.fromJson(const {'requires_choice': true}), isNull);

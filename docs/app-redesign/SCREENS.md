@@ -7,7 +7,7 @@ Columns follow MASTER_PLAN.md's definition of done: **built** in the new design 
 
 Mark: ✓ done · ~ partly · blank = not yet. Frame IDs are the Figma node IDs (light / dark).
 
-Progress: 40 / 236 rows done in code (H0–H7, H1A, E1–E5, E5A, E7–E9, E11 light + dark, E6 as Razorpay's screen + our confirming page, Q13).
+Progress: 42 / 236 rows done in code (H0–H7, H1A, E1–E5, E5A, E7–E9, E11 light + dark, E6 as Razorpay's screen + our confirming page, Q13, E10).
 
 Masks (approved differences, `test/figma_refs/masks.txt`): the iOS status bar (system) and pictures (club logos, posters, which are data). The club post's 🔥 has no emoji font in flutter_test (a device draws it).
 H0: topic tiles masked whole (the art fills the tile; topic art is data), club card logos masked; the club cards' topic emoji (🚀 💡 🧑‍💻 🤖) are not masked and count in the mean.
@@ -16,6 +16,7 @@ H6/H7: the status bar and the iOS gesture bar (system) only.
 H5: H0's masks moved down 110 px (the header is 6 shorter with the Sign in button; nudge 88 + gap 28).
 H4: status bar, next-event poster, post logo + poster.
 E1: status bar, gesture bar, poster art, emoji in the fact wells + highlight slots (Q6); dark also the sticky foot (Figma's dark frame lifts it 34 px: a slip, Q9).
+E10: E1's masks moved down 187 px (the waitlist card + 20).
 H1A: Android status bar + gesture bar (system), next-event poster, post logo + poster.
 
 
@@ -116,8 +117,8 @@ H1A: Android status bar + gesture bar (system), next-event poster, post logo + p
 | E8 · You’re in | dark | 537:22991 | 393x852 | ✓ | ✓ | n/a | ✓ 1.86 | ✓ one event |  | ✓ |  |
 | E9 · Request sent | light | 537:23031 | 393x852 | ✓ RegistrationRequestPage justSent+pending (RequestSentView) | ✓ request API (withdraw asks first) | ✓ 1.63 | n/a | ✓ one request |  | ✓ |  |
 | E9 · Request sent | dark | 537:23115 | 393x852 | ✓ | ✓ | n/a | ✓ 1.69 | ✓ one request |  | ✓ |  |
-| E10 · Sold out — waitlist | light | 539:22606 | 393x2540 |  |  |  | n/a |  |  |  |  |
-| E10 · Sold out — waitlist | dark | 539:22843 | 393x2540 |  |  | n/a |  |  |  |  |  |
+| E10 · Sold out — waitlist | light | 539:22606 | 393x2540 | ✓ | ✓ | ✓ 1.79 | n/a | n/a | B5 10a | ✓ |  |
+| E10 · Sold out — waitlist | dark | 539:22843 | 393x2540 | ✓ | ✓ | n/a | ✓ 2.41 | n/a | B5 10a | ✓ |  |
 | E11 · Participant guidelines | light | 540:22936 | 393x917 | ✓ GuidelinesPage (agree step before sending; view from the event page's Need help? row) | ✓ guidelines text; agree flag + agrees_to_guidelines (B4#7, waits on deploy; older servers: no step) | ✓ 1.72 | n/a | ✓ one event | D10, G14; B4#7 (waits on deploy) | ✓ |  |
 | E11 · Participant guidelines | dark | 540:23042 | 393x917 | ✓ | ✓ guidelines text; agree flag + agrees_to_guidelines (B4#7, waits on deploy; older servers: no step) | n/a | ✓ 2.04 | ✓ one event | D10, G14; B4#7 (waits on deploy) | ✓ |  |
 | E12 · Past event — you attended | light | 539:23080 | 393x1813 |  |  |  | n/a |  | D9, G13 |  |  |

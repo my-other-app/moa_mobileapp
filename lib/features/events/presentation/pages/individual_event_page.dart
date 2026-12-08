@@ -2176,6 +2176,9 @@ class _IndividualEventPageState extends ConsumerState<IndividualEventPage>
                       onClub: host.clubId > 0 ? () => _openClub(host) : null,
                       followLabel: _followLabel(host.clubId),
                       onFollow: () => _toggleFollow(host.clubId),
+                      beforeFacts: [
+                        if (_waitlistCard() case final card?) card,
+                      ],
                       facts: _facts(context, online),
                       extra: _sectionsAfterFacts(context),
                       about: aboutText == null || aboutText.isEmpty
@@ -2914,7 +2917,7 @@ class _IndividualEventPageState extends ConsumerState<IndividualEventPage>
       label = "YOU'RE ON THE WAITING LIST";
     } else if (joinInstead) {
       onPressed = _joinWaitlist;
-      label = 'JOIN THE WAITING LIST';
+      label = 'Join waitlist';
     } else if (state.canRegister) {
       onPressed = _openRegistrationForm;
     } else if (state.kind == RegisterKind.live) {
@@ -3006,23 +3009,40 @@ class _IndividualEventPageState extends ConsumerState<IndividualEventPage>
     }
     final cap = page?.capacity;
     final left = page?.seatsLeft;
+    // E10: sold out, the list open and not in it yet: the red strip says
+    // how many wait and where they'd stand.
+    final waitStrip = joinInstead && places.isEmpty && !isLoading;
+    final waiting = ticketing?.waitingCount;
+    final next = ticketing?.nextPosition;
     return MoaEventActionBar(
-      deadlineLabel: showCountdown
+      deadline: !waitStrip
+          ? null
+          : waiting == null
+              ? 'Sold out · waiting list open'
+              : 'Sold out · $waiting ${waiting == 1 ? 'person' : 'people'} on the waitlist',
+      deadlineTrailing: waitStrip
+          ? (next == null ? null : 'You’d be #$next')
+          : showCountdown && cap != null && left != null
+              ? '$left of $cap left'
+              : null,
+      deadlineLabel: showCountdown && !waitStrip
           ? RegistrationCountdown(
               closesAt: regEndDate!,
               onClosed: _onRegistrationClosed,
               short: true,
             )
           : null,
-      deadlineTrailing: showCountdown && cap != null && left != null
-          ? '$left of $cap left'
-          : null,
+
       price: (_ticketing?.types.length ?? 0) > 1
           ? _ticketing!.priceRange!
           : hasFee == true
               ? '₹$regFee'
               : 'Free',
-      priceNote: cap == null ? null : '$cap spots',
+      priceNote: waitStrip
+          ? '0 spots left'
+          : cap == null
+              ? null
+              : '$cap spots',
       label: label,
       onPressed: pressed,
       buttonKey: const ValueKey('event-register-button'),
@@ -3035,6 +3055,23 @@ class _IndividualEventPageState extends ConsumerState<IndividualEventPage>
             child: Text('Or join the waiting list for a sold-out ticket',
                 style: MoaType.small.copyWith(color: c.ink)),
           ),
+      ],
+    );
+  }
+
+  /// E10 "How the waitlist works", under the club: every ticket sold out,
+  /// its list open, and the person not in it yet.
+  Widget? _waitlistCard() {
+    final t = _tickets;
+    if (t == null || !t.canJoinWaitlist || !t.soldOut) return null;
+    if (t.openPlaces.isNotEmpty || _eventEnded) return null;
+    final hours = t.offerHours;
+    return MoaWaitlistCard(
+      key: const ValueKey('event-waitlist-card'),
+      points: [
+        'If someone cancels, spots go out in waitlist order.',
+        'We notify you and hold the spot for $hours ${hours == 1 ? 'hour' : 'hours'}.',
+        'Nothing to pay until you accept the spot.',
       ],
     );
   }

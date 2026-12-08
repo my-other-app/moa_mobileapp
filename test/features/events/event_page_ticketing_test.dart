@@ -192,7 +192,7 @@ void main() {
         });
       await _pump(tester);
 
-      await tester.tap(find.text('JOIN THE WAITING LIST'));
+      await tester.tap(find.text('Join waitlist'));
       await tester.pumpAndSettle();
       // The sheet, filled in from the profile; only VIP can be waited for.
       expect(find.text('For: VIP'), findsOneWidget);
@@ -224,7 +224,7 @@ void main() {
         }, status: 409);
       await _pump(tester);
 
-      await tester.tap(find.text('JOIN THE WAITING LIST'));
+      await tester.tap(find.text('Join waitlist'));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(JoinWaitlistForm.submitKey));
       await tester.pumpAndSettle();
@@ -265,7 +265,7 @@ void main() {
 
       expect(api.sent('DELETE', '/events/7/waitlist/me'), hasLength(1));
       expect(find.byKey(WaitlistPlacesCard.cardKey), findsNothing);
-      expect(find.text('JOIN THE WAITING LIST'), findsOneWidget);
+      expect(find.text('Join waitlist'), findsOneWidget);
     });
 
     testWidgets('an older server: no ticketing, the page as it was',

@@ -16,10 +16,10 @@ import 'harness.dart';
 
 void _noop() {}
 
-Widget eventUpcoming() => Builder(
+Widget eventUpcoming({double height = 2353, List<Widget> beforeFacts = const [], Widget? bar}) => Builder(
       builder: (context) => SizedBox(
         width: 393,
-        height: 2353,
+        height: height,
         child: Stack(children: [
           Column(children: [
             const SizedBox(height: 54), // iOS status bar (system; masked)
@@ -44,6 +44,7 @@ Widget eventUpcoming() => Builder(
                 clubMeta: 'Verified club · 1.2k followers',
                 followLabel: 'Follow',
                 onFollow: _noop,
+                beforeFacts: beforeFacts,
                 facts: const [
                   EventFact('🗓️', 'Date', 'Sat 12 Dec'),
                   EventFact('🕑', 'Time', '09:00 AM'),
@@ -83,11 +84,11 @@ Widget eventUpcoming() => Builder(
               ),
             ),
           ]),
-          const Positioned(
+          Positioned(
             left: 0,
             right: 0,
             bottom: 0,
-            child: MoaEventActionBar(
+            child: bar ?? const MoaEventActionBar(
               deadline: 'Registration closes in 2d 07h 32m',
               deadlineTrailing: '86 of 475 left',
               price: 'Free',
@@ -102,5 +103,5 @@ Widget eventUpcoming() => Builder(
     );
 
 void main() {
-  goldenBoth('screen-E1-event-upcoming', const Size(393, 2353), eventUpcoming, fill: true);
+  goldenBoth('screen-E1-event-upcoming', const Size(393, 2353), () => eventUpcoming(), fill: true);
 }

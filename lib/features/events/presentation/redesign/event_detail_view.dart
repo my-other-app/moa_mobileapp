@@ -51,6 +51,7 @@ class EventDetailBody extends StatelessWidget {
     this.onFollow,
     this.facts = const [],
     this.top = const [],
+    this.beforeFacts = const [],
     this.extra = const [],
     this.tail = const [],
     this.about,
@@ -90,6 +91,9 @@ class EventDetailBody extends StatelessWidget {
 
   /// Above the poster (cancellation notice, high-demand strip).
   final List<Widget> top;
+
+  /// Between the club and the facts (E10's "How the waitlist works").
+  final List<Widget> beforeFacts;
   final List<Widget> extra;
 
   /// After Need help? (sponsors, the team, more from the club, similar).
@@ -160,6 +164,7 @@ class EventDetailBody extends StatelessWidget {
         followLabel: followLabel,
         onFollow: onFollow,
       ),
+      ...beforeFacts,
       if (facts.isNotEmpty)
         MoaInfoGrid(tiles: [
           for (final f in facts) MoaInfoTile(emoji: f.emoji, label: f.label, value: f.value, onTap: f.onTap, tapLabel: f.tapLabel)
