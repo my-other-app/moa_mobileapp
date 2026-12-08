@@ -4,6 +4,7 @@ import 'package:finnet/features/payments/data/repositories/payment_repository_im
 import 'package:finnet/features/profile/data/repositories/profile_repository_impl.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:finnet/core/design/widgets/moa_button.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'events_fakes.dart';
@@ -208,8 +209,9 @@ void main() {
           info(DateTime.now().add(const Duration(days: 3, hours: 2))));
       await pumpPage(tester);
 
-      expect(_shown(tester), startsWith('Registration closes in 3 days 0'));
-      expect(find.widgetWithText(FilledButton, 'REGISTER NOW'), findsOneWidget);
+      // The sticky foot's short form (Figma E1).
+      expect(_shown(tester), startsWith('Registration closes in 3d 0'));
+      expect(find.widgetWithText(MoaButton, 'REGISTER NOW'), findsOneWidget);
     });
 
     testWidgets(
@@ -220,7 +222,7 @@ void main() {
           info(DateTime.now().add(const Duration(seconds: 2))));
       await pumpPage(tester);
       expect(find.byKey(_countdown), findsOneWidget);
-      expect(find.widgetWithText(FilledButton, 'REGISTER NOW'), findsOneWidget);
+      expect(find.widgetWithText(MoaButton, 'REGISTER NOW'), findsOneWidget);
 
       await tester.runAsync(
           () => Future<void>.delayed(const Duration(milliseconds: 2500)));
@@ -228,8 +230,8 @@ void main() {
       await tester.pump();
 
       expect(find.byKey(_countdown), findsNothing);
-      final button = tester.widget<FilledButton>(
-          find.widgetWithText(FilledButton, 'REGISTRATION CLOSED'));
+      final button = tester.widget<MoaButton>(
+          find.widgetWithText(MoaButton, 'REGISTRATION CLOSED'));
       expect(button.onPressed, isNull);
     });
 
@@ -239,7 +241,7 @@ void main() {
       await pumpPage(tester);
 
       expect(find.byKey(_countdown), findsNothing);
-      expect(find.widgetWithText(FilledButton, 'REGISTRATION CLOSED'),
+      expect(find.widgetWithText(MoaButton, 'REGISTRATION CLOSED'),
           findsOneWidget);
     });
   });

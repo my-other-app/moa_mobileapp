@@ -65,11 +65,7 @@ class MoaOrgRow extends StatelessWidget {
 
   static String initials(String name) {
     // Titles ("Dr.", "Prof.") are not initials: Figma's "Dr. Anjali Menon" is AM.
-    final words = name
-        .trim()
-        .split(RegExp(r'\s+'))
-        .where((w) => w.isNotEmpty && !w.endsWith('.'))
-        .toList();
+    final words = name.trim().split(RegExp(r'\s+')).where((w) => w.isNotEmpty && !w.endsWith('.')).toList();
     if (words.isEmpty) return '';
     if (words.length == 1) return words.first.characters.take(2).toString().toUpperCase();
     return (words[0].characters.first + words[1].characters.first).toUpperCase();
@@ -125,16 +121,17 @@ class MoaOrgRow extends StatelessWidget {
 
 /// "Event Info Tile": an emoji well, a label and a Bebas value.
 class MoaInfoTile extends StatelessWidget {
-  const MoaInfoTile({super.key, required this.emoji, required this.label, required this.value});
+  const MoaInfoTile({super.key, required this.emoji, required this.label, required this.value, this.onTap});
 
   final String emoji;
   final String label;
   final String value;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final c = context.moa;
-    return Container(
+    final tile = Container(
       padding: const EdgeInsets.all(MoaSpace.s12),
       decoration: BoxDecoration(
         color: c.bg,
@@ -152,16 +149,19 @@ class MoaInfoTile extends StatelessWidget {
         const SizedBox(height: 6),
         SizedBox(
           height: 20,
-          child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: MoaType.postByline.copyWith(color: c.muted)),
+          child: Text(label,
+              maxLines: 1, overflow: TextOverflow.ellipsis, style: MoaType.postByline.copyWith(color: c.muted)),
         ),
         const SizedBox(height: 6),
         SizedBox(
           height: 27,
-          child: Text(value.toUpperCase(),
+          child: Text(value,
               maxLines: 1, overflow: TextOverflow.ellipsis, style: MoaType.cardTitle.copyWith(color: c.ink)),
         ),
       ]),
     );
+    if (onTap == null) return tile;
+    return GestureDetector(behavior: HitTestBehavior.opaque, onTap: onTap, child: tile);
   }
 }
 
@@ -204,7 +204,7 @@ class MoaPlainSectionHead extends StatelessWidget {
         Expanded(
           child: Semantics(
             header: true,
-            child: Text(title.toUpperCase(),
+            child: Text(title,
                 maxLines: 1, overflow: TextOverflow.ellipsis, style: MoaType.sectionTitle.copyWith(color: c.ink)),
           ),
         ),
@@ -267,59 +267,61 @@ class MoaAgendaSlot extends StatelessWidget {
 
 /// A speaker card: round avatar (initials when no photo), name, role.
 class MoaSpeakerCard extends StatelessWidget {
-  const MoaSpeakerCard({super.key, required this.name, this.role, this.photo, this.onTap});
+  const MoaSpeakerCard({super.key, required this.name, this.role, this.photo, this.onTap, this.grow = true});
 
   final String name;
   final String? role;
   final ImageProvider? photo;
   final VoidCallback? onTap;
 
+  /// Q9b (owner, 9 Dec): the card grows to fit a long role. `false` keeps
+  /// Figma's fixed 156 with the role running past the foot, as drawn (the
+  /// goldens use Figma's copy and compare against the drawing).
+  final bool grow;
+
   @override
   Widget build(BuildContext context) {
     final c = context.moa;
+    final content = Column(mainAxisSize: MainAxisSize.min, children: [
+      Container(
+        width: 56,
+        height: 56,
+        alignment: Alignment.center,
+        clipBehavior: Clip.antiAlias,
+        decoration: BoxDecoration(
+          color: c.sunken,
+          shape: BoxShape.circle,
+          border: photo == null ? Border.all(color: c.line) : null,
+        ),
+        child: photo == null
+            ? Text(MoaOrgRow.initials(name), style: MoaType.cardTitle.copyWith(color: c.ink))
+            : Image(image: photo!, fit: BoxFit.cover, width: 56, height: 56),
+      ),
+      const SizedBox(height: 6),
+      Text(name,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          textAlign: TextAlign.center,
+          style: MoaType.bodyStrong.copyWith(height: 20 / 14, color: c.ink)),
+      const SizedBox(height: 6),
+      if (role != null)
+        Text(role!,
+            maxLines: grow ? 3 : 2,
+            overflow: grow ? TextOverflow.ellipsis : TextOverflow.visible,
+            textAlign: TextAlign.center,
+            style: MoaType.postByline.copyWith(color: c.muted)),
+    ]);
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: onTap,
       child: Container(
         width: 112,
-        height: 156,
+        height: grow ? null : 156,
+        // Q9b (owner, 9 Dec): the card grows to fit a long role; 156 as drawn.
+        constraints: const BoxConstraints(minHeight: 156),
         padding: const EdgeInsets.symmetric(horizontal: MoaSpace.s8, vertical: MoaSpace.s12),
         decoration: BoxDecoration(border: Border.all(color: c.ink), borderRadius: BorderRadius.circular(MoaRadius.xl)),
-        child: OverflowBox(
-          alignment: Alignment.topCenter,
-          maxHeight: double.infinity,
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Container(
-            width: 56,
-            height: 56,
-            alignment: Alignment.center,
-            clipBehavior: Clip.antiAlias,
-            decoration: BoxDecoration(
-              color: c.sunken,
-              shape: BoxShape.circle,
-              border: photo == null ? Border.all(color: c.line) : null,
-            ),
-            child: photo == null
-                ? Text(MoaOrgRow.initials(name), style: MoaType.cardTitle.copyWith(color: c.ink))
-                : Image(image: photo!, fit: BoxFit.cover, width: 56, height: 56),
-          ),
-          const SizedBox(height: 6),
-          Text(name,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              textAlign: TextAlign.center,
-              style: MoaType.bodyStrong.copyWith(height: 20 / 14, color: c.ink)),
-          const SizedBox(height: 6),
-          // As drawn (Figma E1): a long role wraps to a second line that runs
-          // past the card's foot (Q9 in PROGRESS.md).
-          if (role != null)
-            Text(role!,
-                maxLines: 2,
-                overflow: TextOverflow.visible,
-                textAlign: TextAlign.center,
-                style: MoaType.postByline.copyWith(color: c.muted)),
-          ]),
-        ),
+        child: grow ? content : OverflowBox(alignment: Alignment.topCenter, maxHeight: double.infinity, child: content),
       ),
     );
   }
@@ -419,9 +421,23 @@ class MoaEventActionBar extends StatelessWidget {
     required this.label,
     required this.onPressed,
     this.bottomInset,
+    this.deadlineLabel,
+    this.above = const [],
+    this.below = const [],
+    this.buttonKey = const ValueKey('event-action'),
   });
 
   final String? deadline;
+
+  /// Replaces [deadline]'s text (a ticking countdown).
+  final Widget? deadlineLabel;
+
+  /// Notes over the bar's row (a review note, waiting-list places, seats).
+  final List<Widget> above;
+
+  /// Under the button (a second action).
+  final List<Widget> below;
+  final Key buttonKey;
   final String? deadlineTrailing;
   final String price;
   final String? priceNote;
@@ -449,7 +465,8 @@ class MoaEventActionBar extends StatelessWidget {
               border: Border(top: BorderSide(color: c.line)),
             ),
             child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              if (deadline != null) ...[
+              for (final w in above) ...[w, const SizedBox(height: MoaSpace.s10)],
+              if (deadline != null || deadlineLabel != null) ...[
                 Container(
                   height: 36,
                   padding: const EdgeInsets.symmetric(horizontal: MoaSpace.s12),
@@ -458,10 +475,16 @@ class MoaEventActionBar extends StatelessWidget {
                     MoaIcon(MoaIcons.clock, size: 16, color: c.vfBadInk),
                     const SizedBox(width: MoaSpace.s8),
                     Expanded(
-                      child: Text(deadline!,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: MoaType.small.copyWith(fontWeight: FontWeight.w600, fontVariations: const [FontVariation('wght', 600)], height: 1.4, color: c.vfBadInk)),
+                      child: DefaultTextStyle(
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: MoaType.small.copyWith(
+                            fontWeight: FontWeight.w600,
+                            fontVariations: const [FontVariation('wght', 600)],
+                            height: 1.4,
+                            color: c.vfBadInk),
+                        child: deadlineLabel ?? Text(deadline!),
+                      ),
                     ),
                     if (deadlineTrailing != null) ...[
                       const SizedBox(width: MoaSpace.s8),
@@ -473,14 +496,15 @@ class MoaEventActionBar extends StatelessWidget {
               ],
               Row(children: [
                 Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                  SizedBox(height: 27, child: Text(price.toUpperCase(), style: MoaType.cardTitle.copyWith(color: c.ink))),
+                  SizedBox(
+                      height: 27, child: Text(price, style: MoaType.cardTitle.copyWith(color: c.ink))),
                   if (priceNote != null)
                     SizedBox(height: 20, child: Text(priceNote!, style: MoaType.postByline.copyWith(color: c.muted))),
                 ]),
                 const SizedBox(width: MoaSpace.s12),
                 Expanded(
                   child: MoaButton(
-                    key: const ValueKey('event-action'),
+                    key: buttonKey,
                     label: label,
                     variant: MoaButtonVariant.ink,
                     expand: true,
@@ -488,6 +512,7 @@ class MoaEventActionBar extends StatelessWidget {
                   ),
                 ),
               ]),
+              ...below,
             ]),
           ),
         ),

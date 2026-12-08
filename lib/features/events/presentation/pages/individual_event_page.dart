@@ -1,4 +1,13 @@
 import 'dart:async';
+
+import 'package:finnet/core/design/moa_theme.dart';
+import 'package:finnet/core/design/widgets/moa_app_bar.dart';
+import 'package:finnet/core/design/widgets/moa_event.dart';
+import 'package:finnet/core/design/widgets/moa_icon.dart';
+import 'package:finnet/features/clubs/data/club_follow_service.dart';
+import 'package:finnet/features/clubs/data/club_list_actions.dart';
+import 'package:finnet/features/events/data/saved_events_repository.dart';
+import 'package:finnet/features/events/presentation/redesign/event_detail_view.dart';
 import 'package:flutter/foundation.dart' show defaultTargetPlatform, TargetPlatform;
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
@@ -31,7 +40,6 @@ import 'package:finnet/features/events/presentation/widgets/event_page/hosted_by
 import 'package:finnet/features/events/presentation/widgets/event_page/event_people.dart';
 import 'package:finnet/features/events/presentation/widgets/event_page/event_rail.dart';
 import 'package:finnet/features/events/presentation/widgets/event_page/event_section.dart';
-import 'package:finnet/features/events/presentation/widgets/event_page/event_venue.dart';
 import 'package:finnet/features/events/presentation/widgets/event_page/register_bar_parts.dart';
 import 'package:finnet/features/events/presentation/widgets/event_page/registration_countdown.dart';
 import 'package:finnet/features/events/presentation/widgets/event_page/event_entries.dart';
@@ -45,11 +53,12 @@ import 'package:finnet/features/payments/domain/in_app_sale_policy.dart';
 import 'package:finnet/features/payments/data/repositories/payment_repository_impl.dart';
 import 'package:finnet/features/profile/presentation/providers/profile_provider.dart';
 import 'package:finnet/features/topics/domain/entities/topic.dart';
-import 'package:finnet/features/topics/presentation/widgets/topic_tag_strip.dart';
+import 'package:finnet/features/speakers/domain/speaker.dart';
+import 'package:finnet/features/topics/domain/topic_rules.dart';
+import 'package:finnet/features/topics/presentation/providers/topics_provider.dart';
 import 'package:intl/intl.dart';
 import 'package:finnet/core/api/api_helper.dart';
 import 'package:finnet/core/resources/asset_resources.dart';
-import 'package:finnet/core/themes/app_colors.dart';
 import 'package:finnet/shared/widgets/error_view.dart';
 import 'package:finnet/shared/utils/external_links.dart';
 import 'package:finnet/shared/utils/image_url.dart';
@@ -67,7 +76,6 @@ import 'package:finnet/features/quests/domain/quest.dart' show QuestFlag;
 import 'package:finnet/features/quests/presentation/providers/quest_provider.dart';
 import 'package:finnet/features/quests/presentation/widgets/quest_card.dart';
 import 'package:finnet/core/utils/hours.dart';
-import 'package:finnet/shared/widgets/club_logo.dart';
 import 'package:finnet/core/network/network_status.dart';
 import 'package:finnet/features/discover/presentation/discover_navigation.dart';
 import 'package:finnet/shared/widgets/poster_hero.dart';
@@ -87,7 +95,6 @@ import 'package:finnet/shared/widgets/event_card.dart'
 import 'package:finnet/shared/utils/share_origin.dart';
 import 'package:finnet/shared/widgets/app_spinner.dart';
 import 'package:finnet/shared/widgets/app_refresh.dart';
-import 'package:finnet/shared/widgets/app_share_button.dart';
 
 /// The `status` a card sends in its extras for an event that has already
 /// happened and that this person attended -- whether or not a certificate
@@ -376,28 +383,6 @@ class _IndividualEventPageState extends ConsumerState<IndividualEventPage>
   /// A club's page: the host's, or a co-host's.
   void _openClub(EventCohost club) => openDiscoverClub(context,
       id: club.clubId, slug: club.slug, name: club.name);
-
-  /// The title, then "Hosted by A and B" (or "A, B and C"): the host's logo
-  /// first, then each co-host's, and each name opening its club.
-  Widget _buildCohostedTitle() {
-    return Column(
-      key: const ValueKey('event-title-cohosted'),
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          name ?? 'Event Name',
-          style: const TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.bold,
-          ),
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-        ),
-        const SizedBox(height: 8),
-        HostedByLine(host: _host, cohosts: _cohosts, onOpen: _openClub),
-      ],
-    );
-  }
 
   /// A ticket held on it was paid for: a cancelled event's refund applies.
   bool get _paidTicket =>
@@ -1355,13 +1340,6 @@ class _IndividualEventPageState extends ConsumerState<IndividualEventPage>
   /// each only when there is something to show.
   List<Widget> _buildWebsiteSections(BuildContext context) {
     final page = _page;
-    final speakers = _speakers;
-    final guidelines = _guidelines;
-    final contact = _contact;
-    final online = isOnline ?? page?.isOnline ?? false;
-    final hasVenue = online ||
-        (locationName?.isNotEmpty ?? false) ||
-        (_lat != null && _lng != null);
     final team = page?.team ?? const <EventPerson>[];
     final clubName = page?.club?.name ?? club?.name;
     final clubId = club?.id ?? page?.club?.id;
@@ -1370,16 +1348,6 @@ class _IndividualEventPageState extends ConsumerState<IndividualEventPage>
     final sponsors = page?.sponsors ?? const <EventBacker>[];
     final partners = page?.partners ?? const <EventBacker>[];
     return [
-      if (speakers.isNotEmpty)
-        EventPeopleSection(
-          key: const ValueKey('event-speakers'),
-          title: speakers.length == 1 ? 'Speaker' : 'Speakers',
-          people: speakers,
-          speakers: true,
-        ),
-      // The run of show, when the organiser has written one: after the
-      // speakers, as on the website.
-      if (agenda.items.isNotEmpty) _buildAgendaSection(context),
       // The event's own sponsors, then its partners: after the agenda, as on
       // the website.
       if (sponsors.isNotEmpty)
@@ -1395,20 +1363,6 @@ class _IndividualEventPageState extends ConsumerState<IndividualEventPage>
           title: partners.length == 1 ? 'Partner' : 'Partners',
           backers: partners,
           onOpen: (uri) => _openLink(uri, "Couldn't open the link"),
-        ),
-      if (hasVenue)
-        EventVenueSection(
-          isOnline: online,
-          locationName: locationName ?? page?.locationName,
-          lat: _lat,
-          lng: _lng,
-          onDirections: _directions == null ? null : _openDirections,
-        ),
-      if (guidelines != null)
-        EventSection(
-          key: const ValueKey('event-guidelines'),
-          title: 'Guidelines',
-          child: ExpandableText(guidelines),
         ),
       if (team.isNotEmpty)
         EventPeopleSection(
@@ -1436,21 +1390,6 @@ class _IndividualEventPageState extends ConsumerState<IndividualEventPage>
                   child: const Text('About the club'),
                 )
               : null,
-        ),
-      if (!contact.isEmpty || _canGetHelp)
-        EventContactSection(
-          key: const ValueKey('event-contact'),
-          contact: contact,
-          onEmail: contact.email == null
-              ? null
-              : () => _openLink(
-                  Uri(scheme: 'mailto', path: contact.email),
-                  "Couldn't open your email app"),
-          onCall: contact.dialable == null
-              ? null
-              : () => _openLink(Uri(scheme: 'tel', path: contact.dialable),
-                  "Couldn't start a call"),
-          onGetHelp: _canGetHelp ? _getHelp : null,
         ),
       if (more.isNotEmpty)
         EventRail(
@@ -2077,332 +2016,395 @@ class _IndividualEventPageState extends ConsumerState<IndividualEventPage>
       );
     }
 
-    // Build the UI.
-    return Scaffold(
-      backgroundColor: Colors.white,
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        // Use category name in the AppBar title if available.
-        title: Text(
-          category?.name ?? 'Event Details',
-          style: const TextStyle(fontSize: 24, fontFamily: 'BebasNeue'),
-        ),
-        actions: [
-          if (eventDateTime != null && !_eventEnded)
-            IconButton(
-              tooltip: 'Add to calendar',
-              icon: const Icon(Icons.event_available_outlined),
-              onPressed: _addToCalendar,
-            ),
-          IconButton(
-            tooltip: 'Share event',
-            icon: const AppShareIcon(),
-            onPressed: _shareEvent,
-          ),
-        ],
-      ),
-      body: AppRefresh(
-        key: IndividualEventPage.refreshKey,
-        color: AppColors.ink,
-        onRefresh: _refresh,
-        child: SingleChildScrollView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.all(16.0).copyWith(
-          bottom: 100,
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Event poster, or its drawn cover when it has none -- where a
-            // card's poster flies to (and back from).
-            PosterHero(
-              tag: widget.posterHero,
-              // 4:5, the poster's own shape: shown whole, never cropped.
-              child: AspectRatio(
-                aspectRatio: posterAspectRatio,
-                child: EventPosterImage(
-                  poster: poster,
-                  eventId: _eventId ?? widget.ref,
-                  // A missing category parses as id 0 and an empty name.
-                  categoryId:
-                      (category?.id ?? 0) != 0 ? category!.id : null,
-                  categoryName: category?.name,
-                  startsAt: eventDateTime,
-                  isOnline: isOnline ?? false,
-                  slot: PosterSlot.hero,
-                  borderRadius: BorderRadius.circular(8.0),
-                  // Opened from a card: its poster until this one loads.
-                  placeholder:
-                      widget.posterHint?.cardPoster(_eventId ?? widget.ref),
+    // Build the UI: the redesigned event page (Figma E1). The body and the
+    // register foot are the redesign's; the page's own sections that Figma
+    // has no frame for yet (live strip, quest, store, the attended notes)
+    // sit between the facts and About, as before.
+    final online = isOnline ?? _page?.isOnline ?? false;
+    final host = _host;
+    final followers = _page?.club?.followers ?? 0;
+    final followersLine = followers <= 0
+        ? null
+        : followers == 1
+            ? '1 follower'
+            : '${NumberFormat.compact(locale: 'en').format(followers)} followers';
+    // Co-hosts are named on "Hosted by …" under the facts.
+    final clubMeta = followersLine ?? '';
+    final saved = _eventId == null || !ref.watch(isAuthenticatedProvider)
+        ? null
+        : ref.watch(eventSavedProvider(_eventId!)).valueOrNull;
+    final speakers = _speakers;
+    final guidelines = _guidelines;
+    final contact = _contact;
+    final hasVenue = online ||
+        (locationName?.isNotEmpty ?? false) ||
+        (_lat != null && _lng != null);
+    final aboutText = about?.trim();
+    // Its topics (resolved from its interests on an older server), then its
+    // interests, as Figma's plain tags; a topic opens its own page.
+    final catalogue =
+        ref.watch(topicCatalogueProvider).valueOrNull ?? const <Topic>[];
+    final shownTopics = topics != null || topicsWorthShowing(catalogue)
+        ? resolveTopics(
+            declared: topics,
+            interests: [for (final i in interests) i.toEntity()],
+            catalogue: catalogue)
+        : const <Topic>[];
+    final venue = online
+        ? 'Online event'
+        : (locationName ?? _page?.locationName ?? 'Venue to be announced');
+    final venueDetail = online
+        ? 'The joining link is on your ticket once you register.'
+        : (_lat != null && _lng != null ? 'Pinned on the map' : null);
+    return MoaThemeScope(
+      child: Builder(builder: (context) {
+        final c = context.moa;
+        return Scaffold(
+          backgroundColor: c.bg,
+          body: SafeArea(
+            bottom: false,
+            child: Stack(children: [
+              Column(children: [
+                MoaAppBar(
+                  title: category?.name ?? 'Event',
+                  inline: true,
+                  actions: [
+                    MoaAppBarIcon(
+                        key: const ValueKey('event-share'),
+                        icon: MoaIcons.share,
+                        label: 'Share event',
+                        onTap: _shareEvent),
+                    if (eventDateTime != null && !_eventEnded)
+                      MoaAppBarIcon(
+                          key: const ValueKey('event-calendar'),
+                          icon: MoaIcons.calendar,
+                          label: 'Add to calendar',
+                          onTap: _addToCalendar),
+                    // Saved events (batch 4 item 6): hidden on a server
+                    // without them, and signed out.
+                    if (saved != null)
+                      MoaAppBarIcon(
+                          key: const ValueKey('event-save'),
+                          icon: MoaIcons.bookmark,
+                          label: saved ? 'Saved' : 'Save',
+                          filled: saved,
+                          onTap: () => _toggleSaved(saved)),
+                  ],
                 ),
-              ),
-            ),
-            const SizedBox(height: 20),
-            // Title & Organizer. On an event other clubs co-host: the title,
-            // then "Hosted by A and B", with every club's logo and name.
-            if (_cohosts.isNotEmpty)
-              _buildCohostedTitle()
-            else
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                // Club logo - tap to go to club page
-                InkWell(
-                  onTap: () {
-                    if (club != null) {
-                      context.push('/clubs/${club!.id}', extra: {
-                        'clubSlug': club!.slug,
-                        'clubName': club!.name,
-                      });
-                    }
-                  },
-                  child: _ClubLogo(url: imageUrlFrom(club?.logo)),
-                ),
-                const SizedBox(width: 12),
                 Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        name ?? 'Event Name',
-                        style: const TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                        ),
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      // Club name - tap to go to club page
-                      InkWell(
-                        onTap: () {
-                          if (club != null) {
-                            context.push('/clubs/${club!.id}', extra: {
-                              'clubSlug': club!.slug,
-                              'clubName': club!.name,
-                            });
-                          }
-                        },
-                        child: Text(
-                          club?.name ?? 'Organizer',
-                          style: const TextStyle(
-                            fontSize: 12,
-                            color: Colors.black,
+                  child: AppRefresh(
+                    key: IndividualEventPage.refreshKey,
+                    color: c.ink,
+                    onRefresh: _refresh,
+                    child: EventDetailBody(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      bottomPadding: 200,
+                      top: [
+                        if (_cancellation case final cancelled?)
+                          CancelledNotice(
+                            cancellation: cancelled,
+                            registered: isRegistered,
+                            paid: _paidTicket,
                           ),
-                          overflow: TextOverflow.ellipsis,
+                      ],
+                      // Event poster, or its drawn cover when it has none --
+                      // where a card's poster flies to (and back from).
+                      poster: PosterHero(
+                        tag: widget.posterHero,
+                        child: AspectRatio(
+                          aspectRatio: posterAspectRatio,
+                          child: EventPosterImage(
+                            poster: poster,
+                            eventId: _eventId ?? widget.ref,
+                            categoryId:
+                                (category?.id ?? 0) != 0 ? category!.id : null,
+                            categoryName: category?.name,
+                            startsAt: eventDateTime,
+                            isOnline: isOnline ?? false,
+                            slot: PosterSlot.hero,
+                            borderRadius: BorderRadius.circular(8.0),
+                            placeholder: widget.posterHint
+                                ?.cardPoster(_eventId ?? widget.ref),
+                          ),
                         ),
                       ),
-                      if ((_page?.club?.followers ?? 0) > 0)
-                        Text(
-                          _page!.club!.followers == 1
-                              ? '1 follower'
-                              : '${NumberFormat.compact(locale: 'en').format(_page!.club!.followers)} followers',
-                          style: TextStyle(
-                              fontSize: 11, color: Colors.grey[600]),
-                        ),
-                    ],
+                      tags: [
+                        for (final t in shownTopics) t.name,
+                        for (final i in interests) i.name,
+                      ],
+                      tagKeys: [
+                        for (final t in shownTopics)
+                          ValueKey('topic-chip-${t.slug}'),
+                      ],
+                      onTag: (i) {
+                        if (i < shownTopics.length) {
+                          context.push(topicLocation(shownTopics[i].slug));
+                        }
+                      },
+                      title: name ?? 'Event',
+                      clubName: host.name,
+                      clubMeta: clubMeta,
+                      clubLogo: host.logo == null || host.logo!.isEmpty
+                          ? null
+                          : NetworkImage(host.logo!),
+                      onClub: host.clubId > 0 ? () => _openClub(host) : null,
+                      followLabel: _followLabel(host.clubId),
+                      onFollow: () => _toggleFollow(host.clubId),
+                      facts: _facts(context, online),
+                      extra: _sectionsAfterFacts(context),
+                      about: aboutText == null || aboutText.isEmpty
+                          ? 'Event description not available.'
+                          : aboutText,
+                      onReadMore: (aboutText?.length ?? 0) > 160
+                          ? () => _showSheet(
+                              context,
+                              'About',
+                              Text(aboutText!,
+                                  style: MoaType.fieldValue
+                                      .copyWith(height: 1.5, color: c.ink)))
+                          : null,
+                      agenda: [
+                        for (final a in agenda.items)
+                          EventAgendaLine(
+                              time: DateFormat('HH:mm').format(a.startsAt.toLocal()),
+                              title: a.title,
+                              place: a.location),
+                      ],
+                      onFullAgenda: agenda.items.isEmpty
+                          ? null
+                          : () => _showSheet(
+                              context, 'Agenda', _buildAgendaSection(context)),
+                      speakers: [
+                        for (final p in speakers)
+                          EventSpeakerLine(
+                            name: p.name,
+                            role: p.role,
+                            photo: imageUrlFrom(p.photo) == null
+                                ? null
+                                : NetworkImage(imageUrlFrom(p.photo)!),
+                            onTap: p.profileSlug == null
+                                ? () => showPersonSheet(context, p)
+                                : () => context.push(speakerRoute(p.profileSlug!)),
+                          ),
+                      ],
+                      onAllSpeakers: speakers.length > EventDetailBody.speakersShown
+                          ? () => _showSheet(
+                              context,
+                              'Speakers',
+                              EventPeopleSection(
+                                  title: 'Speakers',
+                                  people: speakers,
+                                  speakers: true))
+                          : null,
+                      venueName: hasVenue ? venue : null,
+                      venueDetail: venueDetail,
+                      venueOnline: online,
+                      onDirections: online || _directions == null ? null : _openDirections,
+                      onGuidelines: guidelines == null
+                          ? null
+                          : () => _showSheet(context, 'Participant guidelines',
+                              ExpandableText(guidelines)),
+                      onMessage: contact.isEmpty && !_canGetHelp
+                          ? null
+                          : () => _showSheet(
+                              context,
+                              'Message the organiser',
+                              EventContactSection(
+                                contact: contact,
+                                onEmail: contact.email == null
+                                    ? null
+                                    : () => _openLink(
+                                        Uri(scheme: 'mailto', path: contact.email),
+                                        "Couldn't open your email app"),
+                                onCall: contact.dialable == null
+                                    ? null
+                                    : () => _openLink(
+                                        Uri(scheme: 'tel', path: contact.dialable),
+                                        "Couldn't start a call"),
+                                onGetHelp: _canGetHelp ? _getHelp : null,
+                              )),
+                      tail: _buildWebsiteSections(context),
+                    ),
                   ),
                 ),
-              ],
-            ),
-            // The club's "High demand" label, beside the topics' chips.
-            if (_showsHighDemand) ...[
-              const SizedBox(height: 16),
-              const HighDemandChip(),
-            ],
-            // Its topics in their colours, then its interests. A topic
-            // opens its own page, as on the site.
-            TopicTagStrip(
-              topGap: 16,
-              declared: topics,
-              interests: [for (final i in interests) i.toEntity()],
-              showInterests: true,
-              onTopicTap: (topic) => context.push(topicLocation(topic.slug)),
-            ),
-            // Called off: said first, with the club's reason and, for a
-            // paid ticket, the refund.
-            if (_cancellation case final cancelled?) ...[
-              const SizedBox(height: 16),
-              CancelledNotice(
-                cancellation: cancelled,
-                registered: isRegistered,
-                paid: _paidTicket,
+              ]),
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: 0,
+                child: _buildBottomSheet(context),
               ),
-            ],
-            // People Like You: the way in while checked in, a word on the
-            // day before that; nothing otherwise.
-            PeopleLikeYouCard(
-              eventId: _eventId,
-              eventName: name,
-              status: _status,
-              networking: _networking,
-              startsAt: eventDateTime,
-              durationHours: duration,
-              revoked: _ticketRevoked,
-            ),
-            // At the venue: My QR, and saving the people met here.
-            AtEventQrRow(
-              eventId: _eventId,
-              status: _status,
-              startsAt: eventDateTime,
-              durationHours: duration,
-              revoked: _ticketRevoked,
-            ),
+            ]),
+          ),
+        );
+      }),
+    );
+  }
 
-            const SizedBox(height: 16),
-            // Info Grid.
-            // Info Grid.
-            // Row 1: Date | (Fee or Location)
-            // Info Grid.
-            // Row 1: Date | Fee
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+  /// Figma E1's six fact tiles; each opens the old page's popup with more.
+  List<EventFact> _facts(BuildContext context, bool online) {
+    final at = eventDateTime;
+    return [
+      EventFact('🗓️', 'Date', at == null ? 'To be announced' : eventTileDate(at),
+          onTap: () => _showDatePopup(context)),
+      EventFact('🕑', 'Time', at == null ? '—' : eventTileTime(at),
+          onTap: () => _showTimePopup(context)),
+      // No price on an iPhone for an event it doesn't sell: a price reads as
+      // an offer.
+      if (_sellable)
+        EventFact(
+            '💰',
+            'Registration fee',
+            (_ticketing?.types.length ?? 0) > 1
+                ? _ticketing!.priceRange!
+                : hasFee == true
+                    ? '₹ $regFee'
+                    : 'Free',
+            onTap: () => _showFeePopup(context)),
+      EventFact('⏳', 'Duration', duration == null ? '—' : hoursLabel(duration!),
+          onTap: () => _showDurationPopup(context)),
+      EventFact('📍', 'Location', online ? 'Online' : (locationName ?? 'To be announced'),
+          onTap: () => _showLocationPopup(context)),
+      if (hasPrize == true)
+        EventFact('🏆', 'Prize pool', '₹ ${NumberFormat.decimalPattern('en_IN').format(prizeAmount ?? 0)}',
+            onTap: () => _showPrizePopup(context)),
+    ];
+  }
+
+  /// A sheet with a section the body only names (the full agenda, every
+  /// speaker, the guidelines, the organiser's contact).
+  Future<void> _showSheet(BuildContext context, String title, Widget child) =>
+      showModalBottomSheet<void>(
+        context: context,
+        isScrollControlled: true,
+        useSafeArea: true,
+        backgroundColor: context.moa.bg,
+        builder: (sheet) => MoaThemeScope(
+          child: DraggableScrollableSheet(
+            expand: false,
+            initialChildSize: 0.7,
+            maxChildSize: 0.95,
+            builder: (_, scroll) => ListView(
+              controller: scroll,
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
               children: [
-                Expanded(
-                  child: GestureDetector(
-                    onTap: () => _showDatePopup(context),
-                    child: _infoCard(
-                      context,
-                      icon: AssetResources.eventdate,
-                      title: 'Date of Event',
-                      value: eventDateTime != null
-                          ? eventDateLabel(eventDateTime!)
-                          : 'N/A',
-                    ),
-                  ),
-                ),
-                // No price on an iPhone for an event it doesn't sell: a
-                // price reads as an offer.
-                if (_sellable) ...[
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: GestureDetector(
-                      onTap: () => _showFeePopup(context),
-                      child: _infoCard(
-                        context,
-                        icon: AssetResources.regfee,
-                        title: 'Registration Fee',
-                        // Several ticket types: their prices, low to high.
-                        value: (_ticketing?.types.length ?? 0) > 1
-                            ? _ticketing!.priceRange!
-                            : hasFee == true
-                                ? '₹ $regFee'
-                                : 'Free',
-                      ),
-                    ),
-                  ),
-                ],
+                Text(title.toUpperCase(),
+                    style: MoaType.sectionTitle.copyWith(color: sheet.moa.ink)),
+                const SizedBox(height: 12),
+                child,
               ],
             ),
-            const SizedBox(height: 16),
-            // Row 2: Time | Duration
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Expanded(
-                  child: GestureDetector(
-                    onTap: () => _showTimePopup(context),
-                    child: _infoCard(
-                      context,
-                      icon: AssetResources.eventtime,
-                      title: 'Time of Event',
-                      value: eventDateTime != null
-                          ? eventTimeLabel(eventDateTime!)
-                          : 'N/A',
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: GestureDetector(
-                    onTap: () => _showDurationPopup(context),
-                    child: _infoCard(
-                      context,
-                      icon: AssetResources.duration,
-                      title: 'Duration',
-                      value: duration == null ? '—' : hoursLabel(duration!),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            // Row 3: Location | Prize (or Location Full Width)
-            if (hasPrize == true)
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Expanded(
-                    child: GestureDetector(
-                      onTap: () => _showLocationPopup(context),
-                      child: _infoCard(
-                        context,
-                        icon: AssetResources.location,
-                        title: 'Location',
-                        value: locationName ?? 'N/A',
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: GestureDetector(
-                      onTap: () => _showPrizePopup(context),
-                      child: _infoCard(
-                        context,
-                        icon: AssetResources.prize,
-                        title: 'Prize Worth',
-                        value: '₹ $prizeAmount',
-                      ),
-                    ),
-                  ),
-                ],
-              )
-            else
-              GestureDetector(
-                onTap: () => _showLocationPopup(context),
-                child: Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(7.0),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(8),
-                    color: Colors.white,
-                    border: Border.all(color: AppColors.border, width: 0.5),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: [
-                      const SizedBox(height: 4),
-                      CircleAvatar(
-                        backgroundColor: Colors.white,
-                        radius: 24,
-                        child: Image.asset(
-                          AssetResources.location,
-                          height: 25,
-                          width: 25,
-                        ),
-                      ),
-                      const SizedBox(height: 10),
-                      const Text(
-                        'Location',
-                        style: TextStyle(
-                          fontSize: 16,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        locationName?.toUpperCase() ?? 'N/A',
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(
-                          fontSize: 24,
-                          fontFamily: 'BebasNeue',
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            const SizedBox(height: 16),
+          ),
+        ),
+      );
 
+  /// The followed clubs Home already reads say whether the person follows
+  /// the host; null (no button) for a club without an id.
+  String? _followLabel(int clubId) {
+    if (clubId <= 0) return null;
+    final followed = ref.watch(followedClubsProvider).valueOrNull;
+    final following = _followingNow ??
+        (followed?.any((club) => club.id == clubId) ?? false);
+    return following ? 'Following' : 'Follow';
+  }
+
+  /// This visit's own follow taps, ahead of the followed list.
+  bool? _followingNow;
+
+  Future<void> _toggleFollow(int clubId) async {
+    if (clubId <= 0) return;
+    if (!await ensureSignedInFor(context, ref,
+            reason: 'Sign in to follow this club.') ||
+        !mounted) {
+      return;
+    }
+    final was = _followLabel(clubId) == 'Following';
+    setState(() => _followingNow = !was);
+    try {
+      final service = ApiClubFollowService();
+      if (was) {
+        await service.unfollow(clubId);
+      } else {
+        await service.follow(clubId);
+      }
+      ref.invalidate(followedClubsProvider);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _followingNow = was);
+      showToast(context, "Couldn't update the follow. Try again.");
+    }
+  }
+
+  /// Save or unsave (batch 4 item 6). A server without saved events hides
+  /// the bookmark (the provider reads null).
+  Future<void> _toggleSaved(bool saved) async {
+    final id = _eventId;
+    if (id == null) return;
+    final repo = ref.read(savedEventsRepositoryProvider);
+    try {
+      if (saved) {
+        await repo.unsave(id);
+      } else {
+        await repo.save(id);
+      }
+      ref.invalidate(eventSavedProvider(id));
+      if (mounted) showToast(context, saved ? 'Removed from saved' : 'Saved');
+    } catch (e) {
+      if (!mounted) return;
+      showToast(
+          context,
+          errorCodeOf(e) == 'TOO_MANY_SAVED'
+              ? 'You have saved 1,000 events. Remove some to save more.'
+              : "Couldn't save the event. Try again.");
+    }
+  }
+
+  /// The page's own sections Figma's E1 has no place for, in their old
+  /// order, between the facts and About.
+  List<Widget> _sectionsAfterFacts(BuildContext context) {
+    return [
+      if (_cohosts.isNotEmpty)
+        Padding(
+          padding: const EdgeInsets.only(top: 20),
+          child: HostedByLine(
+              key: const ValueKey('event-title-cohosted'),
+              host: _host,
+              cohosts: _cohosts,
+              onOpen: _openClub),
+        ),
+      // The club's "High demand" label.
+      if (_showsHighDemand)
+        const Padding(
+          padding: EdgeInsets.only(top: 20),
+          child: Align(alignment: Alignment.centerLeft, child: HighDemandChip()),
+        ),
+      // People Like You: the way in while checked in, a word on the day
+      // before that; nothing otherwise.
+      PeopleLikeYouCard(
+        eventId: _eventId,
+        eventName: name,
+        status: _status,
+        networking: _networking,
+        startsAt: eventDateTime,
+        durationHours: duration,
+        revoked: _ticketRevoked,
+      ),
+      // At the venue: My QR, and saving the people met here.
+      AtEventQrRow(
+        eventId: _eventId,
+        status: _status,
+        startsAt: eventDateTime,
+        durationHours: duration,
+        revoked: _ticketRevoked,
+      ),
+      ..._legacySections(context),
+    ];
+  }
+
+  /// The attended notes, feedback, live strip, quest, team, ticket types,
+  /// store and rating (unchanged until their own passes).
+  List<Widget> _legacySections(BuildContext context) {
+    return [
             // ========== ATTENDED SECTION (before description) ==========
             if (isAttended) ...[
               // 1. Congrats message (grey box)
@@ -2525,13 +2527,6 @@ class _IndividualEventPageState extends ConsumerState<IndividualEventPage>
               const SizedBox(height: 8),
             ],
 
-            // ========== MAIN DESCRIPTION ==========
-            Text(
-              about ?? 'Event description not available.',
-              style: const TextStyle(fontSize: 15),
-            ),
-            const SizedBox(height: 16),
-
             // ========== ON SALE WITH THE TICKET ==========
             // Bought with the ticket, so not offered where the ticket isn't.
             if (catalog.hasAnything && _sellable) _buildStoreSection(context),
@@ -2606,16 +2601,7 @@ class _IndividualEventPageState extends ConsumerState<IndividualEventPage>
               ],
             ],
 
-            // ========== WHAT THE WEBSITE'S PAGE SHOWS ==========
-            ..._buildWebsiteSections(context),
-            const SizedBox(height: 100),
-          ],
-        ),
-      ),
-      ),
-      // BottomSheet - different UI based on status
-      bottomSheet: _buildBottomSheet(context),
-    );
+    ];
   }
 
   /// Builds the bottom sheet based on event status
@@ -2907,124 +2893,105 @@ class _IndividualEventPageState extends ConsumerState<IndividualEventPage>
     // Some types on sale, another sold out with its list open: both.
     final alsoJoin =
         canWait && !joinInstead && places.isEmpty && approval?.request == null;
-    return Container(
-      color: Colors.white,
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (!_sellable) ...[
-            const IosSaleBlockedNotice(),
-            const SizedBox(height: 10),
-          ] else ...[
-            // The countdown, when there is a deadline and it hasn't passed.
-            // It ticks on its own: the page isn't rebuilt every second.
-            if (showCountdown)
-              RegistrationCountdown(
-                closesAt: regEndDate!,
-                onClosed: _onRegistrationClosed,
-              ),
-            if (approval != null)
-              Padding(
-                padding: EdgeInsets.only(
-                    top: showCountdown ? 8 : 0,
-                    bottom: state.note != null ? 6 : 0),
-                child: SizedBox(
-                  width: double.infinity,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      if (approval.title case final title?)
-                        Text(
-                          title,
-                          key: IndividualEventPage.approvalTitleKey,
-                          style: const TextStyle(
-                              fontSize: 14.5,
-                              fontWeight: FontWeight.w800,
-                              color: Color(0xFF1E3A8A)),
-                        ),
-                      Text(
-                        approval.note,
-                        key: IndividualEventPage.approvalNoteKey,
-                        style: const TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
-                            color: Color(0xFF1D4ED8)),
-                      ),
-                      if (approval.quote case final quote?)
-                        Padding(
-                          padding: const EdgeInsets.only(top: 4),
-                          child: Text(
-                            quote,
-                            key: IndividualEventPage.approvalQuoteKey,
-                            style: const TextStyle(
-                                fontSize: 13,
-                                fontStyle: FontStyle.italic,
-                                color: Color(0xFF374151)),
-                          ),
-                        ),
-                    ],
-                  ),
+    final c = context.moa;
+    final notes = <Widget>[
+      if (approval != null)
+        SizedBox(
+          width: double.infinity,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (approval.title case final title?)
+                Text(title,
+                    key: IndividualEventPage.approvalTitleKey,
+                    style: MoaType.bodyStrong.copyWith(color: c.ink)),
+              Text(approval.note,
+                  key: IndividualEventPage.approvalNoteKey,
+                  style: MoaType.small.copyWith(color: c.muted)),
+              if (approval.quote case final quote?)
+                Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: Text(quote,
+                      key: IndividualEventPage.approvalQuoteKey,
+                      style: MoaType.small.copyWith(
+                          fontStyle: FontStyle.italic, color: c.muted)),
                 ),
-              ),
-            if (state.note != null)
-              Padding(
-                padding: EdgeInsets.only(top: showCountdown ? 8 : 0),
-                child: SizedBox(
-                  width: double.infinity,
-                  child: Text(
-                    state.note!,
-                    key: const ValueKey('register-note'),
-                    style: TextStyle(
-                      fontSize: 12.5,
-                      fontWeight:
-                          state.urgent ? FontWeight.w600 : FontWeight.normal,
-                      color: state.urgent
-                          ? const Color(0xFFB45309)
-                          : const Color(0xFF4B5563),
-                    ),
-                  ),
-                ),
-              ),
-            const SizedBox(height: 12),
-            if (places.isNotEmpty) ...[
-              WaitlistPlacesCard(
-                places: places,
-                leaving: _leavingWaitlist,
-                onLeave: _leaveWaitlist,
-              ),
-              const SizedBox(height: 10),
             ],
-            if (showMeter && !joinInstead)
-              SeatsMeter(
-                going: page.going,
-                capacity: page.capacity,
-                seatsLeft: page.seatsLeft,
-                confirmsEach: _requiresApproval,
-                clubName: page.club?.name ?? club?.name,
-                applied: page.appliedCount,
-              ),
-            SizedBox(
-              width: double.infinity,
-              child: Pressable(
-                enabled: pressed != null,
-                child: FilledButton(
-                  key: const ValueKey('event-register-button'),
-                  onPressed: pressed,
-                  child: Text(label),
-                ),
-              ),
-            ),
-            if (alsoJoin && !isLoading)
-              TextButton(
-                key: const ValueKey('event-also-waitlist'),
-                onPressed: _joinWaitlist,
-                child: const Text('Or join the waiting list for a sold-out ticket'),
-              ),
-          ],
-          const SizedBox(height: 10),
-        ],
-      ),
+          ),
+        ),
+      if (state.note != null)
+        SizedBox(
+          width: double.infinity,
+          child: Text(
+            state.note!,
+            key: const ValueKey('register-note'),
+            style: MoaType.small.copyWith(
+                fontWeight: state.urgent ? FontWeight.w600 : FontWeight.normal,
+                color: state.urgent ? c.vfBadInk : c.muted),
+          ),
+        ),
+      if (places.isNotEmpty)
+        WaitlistPlacesCard(
+          places: places,
+          leaving: _leavingWaitlist,
+          onLeave: _leaveWaitlist,
+        ),
+      // Seats as a meter where there's no deadline strip to carry them.
+      if (showMeter && !joinInstead && !showCountdown)
+        SeatsMeter(
+          going: page.going,
+          capacity: page.capacity,
+          seatsLeft: page.seatsLeft,
+          confirmsEach: _requiresApproval,
+          clubName: page.club?.name ?? club?.name,
+          applied: page.appliedCount,
+        ),
+    ];
+    // An iPhone that doesn't sell this event: only the notice.
+    if (!_sellable) {
+      return MoaThemeScope(
+        child: Builder(
+          builder: (context) => Container(
+            width: double.infinity,
+            color: context.moa.bg,
+            padding: EdgeInsets.fromLTRB(16, 12, 16, 12 + MediaQuery.viewPaddingOf(context).bottom),
+            child: const IosSaleBlockedNotice(),
+          ),
+        ),
+      );
+    }
+    final cap = page?.capacity;
+    final left = page?.seatsLeft;
+    return MoaEventActionBar(
+      deadlineLabel: showCountdown
+          ? RegistrationCountdown(
+              closesAt: regEndDate!,
+              onClosed: _onRegistrationClosed,
+              short: true,
+            )
+          : null,
+      deadlineTrailing: showCountdown && cap != null && left != null
+          ? '$left of $cap left'
+          : null,
+      price: (_ticketing?.types.length ?? 0) > 1
+          ? _ticketing!.priceRange!
+          : hasFee == true
+              ? '₹ $regFee'
+              : 'Free',
+      priceNote: cap == null ? null : '$cap spots',
+      label: label,
+      onPressed: pressed,
+      buttonKey: const ValueKey('event-register-button'),
+      above: notes,
+      below: [
+        if (alsoJoin && !isLoading)
+          TextButton(
+            key: const ValueKey('event-also-waitlist'),
+            onPressed: _joinWaitlist,
+            child: Text('Or join the waiting list for a sold-out ticket',
+                style: MoaType.small.copyWith(color: c.ink)),
+          ),
+      ],
     );
   }
 
@@ -3384,51 +3351,6 @@ class _IndividualEventPageState extends ConsumerState<IndividualEventPage>
   }
 }
 
-// Helper Widget for info items.
-Widget _infoCard(BuildContext context,
-    {required String icon, required String title, required String value}) {
-  return Container(
-    width: MediaQuery.of(context).size.width * 0.4,
-    padding: const EdgeInsets.all(7.0),
-    decoration: BoxDecoration(
-      borderRadius: BorderRadius.circular(8),
-      color: Colors.white,
-      border: Border.all(color: AppColors.border, width: 0.5),
-    ),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const SizedBox(height: 4),
-        CircleAvatar(
-          backgroundColor: Colors.white,
-          radius: 24,
-          child: Image.asset(
-            icon,
-            height: 25,
-            width: 25,
-          ),
-        ),
-        const SizedBox(height: 10),
-        Text(
-          title,
-          style: const TextStyle(
-            fontSize: 16,
-            overflow: TextOverflow.ellipsis,
-          ),
-        ),
-        const SizedBox(height: 4),
-        Text(
-          value,
-          style: const TextStyle(
-            fontSize: 24,
-            fontFamily: 'BebasNeue',
-            overflow: TextOverflow.ellipsis,
-          ),
-        ),
-      ],
-    ),
-  );
-}
 
 // A simple bullet-list widget.
 class BulletList extends StatelessWidget {
@@ -3454,28 +3376,3 @@ class BulletList extends StatelessWidget {
   }
 }
 
-/// The club's logo beside the event's title: a grey disc with a group icon
-/// when there is no logo or it fails, rather than a placeholder service's
-/// image.
-class _ClubLogo extends StatelessWidget {
-  final Object? url;
-
-  const _ClubLogo({this.url});
-
-  @override
-  Widget build(BuildContext context) {
-    final url = this.url;
-    // Whole when it is not square (a wordmark), on a white disc.
-    return ClubLogo(
-      url: url is String ? url : null,
-      size: 48,
-      circle: true,
-      fallback: Container(
-        width: 48,
-        height: 48,
-        color: const Color(0xFFF3F3F3),
-        child: const Icon(Icons.group, color: Colors.grey),
-      ),
-    );
-  }
-}

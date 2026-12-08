@@ -38,7 +38,7 @@ enum MoaIcons {
 }
 
 class MoaIcon extends StatelessWidget {
-  const MoaIcon(this.icon, {super.key, this.size = 24, this.color, this.strokeWidth = 2});
+  const MoaIcon(this.icon, {super.key, this.size = 24, this.color, this.strokeWidth = 2, this.filled = false});
 
   final MoaIcons icon;
   final double size;
@@ -49,11 +49,14 @@ class MoaIcon extends StatelessWidget {
   /// On-screen stroke width in logical pixels.
   final double strokeWidth;
 
-  static String svgFor(MoaIcons icon, {double size = 24, double strokeWidth = 2}) {
+  /// Paints the shape solid too (a saved bookmark).
+  final bool filled;
+
+  static String svgFor(MoaIcons icon, {double size = 24, double strokeWidth = 2, bool filled = false}) {
     final w = (strokeWidth * 24 / size).toStringAsFixed(3);
     final paths = moaIconPaths[icon.name]!
         .map((d) => '<path d="$d" stroke-width="$w" stroke-linecap="round" '
-            'stroke-linejoin="round" stroke="#000"/>')
+            'stroke-linejoin="round" stroke="#000"${filled ? ' fill="#000"' : ''}/>')
         .join();
     return '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" '
         'xmlns="http://www.w3.org/2000/svg">$paths</svg>';
@@ -63,7 +66,7 @@ class MoaIcon extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = color ?? IconTheme.of(context).color ?? context.moa.ink;
     return SvgPicture.string(
-      svgFor(icon, size: size, strokeWidth: strokeWidth),
+      svgFor(icon, size: size, strokeWidth: strokeWidth, filled: filled),
       width: size,
       height: size,
       colorFilter: ColorFilter.mode(c, BlendMode.srcIn),

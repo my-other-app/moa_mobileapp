@@ -37,14 +37,14 @@ class MoaAppBar extends StatelessWidget implements PreferredSizeWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.moa;
-    Widget slot(MoaIcons icon, String label, VoidCallback? onTap) => Semantics(
+    Widget slot(MoaIcons icon, String label, VoidCallback? onTap, {bool filled = false}) => Semantics(
           button: true,
           label: label,
           excludeSemantics: true,
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTap: onTap,
-            child: SizedBox(width: 44, height: 44, child: Center(child: MoaIcon(icon, size: 24, color: c.ink))),
+            child: SizedBox(width: 44, height: 44, child: Center(child: MoaIcon(icon, size: 24, color: c.ink, filled: filled))),
           ),
         );
     return ColoredBox(
@@ -63,7 +63,7 @@ class MoaAppBar extends StatelessWidget implements PreferredSizeWidget {
               ),
             ),
             if (inline)
-              for (final a in actions) KeyedSubtree(key: a.key, child: slot(a.icon, a.label, a.onTap))
+              for (final a in actions) KeyedSubtree(key: a.key, child: slot(a.icon, a.label, a.onTap, filled: a.filled))
             else if (action != null)
               slot(action!, actionLabel ?? '', onAction)
             else
@@ -77,10 +77,13 @@ class MoaAppBar extends StatelessWidget implements PreferredSizeWidget {
 
 /// One action of an inline [MoaAppBar].
 class MoaAppBarIcon {
-  const MoaAppBarIcon({required this.icon, required this.label, this.onTap, this.key});
+  const MoaAppBarIcon({required this.icon, required this.label, this.onTap, this.key, this.filled = false});
 
   final MoaIcons icon;
   final String label;
   final VoidCallback? onTap;
   final Key? key;
+
+  /// Drawn solid (a saved event's bookmark).
+  final bool filled;
 }

@@ -94,8 +94,8 @@ void main() {
       await _pumpPage(tester, _devFest);
 
       final local = DateTime.utc(2026, 11, 28, 3, 30).toLocal();
-      expect(_tile('Time of Event', eventTimeLabel(local)), findsOneWidget);
-      expect(_tile('Date of Event', eventDateLabel(local)), findsOneWidget);
+      expect(_tile('Time', eventTileTime(local)), findsOneWidget);
+      expect(_tile('Date', eventTileDate(local)), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 
@@ -103,17 +103,17 @@ void main() {
         (tester) async {
       await _pumpPage(tester, _devFest);
 
-      expect(_tile('Time of Event', '9:00 AM'), findsOneWidget);
-      expect(_tile('Date of Event', '28-11-2026'), findsOneWidget);
-      expect(find.text('3:30 AM'), findsNothing);
+      expect(_tile('Time', '09:00 AM'), findsOneWidget);
+      expect(_tile('Date', 'Sat 28 Nov'), findsOneWidget);
+      expect(find.text('03:30 AM'), findsNothing);
     }, skip: !_inIndia);
 
     testWidgets('in India, an event at 2 AM is on its own day', (tester) async {
       await _pumpPage(tester, '2026-11-28T02:00:00+05:30');
 
-      expect(_tile('Time of Event', '2:00 AM'), findsOneWidget);
-      expect(_tile('Date of Event', '28-11-2026'), findsOneWidget);
-      expect(find.text('27-11-2026'), findsNothing);
+      expect(_tile('Time', '02:00 AM'), findsOneWidget);
+      expect(_tile('Date', 'Sat 28 Nov'), findsOneWidget);
+      expect(find.text('Fri 27 Nov'), findsNothing);
     }, skip: !_inIndia);
   });
 }

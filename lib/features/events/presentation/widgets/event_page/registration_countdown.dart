@@ -16,6 +16,18 @@ String registrationCountdownText(DateTime closesAt, DateTime now) {
   return 'Registration closes in $dayPart$hours hrs $minutes mins $seconds secs';
 }
 
+/// Figma E1's sticky foot: "Registration closes in 2d 07h 32m" (under a
+/// day: "07h 32m 05s").
+String registrationCountdownShort(DateTime closesAt, DateTime now) {
+  final left = closesAt.difference(now);
+  if (left.isNegative || left == Duration.zero) return 'Registration closed';
+  String two(int n) => n.toString().padLeft(2, '0');
+  final h = two(left.inHours % 24), m = two(left.inMinutes % 60), s = two(left.inSeconds % 60);
+  return left.inDays > 0
+      ? 'Registration closes in ${left.inDays}d ${h}h ${m}m'
+      : 'Registration closes in ${h}h ${m}m ${s}s';
+}
+
 /// The event page's red "Registration closes in …" line, ticking every
 /// second on its own.
 ///
@@ -29,7 +41,12 @@ class RegistrationCountdown extends StatefulWidget {
     required this.closesAt,
     required this.onClosed,
     this.now = DateTime.now,
+    this.short = false,
   });
+
+  /// Only the text, in [registrationCountdownShort]'s words (the redesigned
+  /// sticky foot draws the strip around it).
+  final bool short;
 
   final DateTime closesAt;
 
@@ -51,7 +68,7 @@ class _RegistrationCountdownState extends State<RegistrationCountdown> {
   void initState() {
     super.initState();
     // Right away: it used to show an empty red box for its first second.
-    _text = registrationCountdownText(widget.closesAt, widget.now());
+    _text = _say(widget.now());
     _start();
   }
 
@@ -59,7 +76,7 @@ class _RegistrationCountdownState extends State<RegistrationCountdown> {
   void didUpdateWidget(RegistrationCountdown oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.closesAt != widget.closesAt) {
-      _text = registrationCountdownText(widget.closesAt, widget.now());
+      _text = _say(widget.now());
       _start();
     }
   }
@@ -79,7 +96,7 @@ class _RegistrationCountdownState extends State<RegistrationCountdown> {
 
   void _tick() {
     final now = widget.now();
-    setState(() => _text = registrationCountdownText(widget.closesAt, now));
+    setState(() => _text = _say(now));
     if (!widget.closesAt.isAfter(now)) {
       _timer?.cancel();
       _timer = null;
@@ -93,8 +110,13 @@ class _RegistrationCountdownState extends State<RegistrationCountdown> {
     super.dispose();
   }
 
+  String _say(DateTime now) => widget.short
+      ? registrationCountdownShort(widget.closesAt, now)
+      : registrationCountdownText(widget.closesAt, now);
+
   @override
   Widget build(BuildContext context) {
+    if (widget.short) return Text(_text, key: const ValueKey('registration-countdown'));
     return Container(
       width: double.infinity,
       height: 25,

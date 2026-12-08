@@ -13,6 +13,7 @@ import 'package:finnet/shared/utils/external_links.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:finnet/core/design/widgets/moa_button.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
@@ -112,20 +113,22 @@ void main() {
         ..on('GET', '/discover/events/7', discoverEventPage());
       await _pump(tester);
 
-      expect(find.text('Speaker'), findsOneWidget);
+      // Figma E1: speaker cards, the venue card, and Need help? rows that
+      // open the guidelines and the organiser's contact in sheets.
+      expect(find.text('Speakers'), findsOneWidget);
       expect(find.text('Ananya Iyer'), findsOneWidget);
       expect(find.text('ML engineer, Sarvam'), findsOneWidget);
       expect(find.text('Venue'), findsOneWidget);
-      expect(find.text('Pinned on the map'), findsOneWidget);
-      expect(find.byKey(EventVenueSection.mapKey), findsOneWidget);
-      expect(find.text('Guidelines'), findsOneWidget);
-      expect(find.text('Bring your laptop.\nNo outside food.'), findsOneWidget);
+      expect(find.text('Participant guidelines'), findsOneWidget);
       expect(find.text('Organising team'), findsOneWidget);
       expect(find.text('Rahul Nair'), findsOneWidget);
-      expect(find.text('Questions?'), findsOneWidget);
+      expect(find.text('Message the organiser'), findsOneWidget);
+      await _tap(tester, find.text('Message the organiser'));
       expect(find.text('Reach Asha, who is organising this event.'),
           findsOneWidget);
       expect(find.text('hello@tinkerhub.org'), findsOneWidget);
+      Navigator.of(tester.element(find.text('hello@tinkerhub.org'))).pop();
+      await _settle(tester);
       expect(find.text('More from Tinkerhub'), findsOneWidget);
       expect(find.text('Arduino Day'), findsOneWidget);
       expect(find.text('Similar events'), findsOneWidget);
@@ -135,7 +138,7 @@ void main() {
       // The seats, with the button.
       expect(find.byKey(SeatsMeter.meterKey), findsOneWidget);
       expect(find.text('82 going · 38 seats left'), findsOneWidget);
-      expect(find.widgetWithText(FilledButton, 'REGISTER NOW'), findsOneWidget);
+      expect(find.widgetWithText(MoaButton, 'REGISTER NOW'), findsOneWidget);
 
       // Public, and the same for everyone: sent without the token.
       final sent = api.sent('GET', '/discover/events/7').single;
@@ -197,14 +200,16 @@ void main() {
         });
       await _pump(tester);
 
+      // Figma E1's order: About, Agenda, Speakers, Venue, Need help?; then
+      // the sections it has no frame for.
       final tops = [
         'A night of building things.',
-        'Speaker',
         'Agenda',
+        'Speakers',
         'Venue',
-        'Guidelines',
+        'Participant guidelines',
+        'Message the organiser',
         'Organising team',
-        'Questions?',
         'More from Tinkerhub',
         'Similar events',
       ].map((t) => tester.getTopLeft(find.text(t)).dy).toList();
@@ -251,9 +256,12 @@ void main() {
           ],
         });
       final h = await _pump(tester);
+      // The body lists the slots; the full agenda (with its speakers) is a
+      // sheet.
+      await _tap(tester, find.text('Full agenda'));
 
       // The linked speakers stand alone; the names are not repeated.
-      expect(find.text('Main hall'), findsOneWidget);
+      expect(find.text('Main hall'), findsWidgets);
       expect(find.text('Ananya Iyer, Ravi K · Main hall'), findsNothing);
       // An older session: its free text, as before, and nothing to tap.
       expect(find.text('Meera S · Room 2'), findsOneWidget);
@@ -283,7 +291,7 @@ void main() {
 
       await _tap(tester, find.text('Ananya Iyer'));
       expect(find.text('Ananya builds speech models for Indian languages.'),
-          findsNWidgets(2), reason: 'the row and the sheet');
+          findsOneWidget, reason: 'the sheet (the card has no bio)');
       await tester.tap(find.widgetWithText(OutlinedButton, 'LinkedIn'));
       await _settle(tester);
       expect(h.opened.single.toString(), 'https://www.linkedin.com/in/ananya');
@@ -310,7 +318,7 @@ void main() {
             ]));
       final h = await _pump(tester);
 
-      expect(find.text('“Speech models for Bharat”'), findsOneWidget);
+      // The card is Figma's (photo, name, role); the talk is on their page.
       await _tap(tester, find.text('Ananya Iyer'));
       await tester.pumpAndSettle();
 
@@ -339,7 +347,7 @@ void main() {
       expect(find.text('the speaker'), findsNothing);
       expect(h.went.where((w) => w.$1.startsWith('/speakers/')), isEmpty);
       expect(find.text('Ananya builds speech models for Indian languages.'),
-          findsNWidgets(2), reason: 'the row and the sheet');
+          findsOneWidget, reason: 'the sheet (the card has no bio)');
     });
 
     testWidgets("a team member's sheet has their links, and no unsafe one",
@@ -364,7 +372,7 @@ void main() {
           ..on('GET', '/discover/events/7', discoverEventPage());
         final h = await _pump(tester);
 
-        await _tap(tester, find.byKey(EventVenueSection.directionsKey));
+        await _tap(tester, find.text('Directions'));
         expect(
           h.opened.single.toString(),
           platform == TargetPlatform.iOS
@@ -407,6 +415,7 @@ void main() {
         ..on('GET', '/discover/events/7', discoverEventPage());
       final h = await _pump(tester);
 
+      await _tap(tester, find.text('Message the organiser'));
       await _tap(tester, find.text('hello@tinkerhub.org'));
       await _tap(tester, find.text('+91 98765 43210'));
       expect(h.opened.map((u) => u.toString()),
@@ -432,12 +441,20 @@ void main() {
       await _pump(tester);
 
       expect(find.text('Ravi Kumar'), findsOneWidget);
+      expect(find.text('Participant guidelines'), findsOneWidget);
+      expect(find.text('Message the organiser'), findsOneWidget);
+      await _tap(tester, find.text('Participant guidelines'));
       expect(find.text('Be kind.'), findsOneWidget);
+      Navigator.of(tester.element(find.text('Be kind.'))).pop();
+      await _settle(tester);
+      await _tap(tester, find.text('Message the organiser'));
       expect(find.text('asha@example.com'), findsOneWidget);
+      Navigator.of(tester.element(find.text('asha@example.com'))).pop();
+      await _settle(tester);
       expect(find.text('Pinned on the map'), findsOneWidget);
       expect(find.text('Similar events'), findsNothing);
       expect(find.byKey(SeatsMeter.meterKey), findsNothing);
-      expect(find.widgetWithText(FilledButton, 'REGISTER NOW'), findsOneWidget);
+      expect(find.widgetWithText(MoaButton, 'REGISTER NOW'), findsOneWidget);
     });
 
     testWidgets('every field missing is tolerated: no section, no crash',
@@ -450,9 +467,9 @@ void main() {
       await _pump(tester);
 
       expect(tester.takeException(), isNull);
-      expect(find.text('Speaker'), findsNothing);
-      expect(find.text('Guidelines'), findsNothing);
-      expect(find.text('Questions?'), findsNothing);
+      expect(find.text('Speakers'), findsNothing);
+      expect(find.text('Participant guidelines'), findsNothing);
+      expect(find.text('Message the organiser'), findsNothing);
       expect(find.text('Similar events'), findsNothing);
       expect(find.byType(IndividualEventPage), findsOneWidget);
     });
@@ -466,7 +483,7 @@ void main() {
       await _pump(tester);
 
       expect(find.text('Online event'), findsOneWidget);
-      expect(find.byKey(EventVenueSection.directionsKey), findsNothing);
+      expect(find.text('Directions'), findsNothing);
     });
   });
 
@@ -486,7 +503,7 @@ void main() {
       await _pump(tester);
 
       final button = tester
-          .widget<FilledButton>(find.widgetWithText(FilledButton, 'EVENT FULL'));
+          .widget<MoaButton>(find.widgetWithText(MoaButton, 'EVENT FULL'));
       expect(button.onPressed, isNull);
       expect(find.text('All 120 seats are taken.'), findsOneWidget);
       expect(find.byKey(SeatsMeter.meterKey), findsOneWidget);
@@ -500,8 +517,8 @@ void main() {
       await _pump(tester);
 
       expect(find.text('Only 3 seats left'), findsOneWidget);
-      final button = tester.widget<FilledButton>(
-          find.widgetWithText(FilledButton, 'REGISTER NOW'));
+      final button = tester.widget<MoaButton>(
+          find.widgetWithText(MoaButton, 'REGISTER NOW'));
       expect(button.onPressed, isNotNull);
     });
 
@@ -510,10 +527,8 @@ void main() {
           eventInfo(regStart: '2030-11-18T03:30:00Z'));
       await _pump(tester);
 
-      final button = tester.widget<FilledButton>(find.byWidgetPredicate(
-          (w) => w is FilledButton &&
-              w.child is Text &&
-              (w.child as Text).data!.startsWith('REGISTRATION OPENS')));
+      final button = tester.widget<MoaButton>(find.byWidgetPredicate(
+          (w) => w is MoaButton && w.label.startsWith('REGISTRATION OPENS')));
       expect(button.onPressed, isNull);
     });
 
@@ -522,7 +537,7 @@ void main() {
       api.on('GET', '/events/info/7', eventInfo());
       final h = await _pump(tester, signedIn: false);
 
-      await tester.tap(find.widgetWithText(FilledButton, 'REGISTER NOW'));
+      await tester.tap(find.widgetWithText(MoaButton, 'REGISTER NOW'));
       await _settle(tester);
       expect(find.byKey(const ValueKey('sign-in-prompt')), findsOneWidget);
       expect(h.went, isEmpty, reason: 'not to the form');
@@ -541,10 +556,10 @@ void main() {
       await _pump(tester, signedIn: false);
 
       expect(tester.takeException(), isNull);
-      expect(find.text('Speaker'), findsOneWidget);
+      expect(find.text('Speakers'), findsOneWidget);
       expect(find.text('Similar events'), findsOneWidget);
       expect(find.text('More from Tinkerhub'), findsOneWidget);
-      expect(find.widgetWithText(FilledButton, 'REGISTER NOW'), findsOneWidget);
+      expect(find.widgetWithText(MoaButton, 'REGISTER NOW'), findsOneWidget);
     });
 
     testWidgets('signed out, "Not now" leaves them on the event',
@@ -552,7 +567,7 @@ void main() {
       api.on('GET', '/events/info/7', eventInfo());
       final h = await _pump(tester, signedIn: false);
 
-      await tester.tap(find.widgetWithText(FilledButton, 'REGISTER NOW'));
+      await tester.tap(find.widgetWithText(MoaButton, 'REGISTER NOW'));
       await _settle(tester);
       await tester.tap(find.text('Not now'));
       await _settle(tester);
@@ -565,7 +580,7 @@ void main() {
       api.on('GET', '/events/info/7', eventInfo(hasFee: true));
       final h = await _pump(tester);
 
-      await tester.tap(find.widgetWithText(FilledButton, 'REGISTER NOW'));
+      await tester.tap(find.widgetWithText(MoaButton, 'REGISTER NOW'));
       await _settle(tester);
       expect(h.went.single.$1, '/events/7/register');
       final extra = h.went.single.$2 as Map;
@@ -647,7 +662,7 @@ void main() {
       api.on('GET', '/events/info/7', eventInfo());
       final h = await _pump(tester);
 
-      await tester.tap(find.byTooltip('Add to calendar'));
+      await tester.tap(find.bySemanticsLabel('Add to calendar'));
       await _settle(tester);
       final entry = h.calendar.single;
       expect(entry.title, 'Hack Night');
@@ -662,7 +677,7 @@ void main() {
       api.on('GET', '/events/info/7', eventInfo());
       final h = await _pump(tester, calendarOpens: false);
 
-      await tester.tap(find.byTooltip('Add to calendar'));
+      await tester.tap(find.bySemanticsLabel('Add to calendar'));
       await _settle(tester);
       expect(h.opened.single.host, 'calendar.google.com');
     });
@@ -671,7 +686,7 @@ void main() {
       api.on('GET', '/events/info/7',
           eventInfo(start: '2020-01-01T10:00:00Z'));
       await _pump(tester);
-      expect(find.byTooltip('Add to calendar'), findsNothing);
+      expect(find.bySemanticsLabel('Add to calendar'), findsNothing);
     });
   });
 
@@ -805,7 +820,8 @@ void main() {
       expect(find.text('Partner'), findsOneWidget);
       expect(find.text('Title sponsor'), findsOneWidget);
       expect(find.text('Media partner'), findsOneWidget);
-      final tops = ['Agenda', 'Sponsors', 'Partner', 'Venue']
+      // Figma E1's sections first; sponsors and partners after Need help?.
+      final tops = ['Agenda', 'Venue', 'Sponsors', 'Partner']
           .map((t) => tester.getTopLeft(find.text(t)).dy)
           .toList();
       expect(tops, orderedEquals([...tops]..sort()));
@@ -873,6 +889,8 @@ void main() {
       final title = tester.getTopLeft(find.text('Hack Night').first).dy;
       expect(tester.getTopLeft(find.byKey(HostedByLine.lineKey)).dy,
           greaterThan(title));
+      await tester.ensureVisible(find.byKey(HostedByLine.lineKey));
+      await tester.pump();
 
       await tester.tapOnText(find.textRange.ofSubstring('Robotics Club'));
       await _settle(tester);

@@ -11,6 +11,7 @@ import 'package:finnet/features/payments/domain/payment_failures.dart';
 import 'package:finnet/features/profile/data/repositories/profile_repository_impl.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:finnet/core/design/widgets/moa_button.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'events_fakes.dart';
@@ -315,8 +316,8 @@ void main() {
     api.on('GET', '/events/info/7', _info(registered: false, isPaid: null));
     await _pump(tester);
 
-    final button = tester.widget<FilledButton>(
-        find.widgetWithText(FilledButton, 'REGISTER NOW'));
+    final button = tester.widget<MoaButton>(
+        find.widgetWithText(MoaButton, 'REGISTER NOW'));
     expect(button.onPressed, isNotNull);
     expect(find.text('Registration details not available'), findsNothing);
   });
@@ -327,7 +328,7 @@ void main() {
         _info(attended: true, isPaid: true, rating: 4.5));
     await _pump(tester);
 
-    expect(find.byTooltip('Share event'), findsOneWidget);
+    expect(find.bySemanticsLabel('Share event'), findsOneWidget);
     expect(find.text('4.5 RATED'), findsOneWidget);
     expect(find.text('View All Reviews'), findsNothing);
   });

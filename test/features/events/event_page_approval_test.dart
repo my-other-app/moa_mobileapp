@@ -6,6 +6,7 @@ import 'package:finnet/features/payments/data/repositories/payment_repository_im
 import 'package:finnet/features/profile/data/repositories/profile_repository_impl.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:finnet/core/design/widgets/moa_button.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
@@ -260,7 +261,7 @@ void main() {
       expect(find.text('Your registration is under review'), findsOneWidget);
       expect(find.text('UNDER REVIEW'), findsOneWidget);
       expect(find.text('REGISTER NOW'), findsNothing);
-      final button = tester.widget<FilledButton>(
+      final button = tester.widget<MoaButton>(
           find.byKey(const ValueKey('event-register-button')));
       expect(button.onPressed, isNull);
     });
@@ -337,7 +338,7 @@ void main() {
       expect(find.text("Your registration wasn't confirmed"), findsOneWidget);
       expect(find.byKey(IndividualEventPage.approvalQuoteKey), findsNothing);
       expect(find.text('NOT CONFIRMED'), findsOneWidget);
-      final button = tester.widget<FilledButton>(
+      final button = tester.widget<MoaButton>(
           find.byKey(const ValueKey('event-register-button')));
       expect(button.onPressed, isNull);
     });
@@ -349,7 +350,7 @@ void main() {
       expect(find.text('You cancelled your registration'), findsOneWidget);
       expect(find.text(_note), findsOneWidget);
       expect(find.text('REGISTER NOW'), findsOneWidget);
-      final button = tester.widget<FilledButton>(
+      final button = tester.widget<MoaButton>(
           find.byKey(const ValueKey('event-register-button')));
       expect(button.onPressed, isNotNull);
     });
@@ -459,7 +460,17 @@ void main() {
   });
 
   group('"Get help" under "Questions?"', () {
+    // Need help? → "Message the organiser" opens the contact sheet.
+    Future<void> openContact(WidgetTester tester) async {
+      final row = find.text('Message the organiser');
+      await tester.ensureVisible(row);
+      await tester.pumpAndSettle();
+      await tester.tap(row);
+      await tester.pumpAndSettle();
+    }
+
     Future<void> openHelp(WidgetTester tester) async {
+      await openContact(tester);
       final help = find.byKey(EventContactSection.getHelpKey);
       await tester.ensureVisible(help);
       await tester.pumpAndSettle();
@@ -482,15 +493,22 @@ void main() {
           }));
       await _pump(tester);
 
+      expect(find.text('Message the organiser'), findsOneWidget);
+      await openContact(tester);
       expect(find.text('Questions?'), findsOneWidget);
       expect(find.text('Get help with your ticket or payment'), findsOneWidget);
-      await openHelp(tester);
+      final help = find.byKey(EventContactSection.getHelpKey);
+      await tester.ensureVisible(help);
+      await tester.pumpAndSettle();
+      await tester.tap(help);
+      await tester.pumpAndSettle();
       expect(find.text('Contact us tickets 7'), findsOneWidget);
     });
 
     testWidgets('registered: offered too', (tester) async {
       api.on('GET', _info, _event(requiresApproval: true, registered: true));
       await _pump(tester);
+      await openContact(tester);
       expect(find.byKey(EventContactSection.getHelpKey), findsOneWidget);
     });
 
@@ -499,7 +517,7 @@ void main() {
       api.on('GET', _info, _event(requiresApproval: true));
       await _pump(tester);
       expect(find.byKey(EventContactSection.getHelpKey), findsNothing);
-      expect(find.text('Questions?'), findsNothing);
+      expect(find.text('Message the organiser'), findsNothing);
     });
 
     testWidgets('signed out, even registered: not offered', (tester) async {

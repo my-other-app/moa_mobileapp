@@ -74,6 +74,7 @@ Widget eventUpcoming() => Builder(
                   EventSpeakerLine(name: 'Sneha Pillai', role: 'Product designer'),
                 ],
                 onAllSpeakers: _noop,
+                speakerCardsGrow: false, // Q9b: the drawing's fixed 156
                 venueName: 'Technopark Phase 3, Gate 2',
                 venueDetail: 'Kazhakkoottam, Trivandrum · step-free access',
                 onDirections: _noop,

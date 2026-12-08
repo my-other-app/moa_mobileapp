@@ -296,9 +296,12 @@ void main() {
 
       expect(_card, findsOneWidget);
       expect(find.text('2 people here share your interests'), findsOneWidget);
-      // Above the event's details, not under the congratulations.
+      // Right under the facts (Figma E1), above the congratulations and
+      // About.
       expect(tester.getTopLeft(_card).dy,
-          lessThan(tester.getTopLeft(find.text('Date of Event')).dy));
+          greaterThan(tester.getTopLeft(find.text('Date')).dy));
+      expect(tester.getTopLeft(_card).dy,
+          lessThan(tester.getTopLeft(find.text('About')).dy));
       // The old button is gone.
       expect(find.text('Discover attendees who share your interests'),
           findsNothing);

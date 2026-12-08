@@ -155,7 +155,7 @@ void main() {
 
       expect(find.byKey(TicketTypesList.listKey), findsOneWidget);
       expect(find.text('Only 3 left'), findsOneWidget);
-      expect(find.text('₹199 – ₹999'), findsOneWidget);
+      expect(find.text('₹199 – ₹999'), findsWidgets); // the fee tile and the sticky foot (Figma E1)
       // Early bird is on sale: register, or wait for the sold-out VIP.
       expect(find.text('REGISTER NOW'), findsOneWidget);
       expect(find.byKey(const ValueKey('event-also-waitlist')), findsOneWidget);
@@ -276,7 +276,7 @@ void main() {
       expect(find.byKey(TicketTypesList.listKey), findsNothing);
       expect(find.byKey(WaitlistPlacesCard.cardKey), findsNothing);
       expect(find.text('REGISTER NOW'), findsOneWidget);
-      expect(find.text('₹ 199'), findsOneWidget);
+      expect(find.text('₹ 199'), findsWidgets); // the fee tile and the sticky foot (Figma E1)
     });
   });
 }

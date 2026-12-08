@@ -84,6 +84,18 @@ String eventDateLabel(DateTime d) {
   return '${local.day}-${local.month}-${local.year}';
 }
 
+/// The redesigned page's Date tile (Figma E1): "Sat 28 Nov", on the phone's
+/// clock.
+String eventTileDate(DateTime d) {
+  final l = d.toLocal();
+  const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  return '${days[l.weekday - 1]} ${l.day} ${months[l.month - 1]}';
+}
+
+/// The redesigned page's Time tile (Figma E1): "09:00 AM".
+String eventTileTime(DateTime d) => eventTimeLabel(d).padLeft(8, '0');
+
 /// What the register button says and does, from the event as both APIs
 /// describe it. [phase], [registrationOpen] and [seatsLeft] are the website
 /// API's (`/discover/events/{ref}`); without them -- a non-public event, or

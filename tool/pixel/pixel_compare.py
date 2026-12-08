@@ -12,6 +12,8 @@ size of the image for the offset check.
 Both images are taken at 1x and the same size (the capture is cropped/padded to
 the reference). Reports:
   mean   mean absolute RGB difference over the unmasked area (0-255); pass <= 2.0
+         (app screens in dark, *-dark.png under test/figma_refs/screen-*: <= 2.5, owner Q10,
+         only with no offsets and exact colours; copy identical is checked by eye)
   region the worst 64x64 tile's mean difference and where it is
   offset the shift (dx, dy in -3..3) that best aligns each 128x128 tile with
          content; any tile whose best shift is beyond +-1px is listed
@@ -71,7 +73,8 @@ def main(argv):
     # +-1 per channel: alpha-blend rounding (shadows over the page colour).
     near = lambda c: any(abs(c[0] - d[0]) <= 1 and abs(c[1] - d[1]) <= 1 and abs(c[2] - d[2]) <= 1 for d in capset)
     missing = ["#%02x%02x%02x" % c for c in main_cols if c not in capset and not near(c)]
-    ok = m <= THRESH and not offsets and not missing
+    bar = 2.5 if ref_p.split('/')[-1].startswith('screen-') and ref_p.endswith('-dark.png') else THRESH
+    ok = m <= bar and not offsets and not missing
     out = {"mean": round(m, 2), "worst_tile": {"mean": round(worst[0], 1), "x": worst[1], "y": worst[2]}, "offsets": offsets[:12], "missing_colours": missing, "pass": ok}
     if "--json" in argv: print(json.dumps(out))
     else: print(f"{'PASS' if ok else 'FAIL'} mean {out['mean']} worst {out['worst_tile']} offsets {len(offsets)} {offsets[:4]} missing {missing}")
