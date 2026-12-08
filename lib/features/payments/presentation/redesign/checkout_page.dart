@@ -8,6 +8,7 @@ import 'package:finnet/features/events/presentation/providers/event_page_provide
 import 'package:finnet/features/payments/payment_confirmation.dart';
 import 'package:finnet/features/payments/presentation/redesign/checkout_view.dart';
 import 'package:finnet/shared/widgets/event_poster_image.dart';
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -83,6 +84,7 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
               onPay: _pay,
               paying: _paying,
               onBack: () => Navigator.of(context).pop(),
+              android: defaultTargetPlatform == TargetPlatform.android,
             ),
           ),
         ),

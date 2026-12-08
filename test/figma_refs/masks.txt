@@ -49,3 +49,6 @@ screen-E11-guidelines-dark.png 0,0,393,54 128,902,266,911 16,744,236,764
 # E5: status bar, gesture handle (system), poster thumb (data).
 screen-E5-checkout-light.png 0,0,393,54 128,837,266,846 33,161,89,217
 screen-E5-checkout-dark.png 0,0,393,54 128,837,266,846 33,161,89,217
+# E5A: Android status + gesture bars (system), poster thumb (data, 20 px lower: app bar 64 at 40).
+screen-E5A-checkout-android-light.png 0,0,412,40 0,891,412,915 33,167,89,223
+screen-E5A-checkout-android-dark.png 0,0,412,40 0,891,412,915 33,167,89,223

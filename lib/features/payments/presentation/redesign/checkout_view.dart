@@ -72,7 +72,11 @@ class CheckoutView extends StatelessWidget {
     this.paying = false,
     this.onBack,
     this.bottomInset,
+    this.android = false,
   });
+
+  /// Platform=Android (E5A): the Android app bar.
+  final bool android;
 
   static const payKey = ValueKey('checkout-pay');
 
@@ -96,7 +100,7 @@ class CheckoutView extends StatelessWidget {
     return ColoredBox(
       color: c.bg,
       child: Column(children: [
-        MoaAppBar(title: 'Checkout', inline: true, onBack: onBack),
+        MoaAppBar(title: 'Checkout', inline: true, android: android, onBack: onBack),
         Expanded(
           child: ListView(
             padding: const EdgeInsets.fromLTRB(MoaSpace.s16, MoaSpace.s8, MoaSpace.s16, MoaSpace.s24),

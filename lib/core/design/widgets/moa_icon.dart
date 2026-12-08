@@ -47,6 +47,7 @@ enum MoaIcons {
   creditCard,
   building,
   lock,
+  arrowLeft,
 }
 
 class MoaIcon extends StatelessWidget {

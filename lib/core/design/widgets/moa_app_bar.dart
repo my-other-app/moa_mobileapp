@@ -17,7 +17,11 @@ class MoaAppBar extends StatelessWidget implements PreferredSizeWidget {
     this.actions = const [],
     this.inline = false,
     this.showBack = true,
+    this.android = false,
   });
+
+  /// Platform=Android (E5A): 64 tall, an arrow back, the title left at 26.
+  final bool android;
 
   /// False: no back (E8's close-only bar); its slot stays empty.
   final bool showBack;
@@ -36,7 +40,7 @@ class MoaAppBar extends StatelessWidget implements PreferredSizeWidget {
   final String? actionLabel;
 
   @override
-  Size get preferredSize => const Size.fromHeight(44);
+  Size get preferredSize => Size.fromHeight(android ? 64 : 44);
 
   @override
   Widget build(BuildContext context) {
@@ -51,6 +55,35 @@ class MoaAppBar extends StatelessWidget implements PreferredSizeWidget {
             child: SizedBox(width: 44, height: 44, child: Center(child: MoaIcon(icon, size: 24, color: c.ink, filled: filled))),
           ),
         );
+    if (android) {
+      return ColoredBox(
+        color: c.bg,
+        child: SizedBox(
+          height: 64,
+          child: Padding(
+            padding: const EdgeInsets.only(left: MoaSpace.s4, right: MoaSpace.s8),
+            child: Row(children: [
+              if (showBack)
+                slot(MoaIcons.arrowLeft, 'Back', onBack ?? () => Navigator.maybePop(context))
+              else
+                const SizedBox(width: 44),
+              const SizedBox(width: MoaSpace.s4),
+              Expanded(
+                child: Semantics(
+                  header: true,
+                  child: Text(title.toUpperCase(),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: MoaType.cardTitle.copyWith(color: c.ink)),
+                ),
+              ),
+              for (final a in actions) KeyedSubtree(key: a.key, child: slot(a.icon, a.label, a.onTap, filled: a.filled)),
+              if (action != null) slot(action!, actionLabel ?? '', onAction),
+            ]),
+          ),
+        ),
+      );
+    }
     return ColoredBox(
       color: c.bg,
       child: SizedBox(
