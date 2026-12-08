@@ -129,6 +129,8 @@ flutter:
   # To add assets to your application, add an assets section, like this:
   assets:
     - assets/icons/
+    # Redesign icons exported from Figma (Design System 172:11710).
+    - assets/icons/ds/
     - assets/images/
     # The SIL Open Font License of each live-room face below, shipped with
     # the fonts as the licence asks.
@@ -153,6 +155,21 @@ flutter:
     # w700 lays out exactly as FontVariation('wght', 700) does. Listing the
     # same file under nine `weight:` entries selected nothing, so it is
     # listed once.
+    # Redesign (tokens/dc + lib/core/design): DM Sans at optical size 14, as
+    # @moa/dc renders it. Cut from the variable font below with fontTools
+    # (instancer, opsz=14), so only the wght axis is left.
+    - family: DMSans14
+      fonts:
+        - asset: assets/fonts/DMSans-Opsz14-VariableFont_wght.ttf
+    # IBM Plex Mono, the weights @moa/dc ships (400, 500, 600).
+    - family: IBMPlexMono
+      fonts:
+        - asset: assets/fonts/IBMPlexMono-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/IBMPlexMono-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/IBMPlexMono-SemiBold.ttf
+          weight: 600
     - family: DMSans
       fonts:
         - asset: assets/fonts/DMSans-VariableFont_opsz,wght.ttf
