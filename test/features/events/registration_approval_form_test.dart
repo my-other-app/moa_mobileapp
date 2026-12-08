@@ -244,20 +244,17 @@ void main() {
     expect(page.initial!.event!.id, 7);
     expect(page.initial!.event!.clubName, 'Tinkerhub');
     expect(page.sentTo, 'asha@example.com');
-    expect(find.text('Under review'), findsOneWidget, reason: 'the chip');
-    expect(find.text("You're registered!"), findsOneWidget);
+    // Figma E9 "Request sent!".
+    expect(find.text('Request sent!'), findsOneWidget);
     expect(
-        find.text('Tinkerhub reviews every registration. If yours is '
-            'confirmed, your ticket will come by email.'),
-        findsOneWidget);
-    expect(
-        find.text("We've emailed you a link to check on your registration, "
+        find.text('Tinkerhub approves every seat for Hack Night. '
+            "We've emailed you a link to check on your registration, "
             'at asha@example.com.'),
         findsOneWidget);
-    expect(find.text('See your registration'), findsOneWidget);
-    expect(find.text('Back to the event'), findsOneWidget);
-    // Cancelling is on the registration's own screen.
-    expect(find.byKey(RegistrationRequestPage.withdrawKey), findsNothing);
+    expect(find.text('Club reviews your profile'), findsOneWidget);
+    expect(find.text('Browse more events'), findsOneWidget);
+    // Figma E9: Withdraw request is offered here (asked first).
+    expect(find.byKey(RegistrationRequestPage.withdrawKey), findsOneWidget);
     expect(find.textContaining('waiting list'), findsNothing);
   });
 
@@ -271,8 +268,8 @@ void main() {
 
     expect(find.byType(RegistrationRequestPage), findsOneWidget);
     // The server can't be read here: what the form knew is shown.
-    expect(find.text("You're registered!"), findsOneWidget);
-    expect(find.text('Hack Night'), findsOneWidget);
+    expect(find.text('Request sent!'), findsOneWidget);
+    expect(find.textContaining('for Hack Night.'), findsOneWidget);
   });
 
   testWidgets(

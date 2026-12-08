@@ -856,6 +856,10 @@ class _EventFormPageState extends ConsumerState<EventFormPage> {
             'fullName': data['full_name'],
             if (result.ticketTypeName != null)
               'ticketType': result.ticketTypeName,
+            // Figma E8's "We've emailed the ticket to …" and "Paid".
+            if (_emailController.text.trim().isNotEmpty)
+              'email': _emailController.text.trim(),
+            if (result.payAmount > 0) 'paid': formatRupees(result.payAmount),
           });
         } else {
           if (mounted) {

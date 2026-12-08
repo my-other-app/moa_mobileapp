@@ -7,7 +7,7 @@ Columns follow MASTER_PLAN.md's definition of done: **built** in the new design 
 
 Mark: ✓ done · ~ partly · blank = not yet. Frame IDs are the Figma node IDs (light / dark).
 
-Progress: 24 / 236 rows done in code (H0–H7, H1A, E1–E3 light + dark).
+Progress: 28 / 236 rows done in code (H0–H7, H1A, E1–E3, E8, E9 light + dark).
 
 Masks (approved differences, `test/figma_refs/masks.txt`): the iOS status bar (system) and pictures (club logos, posters, which are data). The club post's 🔥 has no emoji font in flutter_test (a device draws it).
 H0: topic tiles masked whole (the art fills the tile; topic art is data), club card logos masked; the club cards' topic emoji (🚀 💡 🧑‍💻 🤖) are not masked and count in the mean.
@@ -112,10 +112,10 @@ H1A: Android status bar + gesture bar (system), next-event poster, post logo + p
 | E6 · Payment pending | dark | 537:22740 | 393x852 |  |  | n/a |  |  | D7, G12 |  |  |
 | E7 · Payment failed | light | 537:22774 | 393x852 |  |  |  | n/a |  | D8 |  |  |
 | E7 · Payment failed | dark | 537:22858 | 393x852 |  |  | n/a |  |  | D8 |  |  |
-| E8 · You’re in | light | 537:22891 | 393x852 |  |  |  | n/a |  |  |  |  |
-| E8 · You’re in | dark | 537:22991 | 393x852 |  |  | n/a |  |  |  |  |  |
-| E9 · Request sent | light | 537:23031 | 393x852 |  |  |  | n/a |  |  |  |  |
-| E9 · Request sent | dark | 537:23115 | 393x852 |  |  | n/a |  |  |  |  |  |
+| E8 · You’re in | light | 537:22891 | 393x852 | ✓ RegSuccessfullPage (RegistrationDoneView; View ticket / Add to calendar, no auto-move) | ✓ form answer + event page provider | ✓ 1.87 | n/a | ✓ one event |  | ✓ |  |
+| E8 · You’re in | dark | 537:22991 | 393x852 | ✓ | ✓ | n/a | ✓ 1.86 | ✓ one event |  | ✓ |  |
+| E9 · Request sent | light | 537:23031 | 393x852 | ✓ RegistrationRequestPage justSent+pending (RequestSentView) | ✓ request API (withdraw asks first) | ✓ 1.63 | n/a | ✓ one request |  | ✓ |  |
+| E9 · Request sent | dark | 537:23115 | 393x852 | ✓ | ✓ | n/a | ✓ 1.69 | ✓ one request |  | ✓ |  |
 | E10 · Sold out — waitlist | light | 539:22606 | 393x2540 |  |  |  | n/a |  |  |  |  |
 | E10 · Sold out — waitlist | dark | 539:22843 | 393x2540 |  |  | n/a |  |  |  |  |  |
 | E11 · Participant guidelines | light | 540:22936 | 393x917 |  |  |  | n/a |  | D10, G14 |  |  |

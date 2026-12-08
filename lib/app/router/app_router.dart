@@ -361,6 +361,8 @@ final routerProvider = Provider<GoRouter>((ref) {
                         eventDateTime: extra?['eventDateTime'],
                         fullName: extra?['fullName'],
                         ticketType: extra?['ticketType'] as String?,
+                        email: extra?['email'] as String?,
+                        paid: extra?['paid'] as String?,
                       );
                     }),
                 // A registration sent to a club that reviews every one: its

@@ -1,5 +1,5 @@
-// "WOOHOO! YOU'RE OFFICIALLY IN!": the screen a registration ends on, which
-// moves on by itself into the ticket, in place of itself.
+// Figma E8 "Woohoo! You're officially in!": the screen a registration ends
+// on; View ticket opens the ticket in place of itself.
 
 import 'package:finnet/app/router/app_router.dart';
 import 'package:finnet/features/auth/presentation/pages/reg_successfull_page.dart';
@@ -11,7 +11,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
 import 'events_fakes.dart';
-import 'package:finnet/shared/widgets/app_spinner.dart';
 
 /// A screen the success page is opened over, so where Back leads can be
 /// seen.
@@ -20,7 +19,7 @@ Future<void> _openOver(WidgetTester tester, RegSuccessfullPage page) async {
     ..physicalSize = const Size(800, 2400)
     ..devicePixelRatio = 1;
   addTearDown(tester.view.reset);
-  await tester.pumpWidget(MaterialApp(
+  await tester.pumpWidget(ProviderScope(child: MaterialApp(
     home: Builder(
       builder: (context) => Scaffold(
         body: TextButton(
@@ -30,23 +29,23 @@ Future<void> _openOver(WidgetTester tester, RegSuccessfullPage page) async {
         ),
       ),
     ),
-  ));
+  )));
   await tester.tap(find.text('the form'));
-  // The page's own entrance; not settle: the spinner turns for good.
+  // The page's own entrance.
   for (var i = 0; i < 10; i++) {
     await tester.pump(const Duration(milliseconds: 100));
   }
 }
 
-/// Past the three seconds and through the ticket's entrance.
-Future<void> _waitForTicket(WidgetTester tester) async {
-  await tester.pump(const Duration(seconds: 3));
+/// "View ticket", and through the ticket's entrance.
+Future<void> _viewTicket(WidgetTester tester) async {
+  await tester.tap(find.byKey(const ValueKey('done-view-ticket')));
   for (var i = 0; i < 8; i++) {
     await tester.pump(const Duration(milliseconds: 50));
   }
 }
 
-const _heading = "WOOHOO! YOU'RE OFFICIALLY IN! 🎉🔥";
+const _heading = 'Woohoo! You’re officially in!';
 
 /// An auth state set by hand, without the real notifier's storage read.
 class _FakeAuth extends StateNotifier<AuthState> implements AuthStateNotifier {
@@ -60,21 +59,32 @@ class _FakeAuth extends StateNotifier<AuthState> implements AuthStateNotifier {
 void main() {
   setUp(useFakeApi);
 
-  testWidgets('says they are in, and that the ticket is on its way',
+  testWidgets('says they are in, with the ticket and where it was emailed',
       (tester) async {
     await _openOver(
-        tester, const RegSuccessfullPage(ticketId: 'T-1', eventName: 'Hack'));
+        tester,
+        const RegSuccessfullPage(
+          ticketId: 'T-1',
+          eventName: 'Hack',
+          fullName: 'Asha Menon',
+          ticketType: 'Student pass',
+          email: 'asha@example.com',
+          paid: '₹499',
+        ));
 
     expect(find.text(_heading), findsOneWidget);
-    expect(find.text('Hang tight while we whip up your ticket'),
-        findsOneWidget);
-    expect(find.byType(AppSpinner), findsOneWidget);
+    expect(find.text('We’ve emailed the ticket to asha@example.com too.'), findsOneWidget);
+    expect(find.text('Student pass'), findsOneWidget);
+    expect(find.text('Asha Menon'), findsOneWidget);
+    expect(find.text('₹499'), findsOneWidget);
+    // Figma E8: it waits for "View ticket" (no moving on by itself).
+    await tester.pump(const Duration(seconds: 4));
     expect(find.byType(TicketViewPage), findsNothing);
   });
 
   testWidgets(
-      'after three seconds the ticket takes its place: the event, its date '
-      'and the holder', (tester) async {
+      'View ticket puts the ticket in its place: the event, its date and the '
+      'holder', (tester) async {
     await _openOver(
       tester,
       const RegSuccessfullPage(
@@ -85,12 +95,7 @@ void main() {
         fullName: 'Asha Menon',
       ),
     );
-    // Not yet: the screen is read first.
-    await tester.pump(const Duration(milliseconds: 1900));
-    expect(find.byType(TicketViewPage), findsNothing);
-    expect(find.text(_heading), findsOneWidget);
-
-    await _waitForTicket(tester);
+    await _viewTicket(tester);
 
     final ticket = tester.widget<TicketViewPage>(find.byType(TicketViewPage));
     expect(ticket.ticketId, 'T-1');
@@ -105,7 +110,7 @@ void main() {
   testWidgets('Back from the ticket leads past the success screen, not to it',
       (tester) async {
     await _openOver(tester, const RegSuccessfullPage(ticketId: 'T-1'));
-    await _waitForTicket(tester);
+    await _viewTicket(tester);
     expect(find.byType(TicketViewPage), findsOneWidget);
 
     tester.state<NavigatorState>(find.byType(Navigator)).pop();
@@ -125,27 +130,11 @@ void main() {
       tester,
       const RegSuccessfullPage(ticketId: 'T-1', eventDateTime: 'soon'),
     );
-    await _waitForTicket(tester);
+    await _viewTicket(tester);
 
     final ticket = tester.widget<TicketViewPage>(find.byType(TicketViewPage));
     expect(ticket.eventName, 'Event');
     expect(ticket.eventDateTime, isNull);
-    expect(tester.takeException(), isNull);
-  });
-
-  testWidgets(
-      'left just before the three seconds -- Back still sliding the screen '
-      'away -- it opens nothing afterwards', (tester) async {
-    await _openOver(tester, const RegSuccessfullPage(ticketId: 'T-1'));
-    // 1 s gone in its entrance; Back at 2.9 s.
-    await tester.pump(const Duration(milliseconds: 1900));
-    tester.state<NavigatorState>(find.byType(Navigator)).pop();
-    for (var i = 0; i < 20; i++) {
-      await tester.pump(const Duration(milliseconds: 50));
-    }
-
-    expect(find.text('the form'), findsOneWidget);
-    expect(find.byType(TicketViewPage), findsNothing);
     expect(tester.takeException(), isNull);
   });
 

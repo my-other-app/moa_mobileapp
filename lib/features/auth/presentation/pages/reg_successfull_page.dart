@@ -1,11 +1,20 @@
-import 'dart:async';
-import 'package:flutter/material.dart';
+import 'package:finnet/core/design/moa_theme.dart';
 import 'package:finnet/core/utils/json_read.dart';
+import 'package:finnet/features/events/domain/event_page_rules.dart';
 import 'package:finnet/features/events/presentation/pages/ticket_view_page.dart';
+import 'package:finnet/features/events/presentation/providers/event_page_provider.dart';
+import 'package:finnet/features/events/presentation/redesign/registration_result_view.dart';
+import 'package:finnet/features/events/presentation/utils/event_calendar.dart';
 import 'package:finnet/shared/motion.dart';
-import 'package:finnet/shared/widgets/app_spinner.dart';
+import 'package:finnet/shared/widgets/event_poster_image.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
-class RegSuccessfullPage extends StatefulWidget {
+/// Figma E8 "You're in": the registration is made. The ticket's summary,
+/// View ticket and Add to calendar; the date and place come from the
+/// event's page (`eventPageDetailsProvider`, saved then fresh).
+class RegSuccessfullPage extends ConsumerStatefulWidget {
   final String? ticketId;
   final String? eventName;
   final int? eventId;
@@ -16,6 +25,10 @@ class RegSuccessfullPage extends StatefulWidget {
   /// more than one.
   final String? ticketType;
 
+  /// Where the ticket was emailed, and what was paid ("₹499"), when known.
+  final String? email;
+  final String? paid;
+
   const RegSuccessfullPage({
     super.key,
     this.ticketId,
@@ -24,50 +37,15 @@ class RegSuccessfullPage extends StatefulWidget {
     this.eventDateTime,
     this.fullName,
     this.ticketType,
+    this.email,
+    this.paid,
   });
 
   @override
-  State<RegSuccessfullPage> createState() => _RegSuccessfullPageState();
+  ConsumerState<RegSuccessfullPage> createState() => _RegSuccessfullPageState();
 }
 
-class _RegSuccessfullPageState extends State<RegSuccessfullPage>
-    with SingleTickerProviderStateMixin {
-  late AnimationController _animationController;
-  late Animation<double> _fadeAnimation;
-  late Animation<double> _scaleAnimation;
-
-  /// Moves on into the ticket. Cancelled when the screen goes.
-  Timer? _toTicket;
-
-  @override
-  void initState() {
-    super.initState();
-
-    _animationController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 800),
-    );
-
-    _fadeAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
-      CurvedAnimation(parent: _animationController, curve: Curves.easeIn),
-    );
-
-    _scaleAnimation = Tween<double>(begin: 0.5, end: 1.0).animate(
-      CurvedAnimation(parent: _animationController, curve: Curves.elasticOut),
-    );
-
-    _animationController.forward();
-
-    // Navigate to ticket view after 3 seconds -- unless the person has left:
-    // a screen that Back is still sliding away is mounted, but no longer
-    // the current one, and the ticket opened over wherever they went.
-    _toTicket = Timer(const Duration(seconds: 3), () {
-      if (!mounted || widget.ticketId == null) return;
-      if (!(ModalRoute.of(context)?.isCurrent ?? true)) return;
-      _navigateToTicket();
-    });
-  }
-
+class _RegSuccessfullPageState extends ConsumerState<RegSuccessfullPage> {
   void _navigateToTicket() {
     // The registration's `event_datetime`, in the phone's time: the ticket
     // shows its hour and day.
@@ -102,84 +80,52 @@ class _RegSuccessfullPageState extends State<RegSuccessfullPage>
     );
   }
 
-  @override
-  void dispose() {
-    _toTicket?.cancel();
-    _animationController.dispose();
-    super.dispose();
+  Future<void> _addToCalendar(DateTime start, String? place, bool online) async {
+    final entry = calendarEntryFor(
+      name: widget.eventName ?? 'Event',
+      startsAt: start,
+      isOnline: online,
+      locationName: place,
+    );
+    if (entry == null) return;
+    final outcome = await addToCalendarWith(ref, entry);
+    if (outcome == CalendarOutcome.failed && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("Couldn't open your calendar")),
+      );
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Colors.white,
-      body: SafeArea(
-        child: Center(
-          child: AnimatedBuilder(
-            animation: _animationController,
-            builder: (context, child) {
-              return Opacity(
-                opacity: _fadeAnimation.value,
-                child: Transform.scale(
-                  scale: _scaleAnimation.value,
-                  child: child,
-                ),
-              );
-            },
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                // Top heading text
-                const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 16.0),
-                  child: Text(
-                    "WOOHOO! YOU'RE OFFICIALLY IN! 🎉🔥",
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 24,
-                      fontFamily: "BebasNeue",
-                    ),
-                  ),
-                ),
-
-                const SizedBox(height: 48),
-
-                // The circle with the GIF inside
-                SizedBox(
-                  width: 260,
-                  height: 260,
-                  child: ClipOval(
-                    child: Image.asset(
-                      'assets/images/ticketconfirm.gif',
-                      fit: BoxFit.cover,
-                    ),
-                  ),
-                ),
-
-                const SizedBox(height: 48),
-
-                // Bottom subtext
-                const Text(
-                  "Hang tight while we whip up your ticket",
-                  style: TextStyle(
-                    fontSize: 16,
-                  ),
-                  textAlign: TextAlign.center,
-                ),
-
-                const SizedBox(height: 24),
-
-                // Loading indicator
-                const SizedBox(
-                  width: 24,
-                  height: 24,
-                  child: AppSpinner(
-                    strokeWidth: 2,
-                    valueColor:
-                        AlwaysStoppedAnimation<Color>(Color(0xFF2C333D)),
-                  ),
-                ),
+    final id = widget.eventId;
+    final page = id == null ? null : ref.watch(eventPageDetailsProvider('$id')).valueOrNull;
+    final start = jsonDate(widget.eventDateTime) ?? page?.startsAt;
+    final online = page?.isOnline ?? false;
+    final place = online ? 'Online' : page?.locationName;
+    final meta = [if (start != null) eventTileDate(start), if (place != null && place.isNotEmpty) place].join(' · ');
+    return MoaThemeScope(
+      child: Builder(
+        builder: (context) => Scaffold(
+          backgroundColor: context.moa.bg,
+          body: SafeArea(
+            bottom: false,
+            child: RegistrationDoneView(
+              email: widget.email,
+              thumb: EventPosterImage(eventId: id ?? 0, startsAt: start, isOnline: online, slot: PosterSlot.thumb),
+              eventName: widget.eventName ?? page?.name ?? 'Event',
+              eventMeta: meta.isEmpty ? null : meta,
+              rows: [
+                if (widget.ticketType != null) ('Ticket', widget.ticketType!),
+                if ((widget.fullName ?? '').isNotEmpty) ('Name', widget.fullName!),
+                if (start != null) ('Check-in', '${eventTileDate(start)} · ${eventTimeLabel(start)}'),
+                if (widget.paid != null) ('Paid', widget.paid!),
               ],
+              onViewTicket: widget.ticketId == null ? null : _navigateToTicket,
+              onAddToCalendar: start == null || start.isBefore(DateTime.now())
+                  ? null
+                  : () => _addToCalendar(start, place, online),
+              onClose: () => context.canPop() ? context.pop() : context.go('/events'),
             ),
           ),
         ),

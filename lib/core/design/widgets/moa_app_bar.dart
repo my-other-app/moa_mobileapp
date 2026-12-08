@@ -16,7 +16,11 @@ class MoaAppBar extends StatelessWidget implements PreferredSizeWidget {
     this.actionLabel,
     this.actions = const [],
     this.inline = false,
+    this.showBack = true,
   });
+
+  /// False: no back (E8's close-only bar); its slot stays empty.
+  final bool showBack;
 
   /// Style=Inline (the event page, E1): these actions (44 px each) sit at
   /// the right; the title is centred between the back and them.
@@ -54,7 +58,10 @@ class MoaAppBar extends StatelessWidget implements PreferredSizeWidget {
         child: Padding(
           padding: const EdgeInsets.only(left: MoaSpace.s4, right: MoaSpace.s8),
           child: Row(children: [
-            slot(MoaIcons.chevronLeft, 'Back', onBack ?? () => Navigator.maybePop(context)),
+            if (showBack)
+              slot(MoaIcons.chevronLeft, 'Back', onBack ?? () => Navigator.maybePop(context))
+            else
+              const SizedBox(width: 44),
             Expanded(
               child: Semantics(
                 header: true,

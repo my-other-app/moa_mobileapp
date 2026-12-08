@@ -37,6 +37,8 @@ enum MoaIcons {
   message,
   x,
   info,
+  qrCode,
+  send,
 }
 
 class MoaIcon extends StatelessWidget {

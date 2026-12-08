@@ -4,7 +4,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
+import 'package:finnet/core/design/moa_theme.dart';
+import 'package:finnet/core/design/widgets/moa_result.dart';
 import 'package:finnet/core/utils/json_read.dart';
+import 'package:finnet/features/events/presentation/redesign/registration_result_view.dart';
 import 'package:finnet/features/auth/presentation/providers/auth_provider.dart';
 import 'package:finnet/features/discover/presentation/discover_navigation.dart'
     show findEventsPath;
@@ -369,6 +372,16 @@ class _RegistrationRequestPageState
 
   @override
   Widget build(BuildContext context) {
+    final request = _request;
+    // Figma E9 "Request sent!": the screen a registration sent for review
+    // lands on.
+    if (_stage == _Stage.ready &&
+        request != null &&
+        widget.justSent &&
+        _hasToken &&
+        request.status == RequestStatus.pending) {
+      return _requestSent(context, request);
+    }
     return Scaffold(
       backgroundColor: Colors.white,
       appBar: AppBar(
@@ -379,6 +392,36 @@ class _RegistrationRequestPageState
         ),
       ),
       body: SafeArea(child: _body(context)),
+    );
+  }
+
+  Widget _requestSent(BuildContext context, RegistrationRequest request) {
+    final club = request.event?.clubName ?? 'The club';
+    final event = request.event?.name;
+    final lede = '$club approves every seat${event == null ? '' : ' for $event'}. '
+        '${emailedLine(widget.sentTo)}';
+    final at = request.submittedAt;
+    return MoaThemeScope(
+      child: Builder(
+        builder: (context) => Scaffold(
+          backgroundColor: context.moa.bg,
+          body: SafeArea(
+            bottom: false,
+            child: RequestSentView(
+              lede: lede,
+              steps: [
+                RequestStep(MoaStepState.done, 'Request sent', at == null ? null : sentAtLabel(at)),
+                const RequestStep(MoaStepState.current, 'Club reviews your profile'),
+                const RequestStep(MoaStepState.todo, 'You get a ticket or a reply', 'We’ll notify you'),
+              ],
+              onBrowse: () => context.go('/explore'),
+              onWithdraw: _busy ? null : _withdraw,
+              withdrawKey: RegistrationRequestPage.withdrawKey,
+              onClose: () => context.canPop() ? context.pop() : context.go('/events'),
+            ),
+          ),
+        ),
+      ),
     );
   }
 
@@ -924,4 +967,16 @@ class _RequestCard extends StatelessWidget {
       ),
     );
   }
+}
+
+/// "Today, 6:42 PM", "Yesterday, 9:05 AM", "3 Dec, 6:42 PM" (Figma E9).
+String sentAtLabel(DateTime at, {DateTime? now}) {
+  final t = at.toLocal();
+  final today = now ?? DateTime.now();
+  final day = DateTime(t.year, t.month, t.day);
+  final base = DateTime(today.year, today.month, today.day);
+  final time = DateFormat('h:mm a').format(t);
+  if (day == base) return 'Today, $time';
+  if (day == base.subtract(const Duration(days: 1))) return 'Yesterday, $time';
+  return '${DateFormat('d MMM').format(t)}, $time';
 }
