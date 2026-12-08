@@ -242,6 +242,10 @@ final List<RouteBase> eventsRoutes = [
       eventId: eventIdOf(state.pathParameters['eventId'] ?? '') ?? 0,
       registrationId: state.pathParameters['registrationId'] ?? '',
       surveyKey: state.uri.queryParameters['k'] ?? '',
+      certificateLocation: switch (state.extra) {
+        {'certificate': final String location} => location,
+        _ => null,
+      },
     ),
   ),
 ];

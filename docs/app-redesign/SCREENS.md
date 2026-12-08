@@ -7,7 +7,7 @@ Columns follow MASTER_PLAN.md's definition of done: **built** in the new design 
 
 Mark: ✓ done · ~ partly · blank = not yet. Frame IDs are the Figma node IDs (light / dark).
 
-Progress: 48 / 236 rows done in code (H0–H7, H1A, E1–E5, E5A, E7–E9, E11 light + dark, E6 as Razorpay's screen + our confirming page, Q13, E10, E12–E14).
+Progress: 54 / 236 rows done in code (H0–H7, H1A, E1–E5, E5A, E7–E9, E11 light + dark, E6 as Razorpay's screen + our confirming page, Q13, E10, E12–E14, E15, E17, E18; E16 built, waits on batch 8).
 
 Masks (approved differences, `test/figma_refs/masks.txt`): the iOS status bar (system) and pictures (club logos, posters, which are data). The club post's 🔥 has no emoji font in flutter_test (a device draws it).
 H0: topic tiles masked whole (the art fills the tile; topic art is data), club card logos masked; the club cards' topic emoji (🚀 💡 🧑‍💻 🤖) are not masked and count in the mean.
@@ -130,14 +130,14 @@ H1A: Android status bar + gesture bar (system), next-event poster, post logo + p
 | E13 · Rate the event (sheet) | dark | 540:23212 | 393x852 | ✓ | ✓ | n/a | ✓ 1.68 | n/a | D11 (chips) | ✓ |  |
 | E14 · Speaker profile | light | 540:23256 | 393x1104 | ✓ | ✓ | ✓ 1.90 | n/a | n/a (server lists) |  | ✓ |  |
 | E14 · Speaker profile | dark | 540:23423 | 393x1104 | ✓ | ✓ | n/a | ✓ 2.49 | n/a (server lists) |  | ✓ |  |
-| E15 · Feedback — scale question | light | 600:23347 | 393x852 |  |  |  | n/a |  |  |  |  |
-| E15 · Feedback — scale question | dark | 600:23441 | 393x852 |  |  | n/a |  |  |  |  |  |
-| E16 · Feedback — choices | light | 600:23490 | 393x876 |  |  |  | n/a |  |  |  |  |
-| E16 · Feedback — choices | dark | 600:23591 | 393x876 |  |  | n/a |  |  |  |  |  |
-| E17 · Feedback — short answer | light | 600:23643 | 393x852 |  |  |  | n/a |  |  |  |  |
-| E17 · Feedback — short answer | dark | 600:23744 | 393x852 |  |  | n/a |  |  |  |  |  |
-| E18 · Feedback — thank you | light | 600:23778 | 393x852 |  |  |  | n/a |  |  |  |  |
-| E18 · Feedback — thank you | dark | 600:23836 | 393x852 |  |  | n/a |  |  |  |  |  |
+| E15 · Feedback — scale question | light | 600:23347 | 393x852 | ✓ | ✓ | ✓ 1.79 | n/a | n/a (one survey) | batch 8 (signed-in form) | ✓ |  |
+| E15 · Feedback — scale question | dark | 600:23441 | 393x852 | ✓ | ✓ | n/a | ✓ 2.07 | n/a (one survey) | batch 8 (signed-in form) | ✓ |  |
+| E16 · Feedback — choices | light | 600:23490 | 393x876 | ✓ | ~ (batch 8 choice kinds) | ✓ 1.64 | n/a | n/a (one survey) | batch 8 (single/multi kinds) |  |  |
+| E16 · Feedback — choices | dark | 600:23591 | 393x876 | ✓ | ~ (batch 8 choice kinds) | n/a | ✓ 2.07 | n/a (one survey) | batch 8 (single/multi kinds) |  |  |
+| E17 · Feedback — short answer | light | 600:23643 | 393x852 | ✓ | ✓ (switch: batch 8) | ✓ 1.98 | n/a | n/a (one survey) | batch 8 (anonymous, suggestions) | ✓ |  |
+| E17 · Feedback — short answer | dark | 600:23744 | 393x852 | ✓ | ✓ (switch: batch 8) | n/a | ✓ 2.23 | n/a (one survey) | batch 8 (anonymous, suggestions) | ✓ |  |
+| E18 · Feedback — thank you | light | 600:23778 | 393x852 | ✓ | ✓ | ✓ 1.27 | n/a | n/a |  | ✓ |  |
+| E18 · Feedback — thank you | dark | 600:23836 | 393x852 | ✓ | ✓ | n/a | ✓ 1.47 | n/a |  | ✓ |  |
 
 ## 5 · Tickets
 

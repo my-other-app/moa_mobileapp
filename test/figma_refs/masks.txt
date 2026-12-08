@@ -63,3 +63,12 @@ screen-E13-rate-event-light.png 0,0,393,212 0,818,393,852 36,305,62,335 110,305,
 screen-E13-rate-event-dark.png 0,0,393,212 0,818,393,852 36,305,62,335 110,305,136,335 183,305,209,335 257,305,283,335 331,305,357,335
 screen-E14-speaker-light.png 0,0,393,54 0,1070,393,1104 37,364,53,388 160,364,176,388 284,364,300,388 16,689,104,777
 screen-E14-speaker-dark.png 0,0,393,54 0,1070,393,1104 37,364,53,388 160,364,176,388 284,364,300,388 16,689,104,777
+# E15–E18 feedback: status bar, gesture handle (system); E17's counter (Figma says 84 for an 80-character answer); E18's certificate art (the club's design).
+screen-E15-feedback-scale-light.png 0,0,393,54 128,837,266,846
+screen-E15-feedback-scale-dark.png 0,0,393,54 128,837,266,846
+screen-E16-feedback-choices-light.png 0,0,393,54 128,861,266,870
+screen-E16-feedback-choices-dark.png 0,0,393,54 128,861,266,870
+screen-E17-feedback-text-light.png 0,0,393,54 128,837,266,846 300,391,362,411
+screen-E17-feedback-text-dark.png 0,0,393,54 128,837,266,846 300,391,362,411
+screen-E18-feedback-thanks-light.png 0,0,393,54 128,837,266,846 77,376,317,546
+screen-E18-feedback-thanks-dark.png 0,0,393,54 128,837,266,846 77,376,317,546

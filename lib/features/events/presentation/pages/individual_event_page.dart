@@ -1363,7 +1363,9 @@ class _IndividualEventPageState extends ConsumerState<IndividualEventPage>
     if (link == null) return;
     final route = feedbackRouteFrom(link);
     if (route != null) {
-      await context.push(route);
+      // E18 offers the certificate when there is one to open.
+      final location = hasCertificate ? certificateLocationFor(certificateUrl) : null;
+      await context.push(route, extra: location == null ? null : {'certificate': location});
       return;
     }
     final uri = Uri.tryParse(link);

@@ -20,7 +20,16 @@ class MoaStickyActions extends StatelessWidget {
     this.secondaryKey,
     this.bottomInset,
     this.above = const [],
+    this.primaryIcon,
+    this.backLabel,
+    this.onBack,
   });
+
+  final MoaIcons? primaryIcon;
+
+  /// A ghost button that hugs its label, left of the primary (E16/E17 Back).
+  final String? backLabel;
+  final VoidCallback? onBack;
 
   /// Rows over the buttons, 12 apart (E11's "I agree" box).
   final List<Widget> above;
@@ -47,12 +56,28 @@ class MoaStickyActions extends StatelessWidget {
           ),
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             for (final a in above) ...[a, const SizedBox(height: MoaSpace.s12)],
-            MoaButton(
-                key: primaryKey,
-                label: primaryLabel,
-                variant: MoaButtonVariant.ink,
-                expand: true,
-                onPressed: onPrimary),
+            if (backLabel != null)
+              Row(children: [
+                MoaButton(label: backLabel!, variant: MoaButtonVariant.ghost, onPressed: onBack),
+                const SizedBox(width: MoaSpace.s10),
+                Expanded(
+                  child: MoaButton(
+                      key: primaryKey,
+                      label: primaryLabel,
+                      icon: primaryIcon,
+                      variant: MoaButtonVariant.ink,
+                      expand: true,
+                      onPressed: onPrimary),
+                ),
+              ])
+            else
+              MoaButton(
+                  key: primaryKey,
+                  label: primaryLabel,
+                  icon: primaryIcon,
+                  variant: MoaButtonVariant.ink,
+                  expand: true,
+                  onPressed: onPrimary),
             if (secondaryLabel != null) ...[
               const SizedBox(height: MoaSpace.s8),
               MoaButton(
@@ -163,8 +188,7 @@ class MoaStepRow extends StatelessWidget {
       const SizedBox(width: MoaSpace.s12),
       Expanded(
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-          Text(title,
-              style: MoaType.labelStrong.copyWith(color: later ? c.muted : c.ink, height: 19 / 15)),
+          Text(title, style: MoaType.labelStrong.copyWith(color: later ? c.muted : c.ink, height: 19 / 15)),
           if (subtitle != null) ...[
             const SizedBox(height: MoaSpace.s2),
             Text(subtitle!, style: MoaType.postByline.copyWith(color: c.muted)),

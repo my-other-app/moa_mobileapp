@@ -52,6 +52,7 @@ enum MoaIcons {
   download,
   mic,
   plus,
+  eyeOff,
 }
 
 class MoaIcon extends StatelessWidget {

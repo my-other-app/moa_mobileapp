@@ -74,14 +74,24 @@ void main() {
       ..on('POST', _path, {'submitted': true});
     await _pump(tester);
 
-    expect(find.text('How was Hack Night?'), findsOneWidget);
+    // E15: one question a page, the intro on the first.
+    expect(find.text('3 quick questions about Hack Night'), findsOneWidget);
+    expect(find.text('QUESTION 1 OF 3'), findsOneWidget);
     expect(find.text('How was it overall?'), findsOneWidget);
 
     await tester.tap(find.byKey(const ValueKey('survey-overall-4')));
+    await tester.tap(find.byKey(FeedbackSurveyPage.nextKey));
+    await _settle(tester);
+    expect(find.text('QUESTION 2 OF 3'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('survey-recommend-9')));
+    await tester.tap(find.byKey(FeedbackSurveyPage.nextKey));
+    await _settle(tester);
+    // E17: the last page sends; no anonymity switch until the server
+    // offers it.
+    expect(find.text('Send without my name'), findsNothing);
     await tester.enterText(
         find.byKey(const ValueKey('survey-better')), '  More snacks  ');
-    await tester.tap(find.text('Send'));
+    await tester.tap(find.text('Submit'));
     await _settle(tester);
 
     final get = api.sent('GET', _path).single;
@@ -92,15 +102,75 @@ void main() {
     expect(post.data, {
       'answers': {'overall': 4, 'recommend': 9, 'better': 'More snacks'},
     });
-    expect(find.text('Thank you, Asha.'), findsOneWidget);
-    expect(find.text('Tinkerhub read every reply.'), findsOneWidget);
+    // E18.
+    expect(find.text('Thanks, Asha!'), findsOneWidget);
+    expect(find.text('Your answers went to Tinkerhub.'), findsOneWidget);
+  });
+
+  testWidgets('choices share a page; send without my name when offered',
+      (tester) async {
+    api
+      ..on('GET', _path, {
+        ..._survey(),
+        'anonymous_allowed': true,
+        'questions': [
+          {
+            'key': 'sessions',
+            'kind': 'multi',
+            'label': 'Which sessions did you go to?',
+            'options': [
+              {'key': 'a', 'label': 'Keynote', 'note': 'Sat 09:30'},
+              {'key': 'b', 'label': 'Workshop'},
+            ],
+          },
+          {
+            'key': 'back',
+            'kind': 'single',
+            'label': 'Would you come back?',
+            'options': [
+              {'key': 'yes', 'label': 'Yes'},
+              {'key': 'no', 'label': 'No'},
+            ],
+          },
+          {'key': 'empty', 'kind': 'single', 'label': 'No options'},
+        ],
+      })
+      ..on('POST', _path, {'submitted': true});
+    await _pump(tester);
+
+    expect(find.text('QUESTIONS 1–2 OF 2'), findsOneWidget);
+    expect(find.text('Pick all that apply'), findsOneWidget);
+    expect(find.text('Send without my name'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('survey-choice-a')));
+    await tester.tap(find.byKey(const ValueKey('survey-choice-b')));
+    await tester.tap(find.byKey(const ValueKey('survey-choice-a')));
+    await tester.tap(find.byKey(const ValueKey('survey-choice-no')));
+    await tester.tap(find.byKey(const ValueKey('survey-choice-yes')));
+    await tester.tap(find.text('Submit'));
+    await _settle(tester);
+
+    expect(api.sent('POST', _path).single.data, {
+      'answers': {
+        'sessions': ['b'],
+        'back': 'yes',
+      },
+      'anonymous': true,
+    });
+    expect(
+        find.text('Your answers went to Tinkerhub. '
+            'Your written answers arrive without your name.'),
+        findsOneWidget);
   });
 
   testWidgets('nothing answered: nothing sent', (tester) async {
     api.on('GET', _path, _survey());
     await _pump(tester);
 
-    await tester.tap(find.text('Send'));
+    for (var i = 0; i < 2; i++) {
+      await tester.tap(find.byKey(FeedbackSurveyPage.nextKey));
+      await _settle(tester);
+    }
+    await tester.tap(find.text('Submit'));
     await _settle(tester);
     expect(find.text('Answer at least one question.'), findsOneWidget);
     expect(api.sent('POST', _path), isEmpty);
@@ -109,7 +179,8 @@ void main() {
   testWidgets('answered before: the thanks', (tester) async {
     api.on('GET', _path, _survey(submitted: true));
     await _pump(tester);
-    expect(find.text('Thank you, Asha.'), findsOneWidget);
+    expect(find.text('Thanks, Asha!'), findsOneWidget);
+    expect(find.text('Your answers already went to Tinkerhub.'), findsOneWidget);
   });
 
   testWidgets('a link that does not work says so', (tester) async {
