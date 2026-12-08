@@ -1813,9 +1813,8 @@ class _IndividualEventPageState extends ConsumerState<IndividualEventPage>
     showRateEventSheet(
       context,
       subtitle: [if (name != null) name!, if (club != null) club].join(' · '),
-      // Clubs see who rated (their people's timeline), so not Figma's
-      // "not your name" (PROGRESS.md, E13).
-      note: 'The club sees your rating and review.',
+      // Q15a: ratings are anonymous to clubs (backend batch 8).
+      note: 'The club sees your rating, not your name.',
       send: _submitRating,
     );
   }
