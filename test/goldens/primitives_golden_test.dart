@@ -66,7 +66,26 @@ void main() {
   goldenBoth(
     'tab-bar-home',
     const Size(393, 116),
-    () => MoaTabBar(current: MoaTab.home, onSelect: (_) {}, debugShowHomeIndicator: true),
+    () => MoaTabBar(
+      current: MoaTab.home,
+      onSelect: (_) {},
+      debugShowHomeIndicator: true,
+      platform: TargetPlatform.iOS,
+    ),
+    padding: const EdgeInsets.only(top: 16),
+    fill: true,
+  );
+
+  // Tab Bar, Android, Home active (H1A 468:20293 / dark 468:20349).
+  goldenBoth(
+    'tab-bar-android-home',
+    const Size(412, 134),
+    () => MoaTabBar(
+      current: MoaTab.home,
+      onSelect: (_) {},
+      debugShowHomeIndicator: true,
+      platform: TargetPlatform.android,
+    ),
     padding: const EdgeInsets.only(top: 16),
     fill: true,
   );

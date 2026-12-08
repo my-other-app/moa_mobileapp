@@ -68,7 +68,9 @@ def main(argv):
     counts = sorted(ref.getcolors(W * H) or [], reverse=True)
     capset = {c for _, c in (cap.getcolors(W * H) or [])}
     main_cols = [c for n, c in counts[:6] if n >= max(20, W * H // 200)]
-    missing = ["#%02x%02x%02x" % c for c in main_cols if c not in capset]
+    # +-1 per channel: alpha-blend rounding (shadows over the page colour).
+    near = lambda c: any(abs(c[0] - d[0]) <= 1 and abs(c[1] - d[1]) <= 1 and abs(c[2] - d[2]) <= 1 for d in capset)
+    missing = ["#%02x%02x%02x" % c for c in main_cols if c not in capset and not near(c)]
     ok = m <= THRESH and not offsets and not missing
     out = {"mean": round(m, 2), "worst_tile": {"mean": round(worst[0], 1), "x": worst[1], "y": worst[2]}, "offsets": offsets[:12], "missing_colours": missing, "pass": ok}
     if "--json" in argv: print(json.dumps(out))

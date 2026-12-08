@@ -39,7 +39,31 @@ rasterisation (Figma vs Skia), which weighs most on small components. Next: try 
 - flutter_test draws shadows as solid blocks by default; the harness switches real shadows on (`withRealShadows`).
 - `*.g.dart` is gitignored; `lib/core/design/tokens.g.dart` has an exception so it is checked in.
 
-## Questions for the owner
+## Owner answers (8 Dec)
+
+- Q1 yes: the whole app flips to `MoaTheme.light()/dark()` as the last P9 step, before the one release.
+- Q2 yes, later: keep `tokens/app/tokens.app.json`; keys to move into @moa/dc tokens.json (do not edit moa_web from here):
+  colours `primary-hover button-ink on-button-ink ink-surface on-ink on-ink-muted badge on-badge scrim accent-hover accent-soft secondary-hover text-live text-demand status-demand text-error border-error on-danger border-on-secondary text-on-secondary-subtle qr qr-ink`;
+  sizes `dc-radius-5xl dc-space-40/56/64/72/80/96/120`; elevations `pill float lift modal featured tab-bar tab-bar-android focus-ring field-halo`;
+  type `button-md button-sm tab-label chip-label chip-count field-value card-title card-kicker body-relaxed body-strong`.
+- Q3 expected (#6b7280 is the owner's call).
+- Q4 rule for all products: a state passes when every box edge is within ±1 px, colours exact, copy identical and the mean ≤ 2.0 on the WHOLE SCREEN; text-width drift up to 2 px along a long line is allowed. Primitives: exact colours + ±1 px are the hard bar.
+
+## P9 — screen passes
+
+- [x] 1. Android tab bar (Platform=Android): goldens L/D, 1.42 / 1.08, pass
+- [ ] 2. Shell with 5 tabs
+- [ ] 3. Home
+- [ ] 4. Event detail
+- [ ] 5. Register flow (Razorpay sheet = approved diff; guidelines agree step)
+- [ ] 6. Tickets / my ticket
+- [ ] 7. Explore (city list, optional "Use my location")
+- [ ] 8. Saved events
+- [ ] 9. Profile (leaderboard opt-out, Download my data)
+- [ ] 10. Email + password sign-in
+- [ ] 11. The rest
+
+## Questions for the owner (answered above)
 
 - **Q1 Dark mode before screens are converted.** `ThemeMode.system` is on, but both `theme` and `darkTheme` are still the legacy ThemeData (with light/dark redesign tokens attached), so screens not yet redesigned never render half-dark. Converted screens wrap in `MoaThemeScope`. Default: swap the app to `MoaTheme.light()/dark()` as the last P9 step, before the one store release. OK?
 - **Q2 App-only tokens upstream.** 22 colours, 8 sizes, 8 shadows and 10 type styles the app's Figma components use are not in @moa/dc `tokens.json` (list: `tokens/app/tokens.app.json`). Default: keep them app-side; propose moving them into @moa/dc so the app copies one file. OK?

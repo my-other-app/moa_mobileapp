@@ -16,8 +16,10 @@ enum MoaTab {
   final MoaIcons icon;
 }
 
-/// Figma "Tab Bar", Platform=iOS (428:2230): floating bar inset 12, surface
-/// fill, line border, 16 radius, tab-bar shadow; active tab is a lime pill.
+/// Figma "Tab Bar" (428:2230), Platform=iOS or Android: floating bar inset 12,
+/// surface fill, line border, 16 radius; active tab is a lime pill.
+/// iOS: 52-tall items, 22 px icons in a 52x28 indicator, home indicator 34.
+/// Android: 80-tall items, 24 px icons in a 64x32 indicator, gesture bar 24.
 /// Below it sits the home-indicator area (the system draws the handle; goldens
 /// draw it with [debugShowHomeIndicator]).
 class MoaTabBar extends StatelessWidget {
@@ -27,6 +29,7 @@ class MoaTabBar extends StatelessWidget {
     required this.onSelect,
     this.badges = const {},
     this.debugShowHomeIndicator = false,
+    this.platform,
   });
 
   final MoaTab current;
@@ -34,10 +37,14 @@ class MoaTabBar extends StatelessWidget {
   final Map<MoaTab, int> badges;
   final bool debugShowHomeIndicator;
 
+  /// Defaults to the theme's platform (Android draws the Android variant).
+  final TargetPlatform? platform;
+
   @override
   Widget build(BuildContext context) {
     final c = context.moa;
-    final bottom = debugShowHomeIndicator ? 34.0 : MediaQuery.viewPaddingOf(context).bottom;
+    final android = (platform ?? Theme.of(context).platform) == TargetPlatform.android;
+    final bottom = debugShowHomeIndicator ? (android ? 24.0 : 34.0) : MediaQuery.viewPaddingOf(context).bottom;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: MoaSpace.s12),
       child: Column(
@@ -49,7 +56,7 @@ class MoaTabBar extends StatelessWidget {
               color: c.bg,
               border: Border.all(color: c.line),
               borderRadius: BorderRadius.circular(MoaRadius.xl),
-              boxShadow: context.moaShadows.tabBar,
+              boxShadow: android ? context.moaShadows.tabBarAndroid : context.moaShadows.tabBar,
             ),
             child: Row(
               children: [
@@ -58,6 +65,7 @@ class MoaTabBar extends StatelessWidget {
                     child: _TabItem(
                       tab: tab,
                       active: tab == current,
+                      android: android,
                       badge: badges[tab],
                       onTap: () => onSelect(tab),
                     ),
@@ -72,8 +80,8 @@ class MoaTabBar extends StatelessWidget {
                     alignment: Alignment.bottomCenter,
                     child: Container(
                       margin: const EdgeInsets.only(bottom: MoaSpace.s8),
-                      width: 134,
-                      height: 5,
+                      width: android ? 108 : 134,
+                      height: android ? 4 : 5,
                       decoration: BoxDecoration(color: c.ink, borderRadius: BorderRadius.circular(100)),
                     ),
                   )
@@ -86,10 +94,11 @@ class MoaTabBar extends StatelessWidget {
 }
 
 class _TabItem extends StatelessWidget {
-  const _TabItem({required this.tab, required this.active, required this.onTap, this.badge});
+  const _TabItem({required this.tab, required this.active, required this.android, required this.onTap, this.badge});
 
   final MoaTab tab;
   final bool active;
+  final bool android;
   final int? badge;
   final VoidCallback onTap;
 
@@ -106,25 +115,28 @@ class _TabItem extends StatelessWidget {
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
         child: Container(
-          height: 52,
-          padding: const EdgeInsets.only(top: MoaSpace.s6, bottom: MoaSpace.s2),
+          height: android ? 80 : 52,
+          padding: android
+              ? const EdgeInsets.only(top: MoaSpace.s12, bottom: MoaSpace.s16)
+              : const EdgeInsets.only(top: MoaSpace.s6, bottom: MoaSpace.s2),
           decoration: BoxDecoration(
             color: active ? c.accent : null,
             borderRadius: BorderRadius.circular(MoaRadius.md),
           ),
           child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
             children: [
               SizedBox(
-                width: 52,
-                height: 28,
+                width: android ? 64 : 52,
+                height: android ? 32 : 28,
                 child: Stack(
                   clipBehavior: Clip.none,
                   alignment: Alignment.center,
                   children: [
-                    MoaIcon(tab.icon, size: 22, color: fg),
+                    MoaIcon(tab.icon, size: android ? 24 : 22, color: fg),
                     if (badge != null && badge! > 0)
                       Positioned(
-                        left: 32,
+                        left: android ? 38 : 32,
                         top: -4,
                         child: Container(
                           height: 16,
@@ -145,7 +157,7 @@ class _TabItem extends StatelessWidget {
                   ],
                 ),
               ),
-              const SizedBox(height: MoaSpace.s2),
+              SizedBox(height: android ? MoaSpace.s4 : MoaSpace.s2),
               SizedBox(
                 height: 14,
                 child: Text(tab.label, maxLines: 1, softWrap: false, overflow: TextOverflow.visible,

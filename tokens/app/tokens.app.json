@@ -58,6 +58,7 @@
     "modal": [{ "x": 0, "y": 12, "blur": 32, "spread": 0, "color": "#11182724" }],
     "featured": [{ "x": 0, "y": 28, "blur": 56, "spread": -28, "color": "#11182799" }],
     "tab-bar": [{ "x": 0, "y": 8, "blur": 12, "spread": 0, "color": "#12172624" }],
+    "tab-bar-android": [{ "x": 0, "y": 8, "blur": 24, "spread": 0, "color": "#12172624" }],
     "focus-ring": [
       { "x": 0, "y": 0, "blur": 0, "spread": 5, "color": "var(--dc-link)" },
       { "x": 0, "y": 0, "blur": 0, "spread": 2, "color": "#ffffff" }

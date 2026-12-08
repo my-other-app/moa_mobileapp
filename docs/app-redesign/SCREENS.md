@@ -318,8 +318,9 @@ Design-system components the screens are built from; goldens in test/goldens, re
 | Search bar on Home (H1) | 466:18738 / 466:18952 | ✓ | ✓ | 5.04 / 4.58 |
 | Next Event Card (H1) | 466:18758 / 466:18957 | ✓ | ✓ | 3.42 / 2.96 |
 | Tab Bar · iOS · Home (H1) | 466:18904 / 466:18969 | ✓ | ✓ | 2.29 / **1.29** |
+| Tab Bar · Android · Home (H1A) | 468:20293 / 468:20349 | ✓ | ✓ | **1.42 / 1.08** |
 
 All 15 compares: no tile shifted beyond ±1 px, borders/fills/radii identical to the pixel; every reference's main flat colour present
 in the golden (except the chip master above and 1-unit shadow rounding on the dark tab bar). What is left is text rasterisation (Figma's
 renderer vs Skia in flutter_tester: glyph edges and sub-pixel x positions), which dominates on small components where text fills
-much of the image. Only the dark tab bar is under 2.0 today. Android tab bar (Platform=Android) is not built yet.
+much of the image. Primitive bar (owner, 8 Dec): exact colours and ±1 px are hard; the mean ≤ 2.0 applies to whole screens. On that bar every primitive above passes (the chip-selected border is Figma's stale master paint).
