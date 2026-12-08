@@ -14,7 +14,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:finnet/features/payments/payment_confirmation.dart';
 import 'package:finnet/features/payments/presentation/confirming_payment.dart';
-import 'package:finnet/shared/widgets/rating_stars.dart';
 import 'package:go_router/go_router.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:finnet/common/models/events/event_model.dart';
@@ -39,7 +38,6 @@ import 'package:finnet/features/events/presentation/widgets/event_page/event_bac
 import 'package:finnet/features/events/presentation/widgets/event_page/hosted_by.dart';
 import 'package:finnet/features/events/presentation/widgets/event_page/event_people.dart';
 import 'package:finnet/features/events/presentation/widgets/event_page/event_rail.dart';
-import 'package:finnet/features/events/presentation/widgets/event_page/event_section.dart';
 import 'package:finnet/features/events/presentation/widgets/event_page/register_bar_parts.dart';
 import 'package:finnet/features/events/presentation/widgets/event_page/registration_countdown.dart';
 import 'package:finnet/features/events/presentation/widgets/event_page/event_entries.dart';
@@ -157,6 +155,12 @@ class IndividualEventPage extends ConsumerStatefulWidget {
   /// registration.
   /// A payment the server is still confirming: its note, and Check payment.
   static const confirmingPaymentKey = ValueKey('event-confirming-payment');
+
+  /// E12's certificate row in "You were there!" (opens the certificate).
+  static const certificateKey = ValueKey('event-certificate');
+
+  /// E12's foot button that opens the rating sheet.
+  static const rateKey = ValueKey('event-rate');
   static const checkPaymentKey = ValueKey('event-check-payment');
 
   static const approvalNoteKey = ValueKey('event-approval-note');
@@ -2091,6 +2095,10 @@ class _IndividualEventPageState extends ConsumerState<IndividualEventPage>
     return MoaThemeScope(
       child: Builder(builder: (context) {
         final c = context.moa;
+        final pastView = isAttended && _eventEnded;
+        final endedTag = _eventEnded && eventDateTime != null
+            ? 'Ended · ${DateFormat('EEE d MMM').format(eventDateTime!.toLocal())}'
+            : null;
         return Scaffold(
           backgroundColor: c.bg,
           body: SafeArea(
@@ -2155,16 +2163,19 @@ class _IndividualEventPageState extends ConsumerState<IndividualEventPage>
                         ),
                       ),
                       tags: [
+                        if (endedTag != null) endedTag,
                         for (final t in shownTopics) t.name,
                         for (final i in interests) i.name,
                       ],
                       tagKeys: [
+                        if (endedTag != null) null,
                         for (final t in shownTopics)
                           ValueKey('topic-chip-${t.slug}'),
                       ],
                       onTag: (i) {
-                        if (i < shownTopics.length) {
-                          context.push(topicLocation(shownTopics[i].slug));
+                        final at = i - (endedTag == null ? 0 : 1);
+                        if (at >= 0 && at < shownTopics.length) {
+                          context.push(topicLocation(shownTopics[at].slug));
                         }
                       },
                       title: name ?? 'Event',
@@ -2177,9 +2188,13 @@ class _IndividualEventPageState extends ConsumerState<IndividualEventPage>
                       followLabel: _followLabel(host.clubId),
                       onFollow: () => _toggleFollow(host.clubId),
                       beforeFacts: [
+                        if (isAttended) _attendedCard(host.name),
+                        if (isAttended && _recap() != null) _recap()!,
                         if (_waitlistCard() case final card?) card,
                       ],
-                      facts: _facts(context, online),
+                      // E12: a past event you attended shows what happened,
+                      // not the facts, agenda, venue and help.
+                      facts: pastView ? const [] : _facts(context, online),
                       extra: _sectionsAfterFacts(context),
                       about: aboutText == null || aboutText.isEmpty
                           ? 'Event description not available.'
@@ -2193,6 +2208,7 @@ class _IndividualEventPageState extends ConsumerState<IndividualEventPage>
                                       .copyWith(height: 1.5, color: c.ink)))
                           : null,
                       agenda: [
+                        if (!pastView)
                         for (final a in agenda.items)
                           EventAgendaLine(
                               time: DateFormat('HH:mm').format(a.startsAt.toLocal()),
@@ -2225,12 +2241,12 @@ class _IndividualEventPageState extends ConsumerState<IndividualEventPage>
                                   people: speakers,
                                   speakers: true))
                           : null,
-                      venueName: hasVenue ? venue : null,
+                      venueName: hasVenue && !pastView ? venue : null,
                       venueTitle: online ? 'How to join' : 'Venue',
                       venueDetail: venueDetail,
                       venueOnline: online,
                       onDirections: online || _directions == null ? null : _openDirections,
-                      onGuidelines: guidelines == null
+                      onGuidelines: guidelines == null || pastView
                           ? null
                           : () => Navigator.of(context).push(MaterialPageRoute(
                                 builder: (_) => GuidelinesPage(
@@ -2239,7 +2255,7 @@ class _IndividualEventPageState extends ConsumerState<IndividualEventPage>
                                   eventName: _page?.name,
                                 ),
                               )),
-                      onMessage: contact.isEmpty && !_canGetHelp
+                      onMessage: (contact.isEmpty && !_canGetHelp) || pastView
                           ? null
                           : () => _showSheet(
                               context,
@@ -2454,40 +2470,9 @@ class _IndividualEventPageState extends ConsumerState<IndividualEventPage>
   /// store and rating (unchanged until their own passes).
   List<Widget> _legacySections(BuildContext context) {
     return [
-            // ========== ATTENDED SECTION (before description) ==========
+            // ========== FILES FROM THE SESSION (after attending) ==========
+            // ("You were there!" and the place are in E12's card.)
             if (isAttended) ...[
-              // 1. Congrats message (grey box)
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFF5F5F5),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: const Text(
-                  'Congrats on crushing it! 🎉 You\'ve successfully attended the event',
-                  style: TextStyle(fontSize: 14),
-                ),
-              ),
-              const SizedBox(height: 12),
-
-              // 2. Position highlight (yellow/amber box - only if position available)
-              if (userPosition != null && userPosition! > 0) ...[
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFFFF8E1),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Text(
-                    '🏆 Woohoo! You nailed it! Secured an impressive ${_getOrdinalPosition(userPosition!)} position${positionLabel != null ? ' in the $positionLabel' : ''}.',
-                    style: const TextStyle(fontSize: 14),
-                  ),
-                ),
-                const SizedBox(height: 12),
-              ],
-
               // 3. Downloads section (blue box - only if downloads available)
               if (downloads.isNotEmpty) ...[
                 Container(
@@ -2579,76 +2564,6 @@ class _IndividualEventPageState extends ConsumerState<IndividualEventPage>
             // ========== ON SALE WITH THE TICKET ==========
             // Bought with the ticket, so not offered where the ticket isn't.
             if (catalog.hasAnything && _sellable) _buildStoreSection(context),
-
-            // ========== RATE AND RATING SECTION (only for attended) ==========
-            if (isAttended) ...[
-              // Rate the Event button (only if not rated yet)
-              if (userRating == null || userRating == 0) ...[
-                OutlinedButton(
-                  onPressed: () async {
-                    if (await ensureSignedInFor(context, ref,
-                            reason: 'Sign in to rate this event.') &&
-                        context.mounted) {
-                      _showRatingDialog(context);
-                    }
-                  },
-                  style: OutlinedButton.styleFrom(
-                    minimumSize: const Size(double.infinity, 48),
-                    side: const BorderSide(color: Colors.black),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                  ),
-                  child: const Text(
-                    'Rate the Event',
-                    style: TextStyle(
-                      fontSize: 16,
-                      color: Colors.black,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 16),
-              ],
-
-              // Rating display section (if event has ratings)
-              if (rating != null && rating! > 0) ...[
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // Left side: Stars and rating
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        RatingStars(
-                          rating: rating!,
-                          size: 20,
-                          alignment: MainAxisAlignment.start,
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          // Rating is already 0-5 scale, display directly
-                          '${rating!.toStringAsFixed(1)} RATED',
-                          style: const TextStyle(
-                            fontSize: 20,
-                            fontFamily: 'BebasNeue',
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        Text(
-                          'Rated by $totalRating Participants',
-                          style: const TextStyle(
-                            fontSize: 12,
-                            color: Colors.grey,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 16),
-              ],
-            ],
 
     ];
   }
@@ -3059,6 +2974,50 @@ class _IndividualEventPageState extends ConsumerState<IndividualEventPage>
     );
   }
 
+  /// E12 "You were there!": the place they took (when the club recorded
+  /// one) and the certificate -- to open, still to come, or taken back.
+  /// The check-in time and team wait on the backend (PARITY D9).
+  Widget _attendedCard(String clubName) {
+    final location = certificateLocationFor(certificateUrl);
+    final open = hasCertificate && location != null;
+    final revoked = certificateRevoked && !hasCertificate;
+    final place = userPosition;
+    return MoaAttendedCard(
+      key: const ValueKey('event-attended'),
+      subtitle: place != null && place > 0
+          ? 'Placed ${_getOrdinalPosition(place)}${positionLabel != null ? ' in $positionLabel' : ''}'
+          : 'Checked in',
+      certificateTitle: open ? 'Certificate of participation' : 'Certificate',
+      certificateNote: open
+          ? 'Verified by $clubName'
+          : revoked
+              ? EventCard.revokedCertificateNote
+              : EventCard.pendingCertificateNote,
+      certificateNoteKey: open
+          ? null
+          : revoked
+              ? EventCard.revokedCertificateNoteKey
+              : EventCard.pendingCertificateNoteKey,
+      certificateKey: IndividualEventPage.certificateKey,
+      // The certificate inside the app, as the club designed it and saved
+      // for offline -- not the website's stand-in design.
+      onCertificate: open ? () => context.push(location) : null,
+    );
+  }
+
+  /// E12 "Recap": the event's rating for now (show-ups, projects and
+  /// winners wait on the backend, PARITY D9); null with nothing to show.
+  Widget? _recap() {
+    final r = rating;
+    if (r == null || r <= 0) return null;
+    return MoaRecapSection(
+      key: const ValueKey('event-recap'),
+      stats: [
+        ('⭐', totalRating == null ? 'Rating' : 'Rating · $totalRating', r.toStringAsFixed(1)),
+      ],
+    );
+  }
+
   /// E10 "How the waitlist works", under the club: every ticket sold out,
   /// its list open, and the person not in it yet.
   Widget? _waitlistCard() {
@@ -3360,74 +3319,41 @@ class _IndividualEventPageState extends ConsumerState<IndividualEventPage>
   /// checked in at an event that issued nothing was told their certificate
   /// was generated and handed a VIEW CERTIFICATE button, which answered
   /// "Certificate is being generated. Please check back later." for ever.
+  /// E12's foot: the event has ended (or they're checked in), and a rating
+  /// asked for until they give one; then the certificate when there is one.
   Widget _buildCertificateBottomSheet(BuildContext context) {
-    // Issued, not revoked, and its id is in hand: there is a certificate
-    // to open. Without an id there is nothing to open, so it reads as a
-    // certificate still to come rather than a button that goes nowhere.
     final location = certificateLocationFor(certificateUrl);
     final open = hasCertificate && location != null;
-    final revoked = certificateRevoked && !hasCertificate;
-    return Container(
+    final rated = (userRating ?? 0) > 0;
+    final canRate = isAttended && !rated;
+    return MoaEventActionBar(
       key: const ValueKey('event-certificate-sheet'),
-      color: Colors.white,
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          // Green banner - same style as countdown
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-            decoration: BoxDecoration(
-              color: const Color(0xFFE8F5E9),
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Text(
-              open ? 'Attended and Certificate Issued' : 'Attended',
-              textAlign: TextAlign.left,
-              style: const TextStyle(
-                fontWeight: FontWeight.normal,
-                fontSize: 12,
-                color: Color(0xFF2E7D32),
-              ),
-            ),
-          ),
-          if (!open) ...[
-            const SizedBox(height: 10),
-            Text(
-              revoked
-                  ? EventCard.revokedCertificateNote
-                  : EventCard.pendingCertificateNote,
-              key: revoked
-                  ? EventCard.revokedCertificateNoteKey
-                  : EventCard.pendingCertificateNoteKey,
-              style: const TextStyle(fontSize: 13, color: Color(0xFF5F6368)),
-            ),
-          ],
-          if (open) ...[
-            const SizedBox(height: 16),
-            Pressable(
-              child: FilledButton(
-                onPressed: () {
-                  // The certificate inside the app, as the club designed it
-                  // and saved for offline -- not the website's page, which
-                  // draws one stand-in design for every club.
-                  context.push(location);
-                },
-                style: FilledButton.styleFrom(
-                  backgroundColor: const Color(0xFF2C333D),
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                ),
-                child: const Text('VIEW CERTIFICATE'),
-              ),
-            ),
-          ],
-          if (_liveRoomOpen) _liveRoomButton(),
-          _gameButtons(),
-          const SizedBox(height: 10),
-        ],
-      ),
+      deadline: _eventEnded ? 'This event has ended' : 'You’re checked in',
+      deadlineTrailing: 'Thanks for coming',
+      deadlineMuted: true,
+      price: canRate ? 'How was it?' : null,
+      priceNote: canRate ? 'Takes 30 seconds' : null,
+      label: canRate
+          ? 'Rate this event'
+          : open
+              ? 'View certificate'
+              : null,
+      buttonKey: canRate ? IndividualEventPage.rateKey : const ValueKey('event-view-certificate'),
+      onPressed: canRate
+          ? () async {
+              if (await ensureSignedInFor(context, ref,
+                      reason: 'Sign in to rate this event.') &&
+                  context.mounted) {
+                _showRatingDialog(context);
+              }
+            }
+          : open
+              ? () => context.push(location)
+              : null,
+      below: [
+        if (_liveRoomOpen) _liveRoomButton(),
+        _gameButtons(),
+      ],
     );
   }
 }

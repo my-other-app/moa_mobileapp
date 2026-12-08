@@ -150,10 +150,10 @@ void main() {
       api.on('GET', '/events/info/7', _info());
       await _pump(tester, const IndividualEventPage(eventId: 7));
 
-      expect(find.text('Attended'), findsOneWidget);
+      expect(find.text('You were there!'), findsOneWidget);
       expect(find.text('Attended and Certificate Generated'), findsNothing);
       expect(find.text(EventCard.pendingCertificateNote), findsOneWidget);
-      expect(find.text('VIEW CERTIFICATE'), findsNothing);
+      expect(find.byKey(IndividualEventPage.certificateKey), findsNothing);
     });
 
     testWidgets('and the organiser issued one: the button is back, and opens '
@@ -161,9 +161,10 @@ void main() {
       api.on('GET', '/events/info/7', _info(hasCertificate: true));
       final went = await _pump(tester, const IndividualEventPage(eventId: 7));
 
-      expect(find.text('Attended and Certificate Issued'), findsOneWidget);
+      expect(find.text('Certificate of participation'), findsOneWidget);
       expect(find.text(EventCard.pendingCertificateNote), findsNothing);
-      await tester.tap(find.text('VIEW CERTIFICATE'));
+      await tester.ensureVisible(find.byKey(IndividualEventPage.certificateKey));
+      await tester.tap(find.byKey(IndividualEventPage.certificateKey));
       await _settle(tester);
 
       expect(went, ['/certificates/$_publicId']);
@@ -174,10 +175,10 @@ void main() {
       api.on('GET', '/events/info/7', _info(revoked: true));
       await _pump(tester, const IndividualEventPage(eventId: 7));
 
-      expect(find.text('Attended'), findsOneWidget);
+      expect(find.text('You were there!'), findsOneWidget);
       expect(find.text(EventCard.revokedCertificateNote), findsOneWidget);
       expect(find.text(EventCard.pendingCertificateNote), findsNothing);
-      expect(find.text('VIEW CERTIFICATE'), findsNothing);
+      expect(find.byKey(IndividualEventPage.certificateKey), findsNothing);
     });
   });
 

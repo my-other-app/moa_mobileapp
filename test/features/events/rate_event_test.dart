@@ -67,8 +67,8 @@ Future<void> _pump(WidgetTester tester, {bool signedIn = true}) async {
 
 /// Opens the sheet from "Rate the Event".
 Future<void> _openSheet(WidgetTester tester) async {
-  await tester.ensureVisible(find.text('Rate the Event'));
-  await tester.tap(find.text('Rate the Event'));
+  await tester.ensureVisible(find.text('Rate this event'));
+  await tester.tap(find.text('Rate this event'));
   await _settle(tester);
 }
 
@@ -86,9 +86,9 @@ void main() {
     api.on('GET', '/events/info/7', _attended());
     await _pump(tester);
 
-    expect(find.text('4.5 RATED'), findsOneWidget);
-    expect(find.text('Rated by 4 Participants'), findsOneWidget);
-    expect(find.text('Rate the Event'), findsOneWidget);
+    expect(find.text('4.5'), findsOneWidget);
+    expect(find.text('Rating · 4'), findsOneWidget);
+    expect(find.text('Rate this event'), findsOneWidget);
   });
 
   testWidgets('the sheet names the club; SUBMIT waits for a rating',
@@ -127,9 +127,9 @@ void main() {
     expect(sent.single.data, {'rating': 4, 'review': 'Great mentors'});
     expect(find.text('RATE YOUR EXPERIENCE'), findsNothing);
     expect(find.text('Thanks for your rating!'), findsOneWidget);
-    expect(find.text('Rate the Event'), findsNothing);
+    expect(find.text('Rate this event'), findsNothing);
     // The average shown is still the event's.
-    expect(find.text('4.5 RATED'), findsOneWidget);
+    expect(find.text('4.5'), findsOneWidget);
     await tester.pump(const Duration(seconds: 3));
   });
 
@@ -166,15 +166,15 @@ void main() {
 
     expect(api.sent('POST', '/events/rate/7').single.data, {'rating': 1});
     expect(find.text('You have already rated this event'), findsOneWidget);
-    expect(find.text('Rate the Event'), findsOneWidget);
+    expect(find.text('Rate this event'), findsOneWidget);
   });
 
   testWidgets('someone who has rated is not asked again', (tester) async {
     api.on('GET', '/events/info/7', _attended(userRating: 4));
     await _pump(tester);
 
-    expect(find.text('Rate the Event'), findsNothing);
-    expect(find.text('4.5 RATED'), findsOneWidget);
+    expect(find.text('Rate this event'), findsNothing);
+    expect(find.text('4.5'), findsOneWidget);
   });
 
   testWidgets('an event nobody has rated yet shows no average',
@@ -183,7 +183,7 @@ void main() {
     await _pump(tester);
 
     expect(find.textContaining(' RATED'), findsNothing);
-    expect(find.text('Rate the Event'), findsOneWidget);
+    expect(find.text('Rate this event'), findsOneWidget);
   });
 
   testWidgets('signed out, rating asks for an account first and sends nothing',

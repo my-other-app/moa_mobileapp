@@ -49,6 +49,7 @@ enum MoaIcons {
   lock,
   arrowLeft,
   xCircle,
+  download,
 }
 
 class MoaIcon extends StatelessWidget {

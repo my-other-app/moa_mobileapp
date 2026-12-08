@@ -17,6 +17,7 @@ H5: H0's masks moved down 110 px (the header is 6 shorter with the Sign in butto
 H4: status bar, next-event poster, post logo + poster.
 E1: status bar, gesture bar, poster art, emoji in the fact wells + highlight slots (Q6); dark also the sticky foot (Figma's dark frame lifts it 34 px: a slip, Q9).
 E10: E1's masks moved down 187 px (the waitlist card + 20).
+E12: status bar, gesture bar, poster, recap tile emoji, highlight emoji.
 H1A: Android status bar + gesture bar (system), next-event poster, post logo + poster.
 
 
@@ -121,8 +122,8 @@ H1A: Android status bar + gesture bar (system), next-event poster, post logo + p
 | E10 · Sold out — waitlist | dark | 539:22843 | 393x2540 | ✓ | ✓ | n/a | ✓ 2.41 | n/a | B5 10a | ✓ |  |
 | E11 · Participant guidelines | light | 540:22936 | 393x917 | ✓ GuidelinesPage (agree step before sending; view from the event page's Need help? row) | ✓ guidelines text; agree flag + agrees_to_guidelines (B4#7, waits on deploy; older servers: no step) | ✓ 1.72 | n/a | ✓ one event | D10, G14; B4#7 (waits on deploy) | ✓ |  |
 | E11 · Participant guidelines | dark | 540:23042 | 393x917 | ✓ | ✓ guidelines text; agree flag + agrees_to_guidelines (B4#7, waits on deploy; older servers: no step) | n/a | ✓ 2.04 | ✓ one event | D10, G14; B4#7 (waits on deploy) | ✓ |  |
-| E12 · Past event — you attended | light | 539:23080 | 393x1813 |  |  |  | n/a |  | D9, G13 |  |  |
-| E12 · Past event — you attended | dark | 539:23349 | 393x1813 |  |  | n/a |  |  | D9, G13 |  |  |
+| E12 · Past event — you attended | light | 539:23080 | 393x1813 | ✓ | ~ (D9) | ~ 2.03 (Q14) | n/a | n/a | D9, G13 |  |  |
+| E12 · Past event — you attended | dark | 539:23349 | 393x1813 | ✓ | ~ (D9) | n/a | ~ 2.60 (Q14) | n/a | D9, G13 |  |  |
 | E13 · Rate the event (sheet) | light | 540:23088 | 393x852 |  |  |  | n/a |  | D11 |  |  |
 | E13 · Rate the event (sheet) | dark | 540:23212 | 393x852 |  |  | n/a |  |  | D11 |  |  |
 | E14 · Speaker profile | light | 540:23256 | 393x1104 |  |  |  | n/a |  |  |  |  |

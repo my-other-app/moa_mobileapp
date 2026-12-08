@@ -329,7 +329,7 @@ void main() {
     await _pump(tester);
 
     expect(find.bySemanticsLabel('Share event'), findsOneWidget);
-    expect(find.text('4.5 RATED'), findsOneWidget);
+    expect(find.text('4.5'), findsOneWidget);
     expect(find.text('View All Reviews'), findsNothing);
   });
 
@@ -564,7 +564,7 @@ void main() {
             _info(attended: true, hasCertificate: true))
         ..on('GET', '/events/7/live/banner', stripView('live'));
       await _pump(tester);
-      expect(find.text('VIEW CERTIFICATE'), findsOneWidget);
+      expect(find.byKey(IndividualEventPage.certificateKey), findsOneWidget);
       expect(find.text('OPEN THE LIVE ROOM'), findsOneWidget);
     });
 
@@ -574,7 +574,7 @@ void main() {
             _info(attended: true, hasCertificate: true))
         ..on('GET', '/events/7/live/banner', stripView('closed'));
       await _pump(tester);
-      expect(find.text('VIEW CERTIFICATE'), findsOneWidget);
+      expect(find.byKey(IndividualEventPage.certificateKey), findsOneWidget);
       expect(find.text('OPEN THE LIVE ROOM'), findsNothing);
     });
 

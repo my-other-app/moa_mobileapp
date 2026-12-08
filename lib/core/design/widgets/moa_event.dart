@@ -432,9 +432,13 @@ class MoaEventActionBar extends StatelessWidget {
     this.above = const [],
     this.below = const [],
     this.buttonKey = const ValueKey('event-action'),
+    this.deadlineMuted = false,
   });
 
   final String? deadline;
+
+  /// A grey strip (E12 "This event has ended") instead of the red one.
+  final bool deadlineMuted;
 
   /// Replaces [deadline]'s text (a ticking countdown).
   final Widget? deadlineLabel;
@@ -483,9 +487,10 @@ class MoaEventActionBar extends StatelessWidget {
                 Container(
                   height: 36,
                   padding: const EdgeInsets.symmetric(horizontal: MoaSpace.s12),
-                  decoration: BoxDecoration(color: c.vfBadBg, borderRadius: BorderRadius.circular(MoaRadius.md)),
+                  decoration: BoxDecoration(
+                      color: deadlineMuted ? c.subtle : c.vfBadBg, borderRadius: BorderRadius.circular(MoaRadius.md)),
                   child: Row(children: [
-                    MoaIcon(MoaIcons.clock, size: 16, color: c.vfBadInk),
+                    MoaIcon(MoaIcons.clock, size: 16, color: deadlineMuted ? c.muted : c.vfBadInk),
                     const SizedBox(width: MoaSpace.s8),
                     Expanded(
                       child: DefaultTextStyle(
@@ -495,13 +500,14 @@ class MoaEventActionBar extends StatelessWidget {
                             fontWeight: FontWeight.w600,
                             fontVariations: const [FontVariation('wght', 600)],
                             height: 1.4,
-                            color: c.vfBadInk),
+                            color: deadlineMuted ? c.muted : c.vfBadInk),
                         child: deadlineLabel ?? Text(deadline!),
                       ),
                     ),
                     if (deadlineTrailing != null) ...[
                       const SizedBox(width: MoaSpace.s8),
-                      Text(deadlineTrailing!, style: MoaType.postByline.copyWith(color: c.vfBadInk)),
+                      Text(deadlineTrailing!,
+                          style: MoaType.postByline.copyWith(color: deadlineMuted ? c.muted : c.vfBadInk)),
                     ],
                   ]),
                 ),
@@ -570,5 +576,154 @@ class MoaWaitlistCard extends StatelessWidget {
         ],
       ]),
     );
+  }
+}
+
+/// E12 "You were there!": a lime box with a check, a line under it and the
+/// certificate row (or a note on it).
+class MoaAttendedCard extends StatelessWidget {
+  const MoaAttendedCard({
+    super.key,
+    this.title = 'You were there!',
+    this.subtitle,
+    this.certificateTitle,
+    this.certificateNote,
+    this.certificateNoteKey,
+    this.onCertificate,
+    this.certificateKey,
+  });
+
+  final String title;
+  final String? subtitle;
+
+  /// The certificate row; null hides it.
+  final String? certificateTitle;
+  final String? certificateNote;
+  final Key? certificateNoteKey;
+
+  /// Opens it; null: a note only (still to come, or taken back).
+  final VoidCallback? onCertificate;
+  final Key? certificateKey;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.moa;
+    final row = certificateTitle == null
+        ? null
+        : Container(
+            padding: const EdgeInsets.all(MoaSpace.s12),
+            decoration: BoxDecoration(color: c.bg, borderRadius: BorderRadius.circular(MoaRadius.md)),
+            child: Row(children: [
+              Container(
+                width: 40,
+                height: 40,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(color: c.subtle, borderRadius: BorderRadius.circular(MoaRadius.sm)),
+                child: MoaIcon(MoaIcons.award, size: 22, color: c.ink),
+              ),
+              const SizedBox(width: MoaSpace.s12),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(certificateTitle!, style: MoaType.bodyStrong.copyWith(color: c.ink)),
+                  if (certificateNote != null) ...[
+                    const SizedBox(height: 2),
+                    Text(certificateNote!,
+                        key: certificateNoteKey, style: MoaType.postByline.copyWith(color: c.muted)),
+                  ],
+                ]),
+              ),
+              if (onCertificate != null) ...[
+                const SizedBox(width: MoaSpace.s12),
+                MoaIcon(MoaIcons.download, size: 20, color: c.ink),
+              ],
+            ]),
+          );
+    return Container(
+      padding: const EdgeInsets.all(MoaSpace.s16),
+      decoration: BoxDecoration(color: c.accent, borderRadius: BorderRadius.circular(MoaRadius.xl)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          Container(
+            width: 32,
+            height: 32,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(color: c.inkSurface, shape: BoxShape.circle),
+            child: MoaIcon(MoaIcons.check, size: 18, color: c.onInk),
+          ),
+          const SizedBox(width: MoaSpace.s10),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(title,
+                  style: MoaType.labelStrong.copyWith(
+                      color: c.onAccent,
+                      height: 19 / 15,
+                      fontWeight: FontWeight.w700,
+                      fontVariations: const [FontVariation('wght', 700)])),
+              if (subtitle != null) ...[
+                const SizedBox(height: 2),
+                Text(subtitle!, style: MoaType.postByline.copyWith(color: c.onAccent)),
+              ],
+            ]),
+          ),
+        ]),
+        if (row != null) ...[
+          const SizedBox(height: 14),
+          onCertificate == null
+              ? row
+              : Semantics(
+                  button: true,
+                  child: GestureDetector(
+                      key: certificateKey, behavior: HitTestBehavior.opaque, onTap: onCertificate, child: row),
+                ),
+        ],
+      ]),
+    );
+  }
+}
+
+/// E12 "Recap": up to three stat tiles in a row and a winner line.
+class MoaRecapSection extends StatelessWidget {
+  const MoaRecapSection({super.key, this.stats = const [], this.winner, this.action, this.onAction});
+
+  /// (emoji, label, value)
+  final List<(String, String, String)> stats;
+  final String? winner;
+  final String? action;
+  final VoidCallback? onAction;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.moa;
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      MoaPlainSectionHead(title: 'Recap', action: action, onAction: onAction),
+      if (stats.isNotEmpty) ...[
+        const SizedBox(height: MoaSpace.s12),
+        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          for (var i = 0; i < 3; i++) ...[
+            if (i > 0) SizedBox(width: i == 1 ? 9 : 10), // Figma: 114 + 9 + 114 + 10 + 114
+            Expanded(
+              child: i < stats.length
+                  ? MoaInfoTile(emoji: stats[i].$1, label: stats[i].$2, value: stats[i].$3)
+                  : const SizedBox.shrink(),
+            ),
+          ],
+        ]),
+      ],
+      if (winner != null) ...[
+        const SizedBox(height: MoaSpace.s12),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: MoaSpace.s14, vertical: MoaSpace.s12),
+          decoration: BoxDecoration(
+            border: Border.all(color: c.ink),
+            borderRadius: BorderRadius.circular(MoaRadius.xl),
+          ),
+          child: Row(children: [
+            MoaIcon(MoaIcons.trophy, size: 20, color: c.ink),
+            const SizedBox(width: MoaSpace.s10),
+            Expanded(child: Text(winner!, style: MoaType.body.copyWith(color: c.ink, height: 1.5))),
+          ]),
+        ),
+      ],
+    ]);
   }
 }
