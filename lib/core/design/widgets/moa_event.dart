@@ -121,8 +121,10 @@ class MoaOrgRow extends StatelessWidget {
 
 /// "Event Info Tile": an emoji well, a label and a Bebas value.
 class MoaInfoTile extends StatelessWidget {
-  const MoaInfoTile({super.key, required this.emoji, required this.label, required this.value, this.onTap});
+  const MoaInfoTile({super.key, required this.emoji, required this.label, required this.value, this.onTap, this.tapLabel});
 
+  /// What a tap does, for screen readers ("Add to calendar").
+  final String? tapLabel;
   final String emoji;
   final String label;
   final String value;
@@ -161,7 +163,9 @@ class MoaInfoTile extends StatelessWidget {
       ]),
     );
     if (onTap == null) return tile;
-    return GestureDetector(behavior: HitTestBehavior.opaque, onTap: onTap, child: tile);
+    final tappable = GestureDetector(behavior: HitTestBehavior.opaque, onTap: onTap, child: tile);
+    if (tapLabel == null) return tappable;
+    return Semantics(button: true, label: tapLabel, child: tappable);
   }
 }
 

@@ -662,7 +662,8 @@ void main() {
       api.on('GET', '/events/info/7', eventInfo());
       final h = await _pump(tester);
 
-      await tester.tap(find.bySemanticsLabel('Add to calendar'));
+      await tester.ensureVisible(find.bySemanticsLabel(RegExp('^Add to calendar')));
+      await tester.tap(find.bySemanticsLabel(RegExp('^Add to calendar')));
       await _settle(tester);
       final entry = h.calendar.single;
       expect(entry.title, 'Hack Night');
@@ -677,7 +678,8 @@ void main() {
       api.on('GET', '/events/info/7', eventInfo());
       final h = await _pump(tester, calendarOpens: false);
 
-      await tester.tap(find.bySemanticsLabel('Add to calendar'));
+      await tester.ensureVisible(find.bySemanticsLabel(RegExp('^Add to calendar')));
+      await tester.tap(find.bySemanticsLabel(RegExp('^Add to calendar')));
       await _settle(tester);
       expect(h.opened.single.host, 'calendar.google.com');
     });
@@ -686,7 +688,7 @@ void main() {
       api.on('GET', '/events/info/7',
           eventInfo(start: '2020-01-01T10:00:00Z'));
       await _pump(tester);
-      expect(find.bySemanticsLabel('Add to calendar'), findsNothing);
+      expect(find.bySemanticsLabel(RegExp('^Add to calendar')), findsNothing);
     });
   });
 

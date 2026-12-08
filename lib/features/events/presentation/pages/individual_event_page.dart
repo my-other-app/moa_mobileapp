@@ -2074,12 +2074,6 @@ class _IndividualEventPageState extends ConsumerState<IndividualEventPage>
                         icon: MoaIcons.share,
                         label: 'Share event',
                         onTap: _shareEvent),
-                    if (eventDateTime != null && !_eventEnded)
-                      MoaAppBarIcon(
-                          key: const ValueKey('event-calendar'),
-                          icon: MoaIcons.calendar,
-                          label: 'Add to calendar',
-                          onTap: _addToCalendar),
                     // Saved events (batch 4 item 6): hidden on a server
                     // without them, and signed out.
                     if (saved != null)
@@ -2245,8 +2239,14 @@ class _IndividualEventPageState extends ConsumerState<IndividualEventPage>
   List<EventFact> _facts(BuildContext context, bool online) {
     final at = eventDateTime;
     return [
-      EventFact('🗓️', 'Date', at == null ? 'To be announced' : eventTileDate(at),
-          onTap: () => _showDatePopup(context)),
+      // Owner Q2 (9 Dec): the Date tile adds the event to the calendar; the
+      // app bar keeps only Share and Save, as in Figma.
+      if (at != null && !_eventEnded)
+        EventFact('🗓️', 'Date', eventTileDate(at),
+            onTap: _addToCalendar, tapLabel: 'Add to calendar')
+      else
+        EventFact('🗓️', 'Date', at == null ? 'To be announced' : eventTileDate(at),
+            onTap: () => _showDatePopup(context)),
       EventFact('🕑', 'Time', at == null ? '—' : eventTileTime(at),
           onTap: () => _showTimePopup(context)),
       // No price on an iPhone for an event it doesn't sell: a price reads as

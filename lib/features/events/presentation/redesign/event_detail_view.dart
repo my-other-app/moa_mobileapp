@@ -22,7 +22,8 @@ class EventSpeakerLine {
 
 /// One fact tile for [EventDetailBody].
 class EventFact {
-  const EventFact(this.emoji, this.label, this.value, {this.onTap});
+  const EventFact(this.emoji, this.label, this.value, {this.onTap, this.tapLabel});
+  final String? tapLabel;
   final String emoji;
   final String label;
   final String value;
@@ -157,7 +158,7 @@ class EventDetailBody extends StatelessWidget {
       ),
       if (facts.isNotEmpty)
         MoaInfoGrid(tiles: [
-          for (final f in facts) MoaInfoTile(emoji: f.emoji, label: f.label, value: f.value, onTap: f.onTap)
+          for (final f in facts) MoaInfoTile(emoji: f.emoji, label: f.label, value: f.value, onTap: f.onTap, tapLabel: f.tapLabel)
         ]),
       if (about != null && about!.trim().isNotEmpty)
         Column(key: const ValueKey('event-about'), crossAxisAlignment: CrossAxisAlignment.start, children: [

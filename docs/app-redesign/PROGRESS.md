@@ -97,6 +97,11 @@ Contracts: `moa_be_wt/scale-clubs-v2/docs/scale/BATCH4.md`. Not deployed: each c
 - **Q9a:** the sticky foot follows the light frame; the dark frame's 34 px lift stays masked as a Figma slip.
 - **Q9b:** speaker cards grow to fit long roles (`MoaSpeakerCard.grow`, default true; the rail takes the tallest card's height). Fixtures keep Figma's copy and the golden passes `speakerCardsGrow: false`, so it stays as drawn.
 
+## Owner answers (10 Dec)
+
+- **Q1 (E1 behaviour changes) accepted, as they follow Figma:** the fee shows twice (tile + foot), speaker cards are compact, "People like you" sits below the facts, topic tags are grey.
+- **Q2 Add to calendar:** moved into the Date tile (tap the date → calendar; semantics label "Add to calendar"; a past or undated event's tile still opens the date popup). The app bar keeps only Share and Save, as in Figma.
+
 ## Questions for the owner (open)
 
 - (answered above) **Q9 E1 slips.** (a) Figma's dark E1 lifts the sticky foot 34 px above the gesture bar while light runs it to the bottom; the app follows light, dark ref masked there. (b) Speaker card roles wrap to a 2nd line that runs past the card's foot ("Android engineer"); built as drawn (overflow visible). Grow the cards instead?
