@@ -25,9 +25,11 @@ rasterisation (Figma vs Skia), which weighs most on small components. Next: try 
 3. `get_screenshot` the light and dark frames at maxDimension = frame height, save under `test/figma_refs/screen-<id>-*.png`; masks for status bar and pictures go in `test/figma_refs/masks.txt` (then blank them in the ref to keep it small).
 4. Golden at the full frame size; `tool/pixel/compare_goldens.sh` until PASS; SCREENS.md row; commit.
 
-### Resume here (11 Dec, after E4, E5, E5A, E7, E11; 5b599bf)
-- Done this run: Q11/Q12 recorded (E2 golden now shows the iOS safe line, foot masked; L 1.40 / D 1.95), E4, E11 (+ B4#7 agree step), E5, E5A, E7. 38 / 236 done in code.
-- Next, in order: E6 (Q13; default (a): restyle the confirming dialog in E6's look), E10 waitlist (B5 10a `waiting`/`next_position`), E12 past/attended, E13 rate sheet, E14 speaker profile, E15–E18 feedback, E1A Android (MoaAppBar now has `android`). Then tickets + paid self-cancel (B4#4), explore (city list, B5#1), Saved, profile (B4#8, #9), email sign-in (B4#5), H2 on `GET /threads/feed/following` (B5#9), the rest; plus B5 wiring (FAQ, organiser card, verified tag, from-your-college, rescheduled notice).
+### Resume here (12 Dec, after E6, E10, E12, E13, E14; 7967476)
+- Done this run: owner answers (12 Dec) recorded; E6 (confirming step in E6's look, Q13), E10 waitlist (B5 10a), E12 attended (built; pixel open, Q14), E13 rate sheet, E14 speaker profile. 46 / 236 done in code.
+- Next, in order: E15–E18 feedback (the app opens the club's feedback form by `feedbackUrl` today: check what the server's feedback form API gives before building native questions), E1A Android (MoaAppBar `android`). Then tickets + paid self-cancel (B4#4; refund note stays "gateway fee kept"), explore (city list, B5#1; reuse MoaEventRow), Saved (MoaEventRow + `SavedEventsRepository.page`), profile (B4#8, #9), email sign-in (B4#5), H2 on `GET /threads/feed/following` (B5#9), the rest; plus B5 wiring (FAQ, organiser card, verified tag, from-your-college, rescheduled notice).
+- Open for the owner: Q14 (dense-text bar; E12 L 2.03 / D 2.60), Q15 (E13 anonymity copy, E14 Message/Rating).
+- Rating still posts straight to `/events/rate/{id}` from IndividualEventPage._submitRating (a direct API call to move into a repository with D11).
 - Reusable now: MoaFormPage/MoaStepHeader/MoaTextField/MoaChoiceChips (moa_form.dart), MoaResultScaffold (public, `title` for a back bar), MoaStickyActions `above`, MoaAppBar `android`, CheckoutView/CheckoutPage, GuidelinesPage, MoaHugText.
 - Scratch helpers: other agents share the scratchpad and overwrote edges.py once; keep yours in a private subfolder (this run: scratchpad/p9/: cmp.sh, e.sh + edges.py (row edge runs), rows.py, side.py, row.py (SCREENS row + count)).
 - Figma: call create_session again; dump helpers used this run are inline JS (walk with mixed-safe fontName/fontSize; componentProperties for instance texts — Event Info Tile texts only show there).
