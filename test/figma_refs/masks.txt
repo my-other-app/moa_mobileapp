@@ -43,3 +43,6 @@ screen-E9-request-sent-dark.png 0,0,393,54 0,818,393,852
 # E4: status bar, the gesture handle (system; the grass under it is ours).
 screen-E4-register-questions-light.png 0,0,393,54 128,837,266,846
 screen-E4-register-questions-dark.png 0,0,393,54 128,837,266,846
+# E11: status bar, gesture handle (system); "Read the full code of conduct" (no link on the server; not drawn).
+screen-E11-guidelines-light.png 0,0,393,54 128,902,266,911 16,744,236,764
+screen-E11-guidelines-dark.png 0,0,393,54 128,902,266,911 16,744,236,764

@@ -19,8 +19,11 @@ class MoaStickyActions extends StatelessWidget {
     this.primaryKey,
     this.secondaryKey,
     this.bottomInset,
+    this.above = const [],
   });
 
+  /// Rows over the buttons, 12 apart (E11's "I agree" box).
+  final List<Widget> above;
   final String primaryLabel;
   final VoidCallback? onPrimary;
   final String? secondaryLabel;
@@ -43,6 +46,7 @@ class MoaStickyActions extends StatelessWidget {
             border: Border(top: BorderSide(color: c.line)),
           ),
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            for (final a in above) ...[a, const SizedBox(height: MoaSpace.s12)],
             MoaButton(
                 key: primaryKey,
                 label: primaryLabel,

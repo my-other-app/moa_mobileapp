@@ -44,6 +44,7 @@ import 'package:finnet/shared/widgets/app_spinner.dart';
 import 'package:finnet/core/design/moa_theme.dart';
 import 'package:finnet/core/design/widgets/moa_button.dart';
 import 'package:finnet/core/design/widgets/moa_form.dart';
+import 'package:finnet/features/events/presentation/redesign/guidelines_view.dart';
 
 class EventFormPage extends ConsumerStatefulWidget {
   /// The event's id; null when the form was opened by the event's slug (a
@@ -87,6 +88,11 @@ class EventFormPage extends ConsumerStatefulWidget {
   /// its ticket types, and handles a review's answer whatever this says.
   final bool? requiresApproval;
 
+  /// The event's guidelines and whether registering needs "I agree" to
+  /// them (batch 4 item 7), as the event page read them.
+  final String? guidelines;
+  final bool guidelinesAgreement;
+
   const EventFormPage({
     super.key,
     this.eventId,
@@ -100,6 +106,8 @@ class EventFormPage extends ConsumerStatefulWidget {
     this.chosenTicketTypeId,
     this.eventName,
     this.requiresApproval,
+    this.guidelines,
+    this.guidelinesAgreement = false,
   }) : assert(eventId != null || eventRef != null,
             'A registration form needs an event');
 
@@ -250,6 +258,8 @@ class _EventFormPageState extends ConsumerState<EventFormPage> {
     _clubName = widget.clubName ?? '';
     _eventName = widget.eventName;
     _requiresApproval = widget.requiresApproval ?? false;
+    _guidelines = widget.guidelines;
+    _mustAgree = widget.guidelinesAgreement && widget.guidelines != null;
     final questions = widget.additionalDetails;
     if (questions != null) _setQuestions(questions);
     final mustRead = questions == null ||
@@ -342,6 +352,8 @@ class _EventFormPageState extends ConsumerState<EventFormPage> {
           if (info.club.name.trim().isNotEmpty) _clubName = info.club.name;
         }
         if (info.name.trim().isNotEmpty) _eventName ??= info.name.trim();
+        _guidelines = info.guidelines;
+        _mustAgree = info.guidelinesAgreement && info.guidelines != null;
         if (data is Map && jsonBool(data['requires_approval']) == true) {
           _requiresApproval = true;
         }
@@ -436,6 +448,20 @@ class _EventFormPageState extends ConsumerState<EventFormPage> {
   /// The profile gives name, email, phone and college: Figma E4 leaves them
   /// off the page ("come from your profile"); a refusal opens them.
   bool _profileKnown = false;
+
+  /// The event's guidelines and whether registering needs "I agree" to them
+  /// (batch 4 item 7; waits on deploy). Agreed once per form.
+  String? _guidelines;
+  bool _mustAgree = false;
+  bool _agreed = false;
+
+  Future<bool> _askAgreement() async {
+    final ok = await GuidelinesPage.ask(context,
+        guidelines: _guidelines, clubName: _clubName, eventName: _eventName);
+    if (ok && mounted) setState(() => _agreed = true);
+    return ok;
+  }
+
   bool _profileOpen = false;
   bool get _profileHidden => _profileKnown && !_profileOpen;
 
@@ -643,6 +669,15 @@ class _EventFormPageState extends ConsumerState<EventFormPage> {
   /// the payment, the form closes with that choice for the event page to
   /// act on.
   Future<void> _showRefusal(Object error) async {
+    // The club asks for "I agree" and the form didn't know (an older read
+    // of the event): ask now, and send again once agreed.
+    if (errorCodeOf(error) == 'GUIDELINES_NOT_AGREED') {
+      _mustAgree = true;
+      if (_guidelines == null) await _loadEvent();
+      if (!mounted) return;
+      if (await _askAgreement() && mounted) await _submitForm();
+      return;
+    }
     // The club's updates were asked for with a number WhatsApp can't reach:
     // said under the phone number, as the form's own check says it.
     if (errorCodeOf(error) == whatsappNumberErrorCode) {
@@ -758,6 +793,10 @@ class _EventFormPageState extends ConsumerState<EventFormPage> {
     final valid = _formKey.currentState!.validate();
     // A profile value the form refuses is shown, so it can be fixed.
     if (!valid && _profileHidden) setState(() => _profileOpen = true);
+    // Figma E11: the club's guidelines, agreed before anything is sent.
+    if (valid && !typeMissing && _mustAgree && !_agreed) {
+      if (!await _askAgreement()) return;
+    }
     if (valid && !typeMissing) {
       setState(() {
         _isSubmitting = true;
@@ -808,6 +847,7 @@ class _EventFormPageState extends ConsumerState<EventFormPage> {
           // on after the page was read, and a server without it ignores the
           // field.
           'accepts_approval': true,
+          if (_agreed) 'agrees_to_guidelines': true,
         };
 
         final response = await APIService.instance.request(

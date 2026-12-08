@@ -90,6 +90,7 @@ import 'package:finnet/core/utils/json_read.dart';
 import 'package:finnet/features/events/presentation/widgets/ticketing/cancelled_notice.dart';
 import 'package:finnet/features/events/presentation/widgets/ticketing/ticket_type_picker.dart';
 import 'package:finnet/features/events/presentation/redesign/choose_ticket_sheet.dart';
+import 'package:finnet/features/events/presentation/redesign/guidelines_view.dart';
 import 'package:finnet/features/events/presentation/widgets/ticketing/waitlist_widgets.dart';
 import 'package:finnet/shared/widgets/event_card.dart'
     show EventCard, EventCardStatus;
@@ -219,6 +220,7 @@ class _IndividualEventPageState extends ConsumerState<IndividualEventPage>
   // own page (/discover/events) has more, and wins where both say.
   List<EventPerson> infoSpeakers = const [];
   String? infoGuidelines;
+  bool infoGuidelinesAgreement = false;
   EventContact infoContact = EventContact.none;
   double? infoLat;
   double? infoLng;
@@ -638,6 +640,7 @@ class _IndividualEventPageState extends ConsumerState<IndividualEventPage>
       downloads = eventInfo.downloads;
       infoSpeakers = eventInfo.speakers;
       infoGuidelines = eventInfo.guidelines;
+      infoGuidelinesAgreement = eventInfo.guidelinesAgreement;
       infoContact = eventInfo.contact;
       infoLat = eventInfo.lat;
       infoLng = eventInfo.lng;
@@ -810,6 +813,9 @@ class _IndividualEventPageState extends ConsumerState<IndividualEventPage>
         if (chosenType != null) 'chosenTicketType': chosenType,
         if (name != null) 'eventName': name,
         'requiresApproval': _requiresApproval,
+        // Batch 4 item 7: "I agree" to these before registering.
+        if (_guidelines != null) 'guidelines': _guidelines,
+        'guidelinesAgreement': infoGuidelinesAgreement,
       },
     );
     if (!mounted) return;
@@ -2223,8 +2229,13 @@ class _IndividualEventPageState extends ConsumerState<IndividualEventPage>
                       onDirections: online || _directions == null ? null : _openDirections,
                       onGuidelines: guidelines == null
                           ? null
-                          : () => _showSheet(context, 'Participant guidelines',
-                              ExpandableText(guidelines)),
+                          : () => Navigator.of(context).push(MaterialPageRoute(
+                                builder: (_) => GuidelinesPage(
+                                  guidelines: guidelines,
+                                  clubName: club?.name,
+                                  eventName: _page?.name,
+                                ),
+                              )),
                       onMessage: contact.isEmpty && !_canGetHelp
                           ? null
                           : () => _showSheet(

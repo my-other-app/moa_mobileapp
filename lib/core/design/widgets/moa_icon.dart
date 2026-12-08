@@ -39,6 +39,9 @@ enum MoaIcons {
   info,
   qrCode,
   send,
+  graduationCap,
+  shieldCheck,
+  camera,
 }
 
 class MoaIcon extends StatelessWidget {

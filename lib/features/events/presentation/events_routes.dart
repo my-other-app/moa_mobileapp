@@ -91,6 +91,8 @@ Widget buildEventRegisterPage(BuildContext context, GoRouterState state) {
     requiresApproval: extra['requiresApproval'] is bool
         ? extra['requiresApproval'] as bool
         : null,
+    guidelines: extra['guidelines'] is String ? extra['guidelines'] as String : null,
+    guidelinesAgreement: extra['guidelinesAgreement'] == true,
   );
 }
 

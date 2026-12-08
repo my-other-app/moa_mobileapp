@@ -96,6 +96,10 @@ class EventInfo {
   /// The organiser's guidelines and rules (`event_guidelines`).
   final String? guidelines;
 
+  /// Registering asks for "I agree" to [guidelines] (`guidelines_agreement`,
+  /// backend batch 4 item 7; false on a server without it).
+  final bool guidelinesAgreement;
+
   /// Who to ask (`contact_name`); [contactEmail] and [contactPhone] are how.
   final String? contactName;
 
@@ -156,6 +160,7 @@ class EventInfo {
     this.registrationId,
     this.speakers = const [],
     this.guidelines,
+    this.guidelinesAgreement = false,
     this.contactName,
     this.lat,
     this.lng,
@@ -234,6 +239,7 @@ class EventInfo {
       registrationId: _id(json['registration_id']),
       speakers: EventPerson.speakersFrom(json['speakers']),
       guidelines: _words(json['event_guidelines']),
+      guidelinesAgreement: json['guidelines_agreement'] == true,
       contactName: _words(json['contact_name']),
       lat: _point(json['lat'], json['lng'])?.$1,
       lng: _point(json['lat'], json['lng'])?.$2,

@@ -7,7 +7,7 @@ Columns follow MASTER_PLAN.md's definition of done: **built** in the new design 
 
 Mark: ✓ done · ~ partly · blank = not yet. Frame IDs are the Figma node IDs (light / dark).
 
-Progress: 30 / 236 rows done in code (H0–H7, H1A, E1–E4, E8, E9 light + dark).
+Progress: 32 / 236 rows done in code (H0–H7, H1A, E1–E4, E8, E9, E11 light + dark).
 
 Masks (approved differences, `test/figma_refs/masks.txt`): the iOS status bar (system) and pictures (club logos, posters, which are data). The club post's 🔥 has no emoji font in flutter_test (a device draws it).
 H0: topic tiles masked whole (the art fills the tile; topic art is data), club card logos masked; the club cards' topic emoji (🚀 💡 🧑‍💻 🤖) are not masked and count in the mean.
@@ -118,8 +118,8 @@ H1A: Android status bar + gesture bar (system), next-event poster, post logo + p
 | E9 · Request sent | dark | 537:23115 | 393x852 | ✓ | ✓ | n/a | ✓ 1.69 | ✓ one request |  | ✓ |  |
 | E10 · Sold out — waitlist | light | 539:22606 | 393x2540 |  |  |  | n/a |  |  |  |  |
 | E10 · Sold out — waitlist | dark | 539:22843 | 393x2540 |  |  | n/a |  |  |  |  |  |
-| E11 · Participant guidelines | light | 540:22936 | 393x917 |  |  |  | n/a |  | D10, G14 |  |  |
-| E11 · Participant guidelines | dark | 540:23042 | 393x917 |  |  | n/a |  |  | D10, G14 |  |  |
+| E11 · Participant guidelines | light | 540:22936 | 393x917 | ✓ GuidelinesPage (agree step before sending; view from the event page's Need help? row) | ✓ guidelines text; agree flag + agrees_to_guidelines (B4#7, waits on deploy; older servers: no step) | ✓ 1.72 | n/a | ✓ one event | D10, G14; B4#7 (waits on deploy) | ✓ |  |
+| E11 · Participant guidelines | dark | 540:23042 | 393x917 | ✓ | ✓ guidelines text; agree flag + agrees_to_guidelines (B4#7, waits on deploy; older servers: no step) | n/a | ✓ 2.04 | ✓ one event | D10, G14; B4#7 (waits on deploy) | ✓ |  |
 | E12 · Past event — you attended | light | 539:23080 | 393x1813 |  |  |  | n/a |  | D9, G13 |  |  |
 | E12 · Past event — you attended | dark | 539:23349 | 393x1813 |  |  | n/a |  |  | D9, G13 |  |  |
 | E13 · Rate the event (sheet) | light | 540:23088 | 393x852 |  |  |  | n/a |  | D11 |  |  |

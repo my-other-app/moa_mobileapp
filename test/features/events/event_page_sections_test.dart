@@ -445,7 +445,9 @@ void main() {
       expect(find.text('Message the organiser'), findsOneWidget);
       await _tap(tester, find.text('Participant guidelines'));
       expect(find.text('Be kind.'), findsOneWidget);
+      // The guidelines are a page now (Figma E11): its route takes longer.
       Navigator.of(tester.element(find.text('Be kind.'))).pop();
+      await _settle(tester);
       await _settle(tester);
       await _tap(tester, find.text('Message the organiser'));
       expect(find.text('asha@example.com'), findsOneWidget);

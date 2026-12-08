@@ -17,6 +17,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:finnet/core/design/widgets/moa_chip.dart';
+import 'package:finnet/features/events/presentation/redesign/guidelines_view.dart';
 import 'package:go_router/go_router.dart';
 
 import 'events_fakes.dart';
@@ -950,6 +951,101 @@ void main() {
           .single
           .data as Map;
       expect(body.containsKey('ref'), isFalse);
+    });
+  });
+
+  group('guidelines with "I agree" (batch 4 item 7)', () {
+    const registered = {
+      'event_id': 7,
+      'event_name': 'Hack Night',
+      'event_registration_id': 'reg-1',
+      'pay_amount': 0,
+      'ticket_id': 'T-1',
+      'event_datetime': '2030-12-01T10:00:00Z',
+      'full_name': 'Asha Menon',
+    };
+    Map<String, dynamic> info({bool agreement = true}) => {
+          'id': 7,
+          'name': 'Hack Night',
+          'event_guidelines': '- Be kind: No harassment.\n- Photos: We take photos.',
+          if (agreement) 'guidelines_agreement': true,
+          'additional_details': const [],
+        };
+
+    testWidgets('the agree step comes before sending, and the agreement goes with it',
+        (tester) async {
+      api.on('POST', '/events/registration/7/register', registered);
+      await _pump(tester,
+          form: EventFormPage(
+              eventId: 7,
+              additionalDetails: const [],
+              guidelines: info()['event_guidelines'] as String,
+              guidelinesAgreement: true));
+
+      await tester.tap(find.byKey(EventFormPage.submitKey));
+      await tester.pumpAndSettle();
+      expect(find.text('Before you register'), findsOneWidget);
+      expect(find.text('Be kind'), findsOneWidget);
+      expect(api.sent('POST', '/events/registration/7/register'), isEmpty);
+
+      // Agree & continue waits for the box.
+      await tester.tap(find.byKey(GuidelinesView.continueKey));
+      await tester.pumpAndSettle();
+      expect(find.text('Before you register'), findsOneWidget);
+      await tester.tap(find.byKey(GuidelinesView.agreeKey));
+      await tester.pump();
+      await tester.tap(find.byKey(GuidelinesView.continueKey));
+      await tester.pumpAndSettle();
+
+      final sent = api.sent('POST', '/events/registration/7/register').single;
+      expect((sent.data as Map)['agrees_to_guidelines'], isTrue);
+      expect(find.text('Registered!'), findsOneWidget);
+    });
+
+    testWidgets('an older server (no flag): no step, nothing extra sent', (tester) async {
+      api.on('POST', '/events/registration/7/register', registered);
+      await _pump(tester,
+          form: EventFormPage(
+              eventId: 7,
+              additionalDetails: const [],
+              guidelines: info(agreement: false)['event_guidelines'] as String));
+
+      await tester.tap(find.byKey(EventFormPage.submitKey));
+      await tester.pumpAndSettle();
+      final sent = api.sent('POST', '/events/registration/7/register').single;
+      expect((sent.data as Map).containsKey('agrees_to_guidelines'), isFalse);
+    });
+
+    testWidgets('a GUIDELINES_NOT_AGREED refusal reads the guidelines, asks, and sends again',
+        (tester) async {
+      api
+        ..on('GET', '/events/info/7', info())
+        ..on('POST', '/events/registration/7/register',
+            {'message': 'Agree to the guidelines first.', 'error_code': 'GUIDELINES_NOT_AGREED'},
+            status: 422)
+        ..on('POST', '/events/registration/7/register', registered);
+      await _pump(tester, form: EventFormPage(eventId: 7, additionalDetails: const []));
+
+      await tester.tap(find.byKey(EventFormPage.submitKey));
+      await tester.pumpAndSettle();
+      expect(find.text('Before you register'), findsOneWidget);
+      await tester.tap(find.byKey(GuidelinesView.agreeKey));
+      await tester.pump();
+      await tester.tap(find.byKey(GuidelinesView.continueKey));
+      await tester.pumpAndSettle();
+      final sent = api.sent('POST', '/events/registration/7/register');
+      expect(sent, hasLength(2));
+      expect((sent.last.data as Map)['agrees_to_guidelines'], isTrue);
+      expect(find.text('Registered!'), findsOneWidget);
+    });
+
+    test('organiser text parses into titled rules', () {
+      final rules = parseGuidelines('1. Be kind: No harassment.\n2. Bring ID\nChecked at the door.\n\nNo smoking.');
+      expect([for (final r in rules) (r.title, r.body)], [
+        ('Be kind', 'No harassment.'),
+        ('Bring ID', 'Checked at the door.'),
+        ('', 'No smoking.'),
+      ]);
     });
   });
 }
