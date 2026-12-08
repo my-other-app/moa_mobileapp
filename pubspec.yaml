@@ -131,8 +131,6 @@ flutter:
   # To add assets to your application, add an assets section, like this:
   assets:
     - assets/icons/
-    # Redesign icons exported from Figma (Design System 172:11710).
-    - assets/icons/ds/
     - assets/images/
     # The SIL Open Font License of each live-room face below, shipped with
     # the fonts as the licence asks.

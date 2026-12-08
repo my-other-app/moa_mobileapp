@@ -39,9 +39,9 @@ void main() {
 
   // Mobile Search Bar (516:3856): master states, and Home's bar (H1, 303 wide).
   goldenBoth('search-default', const Size(420, 42),
-      () => const MoaSearchField(actionLabel: 'Search'), themes: lightOnly, fill: true);
+      () => const MoaSearchField(hint: 'Search events, clubs, topics', actionLabel: 'Search'), themes: lightOnly, fill: true);
   goldenBoth('search-focus', const Size(420, 42),
-      () => const MoaSearchField(actionLabel: 'Search', debugFocused: true), themes: lightOnly, fill: true);
+      () => const MoaSearchField(hint: 'Search events, clubs, topics', actionLabel: 'Search', debugFocused: true), themes: lightOnly, fill: true);
   goldenBoth('search-home', const Size(303, 42),
       () => const MoaSearchField(hint: 'Search events, clubs, interests…', readOnly: true), fill: true);
 
@@ -71,9 +71,9 @@ void main() {
     fill: true,
   );
 
-  testWidgets('every ds icon asset exists', (tester) async {
+  test('every icon has path data', () {
     for (final icon in MoaIcons.values) {
-      expect(File('assets/icons/ds/${icon.name}.svg').existsSync(), isTrue, reason: icon.name);
+      expect(MoaIcon.svgFor(icon), contains('<path'), reason: icon.name);
     }
   });
 }

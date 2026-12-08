@@ -75,10 +75,17 @@ class _MoaSearchFieldState extends State<MoaSearchField> {
               textInputAction: TextInputAction.search,
               style: MoaType.fieldValue.copyWith(color: c.ink),
               cursorColor: c.ink,
-              decoration: InputDecoration.collapsed(
+              // Every border and fill off: the Container above is the field.
+              decoration: InputDecoration(
+                isCollapsed: true,
+                filled: false,
+                contentPadding: EdgeInsets.zero,
+                border: InputBorder.none,
+                enabledBorder: InputBorder.none,
+                focusedBorder: InputBorder.none,
                 hintText: widget.hint,
                 hintStyle: MoaType.fieldValue.copyWith(color: c.text),
-              ).copyWith(filled: false),
+              ),
             ),
           ),
           if (widget.actionLabel != null) ...[
