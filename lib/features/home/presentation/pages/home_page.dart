@@ -5,7 +5,7 @@ import 'package:finnet/features/auth/presentation/providers/auth_provider.dart';
 import 'package:finnet/features/auth/presentation/widgets/email_verification_banner.dart';
 import 'package:finnet/features/discover/presentation/discover_navigation.dart';
 import 'package:finnet/features/home/presentation/redesign/discover_feed_page.dart';
-import 'package:finnet/features/home/presentation/pages/home_page_tabs/following_events_page.dart';
+import 'package:finnet/features/home/presentation/redesign/following_feed_page.dart';
 import 'package:finnet/core/design/moa_theme.dart';
 import 'package:finnet/features/home/presentation/redesign/for_you_feed_page.dart';
 import 'package:finnet/features/home/presentation/redesign/home_for_you_view.dart';
@@ -57,7 +57,7 @@ class _HomePageState extends ConsumerState<HomePage> {
     final unread = signedIn && ref.watch(notificationsProvider.select((s) => s.unreadCount)) > 0;
 
     // Redesign (P9, Figma H0/H1): the new header on MoaThemeScope; Discover
-    // and For you are the new feeds, Following keeps its page until H2.
+    // For you and Following are the new feeds (H0-H3).
     return MoaThemeScope(
       child: Column(
         children: [
@@ -75,7 +75,7 @@ class _HomePageState extends ConsumerState<HomePage> {
               index: tab,
               children: [
                 const DiscoverFeedPage(),
-                if (signedIn) ...const [ForYouFeedPage(), FollowingEventsPage()],
+                if (signedIn) ...const [ForYouFeedPage(), FollowingFeedPage()],
               ],
             ),
           ),

@@ -7,10 +7,11 @@ Columns follow MASTER_PLAN.md's definition of done: **built** in the new design 
 
 Mark: ✓ done · ~ partly · blank = not yet. Frame IDs are the Figma node IDs (light / dark).
 
-Progress: 4 / 236 rows done in code (H0, H1 light + dark).
+Progress: 8 / 236 rows done in code (H0–H3 light + dark).
 
 Masks (approved differences, `test/figma_refs/masks.txt`): the iOS status bar (system) and pictures (club logos, posters, which are data). The club post's 🔥 has no emoji font in flutter_test (a device draws it).
 H0: topic tiles masked whole (the art fills the tile; topic art is data), club card logos masked; the club cards' topic emoji (🚀 💡 🧑‍💻 🤖) are not masked and count in the mean.
+H2: strip logos masked inside the ring (the ring is ours), post/event logos + poster; the posts' three emoji (🚀 🔥 ✨) masked as system-drawn (Q6, PROGRESS.md) — without them dark is 2.02. H3: suggestion logos only (the illustration is bundled from Figma, unmasked).
 
 
 ## 1 · Onboarding
@@ -50,10 +51,10 @@ H0: topic tiles masked whole (the art fills the tile; topic art is data), club c
 | H0 · Home — Discover | dark | 478:18772 | 393x2265 | ✓ | ✓ | n/a | ✓ 1.56 | ✓ | | ✓ | |
 | H1 · Home — For you | light | 466:18718 | 393x2510 | ✓ | ✓ /events/for-you + saved tickets | ✓ 1.45 | n/a | ✓ paged feed | | ✓ | |
 | H1 · Home — For you | dark | 466:18947 | 393x2510 | ✓ | ✓ | n/a | ✓ 1.46 | ✓ | | ✓ | |
-| H2 · Home — Following | light | 466:18970 | 393x1386 |  |  |  | n/a |  |  |  |  |
-| H2 · Home — Following | dark | 466:19130 | 393x1386 |  |  | n/a |  |  |  |  |  |
-| H3 · Home — Following, no clubs yet | light | 466:19164 | 393x956 |  |  |  | n/a |  |  |  |  |
-| H3 · Home — Following, no clubs yet | dark | 466:19281 | 393x956 |  |  | n/a |  |  |  |  |  |
+| H2 · Home — Following | light | 466:18970 | 393x1386 | ✓ | ✓ /events/list?is_following + /following/posts + /clubs/list?is_following | ✓ 1.76 | n/a | ✓ both feeds paged | | ✓ | |
+| H2 · Home — Following | dark | 466:19130 | 393x1386 | ✓ | ✓ | n/a | ✓ 1.92 | ✓ | | ✓ | |
+| H3 · Home — Following, no clubs yet | light | 466:19164 | 393x956 | ✓ | ✓ suggestions from /discover/home, follow via ClubListActions | ✓ 1.54 | n/a | ✓ | | ✓ | |
+| H3 · Home — Following, no clubs yet | dark | 466:19281 | 393x956 | ✓ | ✓ | n/a | ✓ 1.55 | ✓ | | ✓ | |
 | H4 · Home — event day | light | 467:19443 | 393x1526 |  |  |  | n/a |  |  |  |  |
 | H4 · Home — event day | dark | 467:19625 | 393x1526 |  |  | n/a |  |  |  |  |  |
 | H5 · Home — guest (Discover) | light | 478:18820 | 393x2375 |  |  |  | n/a |  |  |  |  |

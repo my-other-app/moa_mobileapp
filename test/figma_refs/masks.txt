@@ -6,3 +6,8 @@ screen-H1-home-for-you-dark.png 0,0,393,54 32,262,104,352 16,574,64,622 16,634,3
 # H0: status bar, post logos + posters, topic art (tiles), club logos.
 screen-H0-home-discover-light.png 0,0,393,54 16,456,64,504 16,516,377,877 16,1007,64,1055 16,1067,377,1428 16,1653,393,1853 37,1946,94,2003 345,1946,393,2003
 screen-H0-home-discover-dark.png 0,0,393,54 16,456,64,504 16,516,377,877 16,1007,64,1055 16,1067,377,1428 16,1653,393,1853 37,1946,94,2003 345,1946,393,2003
+# H2: status bar, strip logos (inside the ring), post logos, event logo + poster, the 3 emoji (system emoji font; Q6). H3: status bar, suggestion logos.
+screen-H2-home-following-light.png 0,0,393,54 21,249,71,299 92,249,142,299 30,358,72,400 16,573,64,621 16,633,377,994 30,1138,72,1180 241,1137,259,1157 335,1212,349,1226 81,452,98,468
+screen-H2-home-following-dark.png 0,0,393,54 21,249,71,299 92,249,142,299 30,358,72,400 16,573,64,621 16,633,377,994 30,1138,72,1180 241,1137,259,1157 335,1212,349,1226 81,452,98,468
+screen-H3-home-following-empty-light.png 0,0,393,54 29,665,69,705 29,752,69,792
+screen-H3-home-following-empty-dark.png 0,0,393,54 29,665,69,705 29,752,69,792

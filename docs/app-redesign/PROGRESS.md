@@ -59,7 +59,7 @@ rasterisation (Figma vs Skia), which weighs most on small components. Next: try 
 
 - [x] 1. Android tab bar (Platform=Android): goldens L/D, 1.42 / 1.08, pass
 - [x] 2. Shell with 5 tabs: MoaTabBar in MainShell; /explore is a new tab route; Tickets=/events, Community=/clubs (+/network), Profile. Old pages end above the floating bar until their pass.
-- [~] 3. Home: H1 For you DONE in code (L 1.45 / D 1.46, full 393x2510 frame). H0 Discover DONE in code (L 1.45 / D 1.56, 393x2265; new DS: MoaLocationChip, MoaQuickFilterChip, MoaSectionHead, MoaTopicTile, MoaPopularClubCard, MoaRail; topic/* colours + 6 type styles added to tokens.app.json). Left: H2 Following, H3 no clubs, H4 event day, H5 guest, H6/H7 notifications, H1A Android (the same feed on 412).
+- [~] 3. Home: H1 For you DONE in code (L 1.45 / D 1.46, full 393x2510 frame). H0 Discover DONE in code (L 1.45 / D 1.56, 393x2265; new DS: MoaLocationChip, MoaQuickFilterChip, MoaSectionHead, MoaTopicTile, MoaPopularClubCard, MoaRail; topic/* colours + 6 type styles added to tokens.app.json). H2 Following + H3 no clubs DONE in code (L 1.76 / D 1.92; L 1.54 / D 1.55; MoaClubAvatar, MoaClubBubble, MoaFollowRow; followedClubsProvider). Left: H4 event day, H5 guest, H6/H7 notifications, H1A Android (the same feed on 412).
 - [ ] 4. Event detail
 - [ ] 5. Register flow (Razorpay sheet = approved diff; guidelines agree step)
 - [ ] 6. Tickets / my ticket
@@ -72,6 +72,9 @@ rasterisation (Figma vs Skia), which weighs most on small components. Next: try 
 ## Questions for the owner (open)
 
 - **Q5 Discover's extra rails (H0).** Figma's Discover shows the place, WHAT'S ON, quick filters, event posts + "See all N events", topics and popular clubs only. The old page also had "From clubs you follow", This week, Clubs near / More clubs, Online, Popular and the clubs' latest posts. Default taken: follow Figma; posts = near events (else this week, else popular), clubs = near + further + most followed in one rail; the other rails are reachable through quick filters, the Following tab and Community. Quick filters keep "Near me" and "Calendar" after Figma's four (scroll). Topic tiles show the topic's image only when the server sends `icon_type: image` (no topic art exists on the server yet), otherwise the #edf0f7 tile. "18 events · 6 clubs near you this month": the server's counts are upcoming, so the app says "… near you" without "this month". OK?
+
+- **Q6 Emoji in goldens.** flutter_test has no colour-emoji font, so 🔥 🚀 ✨ in club posts draw as empty boxes; on phones the system emoji font draws them (like the status bar). Default taken: mask emoji glyph boxes as system-drawn on H2 (dark is 2.02 without, 1.92 with). OK to treat emoji as an approved mask everywhere?
+- **Q7 Following feed order.** PARITY G7 says merge events and posts by time; events come sorted by start date and posts by recency, so there is no shared clock. Default taken: alternate one post, one event (each list in its own order), pausing at a page boundary. Club posts get a title from their first line (else "New post"/"Poll"), since posts have no title field. The strip rings clubs that have a logo (no "has new posts" field exists).
 
 ## Questions for the owner (answered above)
 
