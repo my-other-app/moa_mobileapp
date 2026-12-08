@@ -116,6 +116,7 @@ class NotificationService {
       final initialMessage = await _messaging.getInitialMessage();
       if (initialMessage != null) {
         debugPrint('App launched by notification: ${initialMessage.messageId}');
+        unawaited(reportPushOpened(APIService.instance.dio, initialMessage.data));
         holdLaunchMessage(initialMessage.data);
       }
     } catch (e) {
@@ -423,6 +424,7 @@ class NotificationService {
 
   void _handleNotificationTap(RemoteMessage message) {
     debugPrint('Notification tapped: ${message.messageId}');
+    unawaited(reportPushOpened(APIService.instance.dio, message.data));
     openFromData(message.data);
   }
 
@@ -431,7 +433,11 @@ class NotificationService {
     if (response.payload == null) return;
     try {
       final data = jsonDecode(response.payload!);
-      if (data is Map) openFromData(Map<String, dynamic>.from(data));
+      if (data is Map) {
+        final map = Map<String, dynamic>.from(data);
+        unawaited(reportPushOpened(APIService.instance.dio, map));
+        openFromData(map);
+      }
     } catch (_) {
       // A payload that is not ours; nothing to open.
     }
@@ -615,6 +621,21 @@ Future<void> registerPushTokenOnServer(
     debugPrint('NotificationService: FCM token sent to server');
   } catch (e) {
     debugPrint('NotificationService: could not send the FCM token: $e');
+  }
+}
+
+/// `POST /notifications/push-opened {push_id}` when a push is tapped
+/// (backend batch 4 item B; waits on deploy): the server counts each admin
+/// push's opens once per person. Only pushes that carry a `push_id`; an older
+/// server answers 404/405 and that is ignored. Never throws.
+@visibleForTesting
+Future<void> reportPushOpened(Dio dio, Map<String, dynamic>? data) async {
+  final id = data?['push_id']?.toString().trim();
+  if (id == null || id.isEmpty) return;
+  try {
+    await dio.post<dynamic>('/notifications/push-opened', data: {'push_id': id});
+  } catch (e) {
+    debugPrint('NotificationService: push-opened not reported: $e');
   }
 }
 

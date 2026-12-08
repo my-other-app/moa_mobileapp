@@ -75,6 +75,17 @@ rasterisation (Figma vs Skia), which weighs most on small components. Next: try 
 - [ ] 10. Email + password sign-in
 - [ ] 11. The rest
 
+## Backend batch 4 contracts (waits on deploy)
+
+Contracts: `moa_be_wt/scale-clubs-v2/docs/scale/BATCH4.md`. Not deployed: each call treats 404/405 as "not on this server" and hides/skips the feature.
+- [x] B push-opened: `reportPushOpened` in notification_service.dart, on FCM taps, local-notification taps and the launch message (push_id only; never throws). Test: test/core/services/push_opened_test.dart.
+- [ ] 6 saved events (`PUT/DELETE /events/{id}/save`, `GET /user/saved-events?after&limit`, `GET /user/saved-events/ids?event_ids=`) — E1 bookmark + Saved screen
+- [ ] 7 guidelines agree (`guidelines_agreement` on the event; register body `agrees_to_guidelines: true`; 422 GUIDELINES_NOT_AGREED) — register flow step
+- [ ] 5 email + password (`/users/register`, `/auth/email/send-code|verify`, `/auth/token`, `POST /auth/password/set`) — O2–O4 + Account "Add a password"
+- [ ] 4 paid self-cancel (`GET/POST /tickets/cancel/{token}`: `refund {paid, fee, refund}`, `paid_cancel_until`, reason `deadline`, 502 REFUND_FAILED) — T6/T7
+- [ ] 8 leaderboard opt-out (`PATCH /user/preferences {leaderboard_hidden}`, on `/user/profile/me`) — Profile
+- [ ] 9 download my data (`POST/GET /user/data-export`, `GET …/{id}/download` → `{url, expires_in}`; 409 EXPORT_IN_PROGRESS / EXPORT_NOT_READY, 429 EXPORT_DAILY_LIMIT) — Profile
+
 ## Questions for the owner (open)
 
 - **Q9 E1 slips.** (a) Figma's dark E1 lifts the sticky foot 34 px above the gesture bar while light runs it to the bottom; the app follows light, dark ref masked there. (b) Speaker card roles wrap to a 2nd line that runs past the card's foot ("Android engineer"); built as drawn (overflow visible). Grow the cards instead?
