@@ -25,6 +25,12 @@ rasterisation (Figma vs Skia), which weighs most on small components. Next: try 
 3. `get_screenshot` the light and dark frames at maxDimension = frame height, save under `test/figma_refs/screen-<id>-*.png`; masks for status bar and pictures go in `test/figma_refs/masks.txt` (then blank them in the ref to keep it small).
 4. Golden at the full frame size; `tool/pixel/compare_goldens.sh` until PASS; SCREENS.md row; commit.
 
+### Resume here (8 Dec, after H4)
+- Next: H5 guest Discover (478:18820 / 478:19077, 393x2375: likely H0 with a sign-in prompt; reuse HomeDiscoverFeed), H1A Android (468:20187 / 468:20336, 412x1228, harness size 412x915 family; Android tab bar exists), then step 4 Event detail.
+- Helpers used for passes (scratch, not committed): blank the masks in a fresh ref (fill each masks.txt rect grey), per-tile diff listing, ink-row runs to find 1 px shifts. Run compare_goldens.sh twice right after --update-goldens (the first run can print a transient Traceback).
+- Text widths: DM Sans 12 in Figma runs ~1 px wider than Skia's opsz-14 cut; hug-width boxes that cascade (club strip) round with ceil(w + 0.5).
+- Not touched yet: the old DiscoverHomePage / FollowingEventsPage / NoFollowingClubPage / NoNotificationPage files are now unused by Home (kept until the theme flip; delete then with their tests).
+
 ## Commands
 - Regenerate tokens: `dart run tool/tokens/generate.dart` (after re-copying @moa/dc's tokens.json; keep the `$pin` line)
 - Tests (targeted): `flutter test test/theme test/goldens`; re-record: `flutter test test/goldens --update-goldens`
