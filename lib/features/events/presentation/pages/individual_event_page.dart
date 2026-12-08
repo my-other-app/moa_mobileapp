@@ -89,6 +89,7 @@ import 'package:finnet/features/auth/presentation/providers/auth_provider.dart';
 import 'package:finnet/core/utils/json_read.dart';
 import 'package:finnet/features/events/presentation/widgets/ticketing/cancelled_notice.dart';
 import 'package:finnet/features/events/presentation/widgets/ticketing/ticket_type_picker.dart';
+import 'package:finnet/features/events/presentation/redesign/choose_ticket_sheet.dart';
 import 'package:finnet/features/events/presentation/widgets/ticketing/waitlist_widgets.dart';
 import 'package:finnet/shared/widgets/event_card.dart'
     show EventCard, EventCardStatus;
@@ -344,6 +345,11 @@ class _IndividualEventPageState extends ConsumerState<IndividualEventPage>
   /// The event's tickets as the page offers them: an event whose club
   /// reviews every registration has no waiting list, whatever its tickets
   /// say (people register, and the club reviews each one).
+  /// Paid self-cancel's deadline (batch 4 item 4, `paid_self_cancel_until`
+  /// on `/events/info`; waits on deploy): null when the club has it off or
+  /// the server doesn't say.
+  DateTime? _paidCancelUntil;
+
   EventTicketing? get _tickets =>
       _requiresApproval ? _ticketing?.withoutWaitlist() : _ticketing;
 
@@ -555,6 +561,9 @@ class _IndividualEventPageState extends ConsumerState<IndividualEventPage>
 
     // Parse the JSON response into an EventInfo model.
     EventInfo eventInfo = EventInfo.fromJson(raw);
+    _paidCancelUntil = raw['paid_self_cancel'] == true
+        ? DateTime.tryParse('${raw['paid_self_cancel_until'] ?? ''}')
+        : null;
     final status = registrationStatusFrom(raw, carried: _status);
 
     // The event's quest, by its info's word (quests contract §8.5): the
@@ -773,6 +782,20 @@ class _IndividualEventPageState extends ConsumerState<IndividualEventPage>
           "You'll come back here.",
     );
     if (!signedIn || !mounted) return;
+    // Figma E3: an event that sells more than one type asks which first.
+    int? chosenType;
+    final tickets = _tickets;
+    if (tickets != null && tickets.requiresChoice && widget.linkedTicketTypeId == null) {
+      final at = eventDateTime;
+      final picked = await showChooseTicketSheet(
+        context,
+        types: tickets.types,
+        subtitle: [if (name != null) name!, if (at != null) eventTileDate(at)].join(' · '),
+        note: hasFee == true ? paidCancelNote(_paidCancelUntil, at) : null,
+      );
+      if (picked == null || !mounted) return;
+      chosenType = picked.id;
+    }
     final result = await context.push<Object?>(
       '/events/$_idOrZero/register',
       extra: {
@@ -784,6 +807,7 @@ class _IndividualEventPageState extends ConsumerState<IndividualEventPage>
         'clubUpdates': club?.whatsappUpdates == true,
         if (widget.linkedTicketTypeId != null)
           'linkedTicketType': widget.linkedTicketTypeId,
+        if (chosenType != null) 'chosenTicketType': chosenType,
         if (name != null) 'eventName': name,
         'requiresApproval': _requiresApproval,
       },

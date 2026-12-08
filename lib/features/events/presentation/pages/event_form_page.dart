@@ -71,6 +71,10 @@ class EventFormPage extends ConsumerStatefulWidget {
   /// chosen, as the website does.
   final int? linkedTicketTypeId;
 
+  /// The type chosen on the event page's sheet (Figma E3): picked, and the
+  /// form's own picker stays hidden.
+  final int? chosenTicketTypeId;
+
   /// The event's name, from the event page, for the request's screen.
   final String? eventName;
 
@@ -90,6 +94,7 @@ class EventFormPage extends ConsumerStatefulWidget {
     this.clubName,
     this.offersClubUpdates,
     this.linkedTicketTypeId,
+    this.chosenTicketTypeId,
     this.eventName,
     this.requiresApproval,
   }) : assert(eventId != null || eventRef != null,
@@ -184,11 +189,18 @@ class _EventFormPageState extends ConsumerState<EventFormPage> {
   String _codeRefused = '';
   final _codeKey = GlobalKey();
 
+  /// The sheet's choice still stands (on sale, in the list).
+  bool get _chosenOnSheet {
+    final id = widget.chosenTicketTypeId;
+    return id != null && _ticketTypeId == id && (_ticketing?.typeById(id)?.onSale ?? false);
+  }
+
   /// The picker shows when the event sells more than one type, or a link
   /// named a hidden one beside the others.
   bool get _showPicker {
     final ticketing = _ticketing;
     if (ticketing == null) return false;
+    if (_chosenOnSheet) return false;
     return ticketing.requiresChoice ||
         (widget.linkedTicketTypeId != null && ticketing.types.length > 1);
   }
@@ -273,8 +285,10 @@ class _EventFormPageState extends ConsumerState<EventFormPage> {
       _ticketing = ticketing;
       final still = ticketing.typeById(_ticketTypeId);
       if (still == null || !still.onSale) {
-        _ticketTypeId =
-            ticketing.initialChoice(linked: widget.linkedTicketTypeId);
+        final chosen = ticketing.typeById(widget.chosenTicketTypeId);
+        _ticketTypeId = chosen != null && chosen.onSale
+            ? chosen.id
+            : ticketing.initialChoice(linked: widget.linkedTicketTypeId);
       }
     });
   }
@@ -897,7 +911,7 @@ class _EventFormPageState extends ConsumerState<EventFormPage> {
       submittedAt: approval.submittedAt,
       fullName: _nameController.text.trim(),
       ticketTypeId: _chosenType?.id,
-      ticketTypeName: _showPicker ? _chosenType?.name : null,
+      ticketTypeName: _showPicker || _chosenOnSheet ? _chosenType?.name : null,
       event: eventId == null
           ? null
           : RequestEvent(

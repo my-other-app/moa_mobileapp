@@ -35,6 +35,8 @@ enum MoaIcons {
   bookmark,
   fileText,
   message,
+  x,
+  info,
 }
 
 class MoaIcon extends StatelessWidget {

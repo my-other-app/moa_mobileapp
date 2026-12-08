@@ -84,6 +84,8 @@ Widget buildEventRegisterPage(BuildContext context, GoRouterState state) {
     offersClubUpdates:
         extra['clubUpdates'] is bool ? extra['clubUpdates'] as bool : null,
     linkedTicketTypeId: linkedTicketTypeOf(state),
+    chosenTicketTypeId:
+        extra['chosenTicketType'] is int ? extra['chosenTicketType'] as int : null,
     eventName:
         extra['eventName'] is String ? extra['eventName'] as String : null,
     requiresApproval: extra['requiresApproval'] is bool

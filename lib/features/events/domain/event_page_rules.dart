@@ -575,3 +575,21 @@ String? feedbackRouteFrom(String link) {
     queryParameters: key.isEmpty ? null : {'k': key},
   ).toString();
 }
+
+/// E3's note under the ticket types when the club lets guests cancel a
+/// paid ticket themselves (batch 4 item 4): "Refundable until 48 hours
+/// before the event (gateway fee kept)." -- whole hours before the start,
+/// else the date. Null without a deadline. Figma's "Free cancellation" is
+/// not used: Razorpay's fee is kept.
+String? paidCancelNote(DateTime? until, DateTime? start) {
+  if (until == null) return null;
+  const tail = ' (gateway fee kept).';
+  if (start != null) {
+    final before = start.difference(until);
+    if (before.inMinutes > 0 && before.inMinutes % 60 == 0) {
+      final h = before.inHours;
+      return 'Refundable until ${h == 1 ? '1 hour' : '$h hours'} before the event$tail';
+    }
+  }
+  return 'Refundable until ${eventTileDate(until)}, ${eventTimeLabel(until)}$tail';
+}

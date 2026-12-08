@@ -7,7 +7,7 @@ Columns follow MASTER_PLAN.md's definition of done: **built** in the new design 
 
 Mark: ✓ done · ~ partly · blank = not yet. Frame IDs are the Figma node IDs (light / dark).
 
-Progress: 22 / 236 rows done in code (H0–H7, H1A, E1–E2 light + dark).
+Progress: 24 / 236 rows done in code (H0–H7, H1A, E1–E3 light + dark).
 
 Masks (approved differences, `test/figma_refs/masks.txt`): the iOS status bar (system) and pictures (club logos, posters, which are data). The club post's 🔥 has no emoji font in flutter_test (a device draws it).
 H0: topic tiles masked whole (the art fills the tile; topic art is data), club card logos masked; the club cards' topic emoji (🚀 💡 🧑‍💻 🤖) are not masked and count in the mean.
@@ -102,8 +102,8 @@ H1A: Android status bar + gesture bar (system), next-event poster, post logo + p
 | E1 · Event — upcoming, free | dark | 531:21932 | 393x2353 | ✓ | ✓ | n/a | ✓ 2.29 (Q10 dark bar 2.5; edges/colours exact) | ✓ one event | B4#6 save (waits on deploy) | ✓ |  |
 | E2 · Event — paid online (iOS: pay on web) | light | 531:22060 | 393x1981 | ✓ IndividualEventPage (How to join, Dates/Fee/Where tiles, note bar); Pay on web held by the 3.1.3(d) decision (Q11) | ✓ | ✓ 1.58 | n/a | ✓ one event |  | ✓ |  |
 | E2 · Event — paid online (iOS: pay on web) | dark | 531:22240 | 393x1981 | ✓ | ✓ | n/a | ✓ 2.16 | ✓ one event |  | ✓ |  |
-| E3 · Choose a ticket (sheet) | light | 535:22035 | 393x852 |  |  |  | n/a |  |  |  |  |
-| E3 · Choose a ticket (sheet) | dark | 535:22133 | 393x852 |  |  | n/a |  |  |  |  |  |
+| E3 · Choose a ticket (sheet) | light | 535:22035 | 393x852 | ✓ showChooseTicketSheet before the form (MoaSheetHeader, MoaRadioCard, MoaSheetFooter); form skips its picker | ✓ ticket-types (B5 10d); self-cancel note waits on B4#4 deploy | ✓ 1.00 | n/a | ✓ one event's types | B4#4 note (waits on deploy) | ✓ |  |
+| E3 · Choose a ticket (sheet) | dark | 535:22133 | 393x852 | ✓ | ✓ | n/a | ✓ 1.23 | ✓ one event's types | B4#4 note (waits on deploy) | ✓ |  |
 | E4 · Registration — questions | light | 535:22157 | 393x852 |  |  |  | n/a |  |  |  |  |
 | E4 · Registration — questions | dark | 579:22677 | 393x852 |  |  | n/a |  |  |  |  |  |
 | E5 · Checkout — UPI first | light | 535:22295 | 393x852 |  |  |  | n/a |  | G12 |  |  |
