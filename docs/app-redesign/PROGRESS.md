@@ -25,11 +25,16 @@ rasterisation (Figma vs Skia), which weighs most on small components. Next: try 
 3. `get_screenshot` the light and dark frames at maxDimension = frame height, save under `test/figma_refs/screen-<id>-*.png`; masks for status bar and pictures go in `test/figma_refs/masks.txt` (then blank them in the ref to keep it small).
 4. Golden at the full frame size; `tool/pixel/compare_goldens.sh` until PASS; SCREENS.md row; commit.
 
-### Resume here (8 Dec, after H5 + H1A + E1 view)
-- Next: step 4 Event detail, then register flow, tickets, explore, saved, profile, email sign-in. Batch 4 contracts: `moa_be_wt/scale-clubs-v2/docs/scale/BATCH4.md` (not deployed: mark "waits on deploy", treat 404/405 as "not on this server").
+### Resume here (9 Dec, after E1 on the route, 5cecc0e)
+- Next: E2 paid online (531:22060 / 531:22240, 393x1981): same EventDetailBody; foot = iOS pay-on-web (today IosSaleBlockedNotice in a MoaThemeScope box). Then E3–E18, E10 waitlist, E11 guidelines page, E12 past/attended (the legacy attended notes + certificate foot), E1A Android. Figma session for this file was created (call create_session again in a new run).
+- Still old (white) feet on the event page: ticket, certificate, finish payment, cancelled, confirming payment; and the legacy sections between the facts and About. Their passes restyle them.
+- Then: register flow (B4#7 guidelines agree), tickets + paid self-cancel (B4#4), explore, Saved screen (repository ready: `SavedEventsRepository.page`), profile (B4#8, #9), email sign-in (B4#5).
+- Python with Pillow: `/Users/muhammedr/.pyenv/versions/3.11.11/bin/python3` (PATH's homebrew python3 lacks it).
 - Helpers used for passes (scratch, not committed): blank the masks in a fresh ref (fill each masks.txt rect grey), per-tile diff listing, ink-row runs to find 1 px shifts. Run compare_goldens.sh twice right after --update-goldens (the first run can print a transient Traceback).
 - Text widths: DM Sans 12 in Figma runs ~1 px wider than Skia's opsz-14 cut; hug-width boxes that cascade (club strip) round with ceil(w + 0.5).
-- Not touched yet: the old DiscoverHomePage / FollowingEventsPage / NoFollowingClubPage / NoNotificationPage files are now unused by Home (kept until the theme flip; delete then with their tests).
+- Bebas Neue draws caps whatever the case: views pass copy as given (no toUpperCase), so finders see the data's own words.
+- Not touched yet: the old DiscoverHomePage / FollowingEventsPage / NoFollowingClubPage / NoNotificationPage files are now unused by Home (kept until the theme flip; delete then with their tests). EventVenueSection / _infoCard-style widgets are no longer used by the event page (EventVenueSection kept: other code/tests may use it).
+- Direct API calls: none removed in this run (the event page's calls are unchanged; saved events went straight into a repository).
 
 ## Commands
 - Regenerate tokens: `dart run tool/tokens/generate.dart` (after re-copying @moa/dc's tokens.json; keep the `$pin` line)
