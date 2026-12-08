@@ -65,7 +65,7 @@ rasterisation (Figma vs Skia), which weighs most on small components. Next: try 
 
 - [x] 1. Android tab bar (Platform=Android): goldens L/D, 1.42 / 1.08, pass
 - [x] 2. Shell with 5 tabs: MoaTabBar in MainShell; /explore is a new tab route; Tickets=/events, Community=/clubs (+/network), Profile. Old pages end above the floating bar until their pass.
-- [~] 3. Home: H1 For you DONE in code (L 1.45 / D 1.46, full 393x2510 frame). H0 Discover DONE in code (L 1.45 / D 1.56, 393x2265; new DS: MoaLocationChip, MoaQuickFilterChip, MoaSectionHead, MoaTopicTile, MoaPopularClubCard, MoaRail; topic/* colours + 6 type styles added to tokens.app.json). H2 Following + H3 no clubs DONE in code (L 1.76 / D 1.92; L 1.54 / D 1.55; MoaClubAvatar, MoaClubBubble, MoaFollowRow; followedClubsProvider). H6/H7 Notifications DONE in code (L 1.45 / D 1.71; L 0.90 / D 1.02; MoaAppBar, MoaNotificationItem, MoaListSectionHead; Lucide icons per type replace the emoji). H4 event day DONE in code (L 1.60 / D 1.54; MoaLiveBanner, MoaAgendaCard; eventAgendaProvider + eventLiveBannerProvider, read once per visit — the event page's live stream is not reused on Home). Left: H5 guest, H1A Android (the same feed on 412).
+- [~] 3. Home: H1 For you DONE in code (L 1.45 / D 1.46, full 393x2510 frame). H0 Discover DONE in code (L 1.45 / D 1.56, 393x2265; new DS: MoaLocationChip, MoaQuickFilterChip, MoaSectionHead, MoaTopicTile, MoaPopularClubCard, MoaRail; topic/* colours + 6 type styles added to tokens.app.json). H2 Following + H3 no clubs DONE in code (L 1.76 / D 1.92; L 1.54 / D 1.55; MoaClubAvatar, MoaClubBubble, MoaFollowRow; followedClubsProvider). H6/H7 Notifications DONE in code (L 1.45 / D 1.71; L 0.90 / D 1.02; MoaAppBar, MoaNotificationItem, MoaListSectionHead; Lucide icons per type replace the emoji). H4 event day DONE in code (L 1.60 / D 1.54; MoaLiveBanner, MoaAgendaCard; eventAgendaProvider + eventLiveBannerProvider, read once per visit — the event page's live stream is not reused on Home). H5 guest DONE in code (L 1.54 / D 1.67; MoaSignInNudge, header's ink Sign in button; signed out the three tabs show, For you / Following open sign-in). Left: H1A Android (the same feed on 412).
 - [ ] 4. Event detail
 - [ ] 5. Register flow (Razorpay sheet = approved diff; guidelines agree step)
 - [ ] 6. Tickets / my ticket
@@ -85,6 +85,11 @@ rasterisation (Figma vs Skia), which weighs most on small components. Next: try 
 - **Q8 Agenda slot padding (H4).** Figma pads the slot that is on now 10 px at the sides and the other slots 0 (their times touch the card's border). Built as drawn; say if the others should get 10 too.
 
 ## Questions for the owner (answered above)
+
+- **Q5 (9 Dec): follow Figma on Discover** (old rails dropped; default taken stands).
+- **Q6 (9 Dec): emoji masks approved everywhere** (flutter_test cannot draw colour emoji; system-drawn like the status bar).
+- **Q7 (9 Dec): Following feed merges posts + events by CREATED time with one keyset cursor.** Backend batch 5 item 9 (`moa_be_wt/scale-clubs-v2/docs/scale/BATCH5.md`) adds/checks it; until then the app merges the two pages client-side by created time.
+- **Q8 (9 Dec): agenda slot padding as drawn.**
 
 - **Q1 Dark mode before screens are converted.** `ThemeMode.system` is on, but both `theme` and `darkTheme` are still the legacy ThemeData (with light/dark redesign tokens attached), so screens not yet redesigned never render half-dark. Converted screens wrap in `MoaThemeScope`. Default: swap the app to `MoaTheme.light()/dark()` as the last P9 step, before the one store release. OK?
 - **Q2 App-only tokens upstream.** 22 colours, 8 sizes, 8 shadows and 10 type styles the app's Figma components use are not in @moa/dc `tokens.json` (list: `tokens/app/tokens.app.json`). Default: keep them app-side; propose moving them into @moa/dc so the app copies one file. OK?

@@ -19,3 +19,6 @@ screen-H7-notifications-empty-dark.png 0,0,393,54 0,818,393,852
 # H4: status bar, next-event poster, post logo + poster.
 screen-H4-home-event-day-light.png 0,0,393,54 32,330,104,420 16,876,64,924 16,936,377,1297
 screen-H4-home-event-day-dark.png 0,0,393,54 32,330,104,420 16,876,64,924 16,936,377,1297
+# H5: H0's masks moved down 110 (header 6 shorter, nudge 88 + 28).
+screen-H5-home-guest-light.png 0,0,393,54 16,566,64,614 16,626,377,987 16,1117,64,1165 16,1177,377,1538 16,1763,393,1963 37,2056,94,2113 345,2056,393,2113
+screen-H5-home-guest-dark.png 0,0,393,54 16,566,64,614 16,626,377,987 16,1117,64,1165 16,1177,377,1538 16,1763,393,1963 37,2056,94,2113 345,2056,393,2113

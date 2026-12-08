@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:finnet/features/auth/presentation/providers/auth_provider.dart';
+import 'package:finnet/features/auth/presentation/sign_in_gate.dart';
 import 'package:finnet/features/auth/presentation/widgets/email_verification_banner.dart';
 import 'package:finnet/features/discover/presentation/discover_navigation.dart';
 import 'package:finnet/features/home/presentation/redesign/discover_feed_page.dart';
@@ -19,7 +20,8 @@ const homeSearchLocation = '$findEventsPath?focus=search';
 /// and FOLLOWING as before, with the verify-your-email banner above for an
 /// email/password account that has not verified yet.
 ///
-/// Signed out there is only DISCOVER: the other two are about the person.
+/// Signed out (H5) DISCOVER shows with the sign-in nudge and a Sign in
+/// button; FOR YOU and FOLLOWING open sign-in.
 /// DISCOVER's search opens Find events; FOR YOU's and FOLLOWING's search
 /// their own feeds, as they always have.
 class HomePage extends ConsumerStatefulWidget {
@@ -27,7 +29,9 @@ class HomePage extends ConsumerStatefulWidget {
 
   static const discoverTab = 'DISCOVER';
   static const signedInTabs = [discoverTab, 'FOR YOU', 'FOLLOWING'];
-  static const signedOutTabs = [discoverTab];
+  /// Signed out the three tabs still show (Figma H5); FOR YOU and
+  /// FOLLOWING open sign-in instead of switching.
+  static const signedOutTabs = signedInTabs;
 
   @override
   ConsumerState<HomePage> createState() => _HomePageState();
@@ -53,7 +57,7 @@ class _HomePageState extends ConsumerState<HomePage> {
   Widget build(BuildContext context) {
     final signedIn = ref.watch(isAuthenticatedProvider);
     final titles = signedIn ? HomePage.signedInTabs : HomePage.signedOutTabs;
-    final tab = _tab.clamp(0, titles.length - 1);
+    final tab = signedIn ? _tab.clamp(0, titles.length - 1) : 0;
     final unread = signedIn && ref.watch(notificationsProvider.select((s) => s.unreadCount)) > 0;
 
     // Redesign (P9, Figma H0/H1): the new header on MoaThemeScope; Discover
@@ -65,10 +69,17 @@ class _HomePageState extends ConsumerState<HomePage> {
           HomeHeaderBar(
             tabs: [for (final t in titles) _label(t)],
             selected: tab,
-            onSelect: (i) => setState(() => _tab = i),
+            onSelect: (i) {
+              if (!signedIn && i > 0) {
+                startSignIn(context, ref);
+                return;
+              }
+              setState(() => _tab = i);
+            },
             onSearch: () => _search(titles[tab]),
             onBell: signedIn ? () => context.push('/profile/notifications') : null,
             unread: unread,
+            onSignIn: signedIn ? null : () => startSignIn(context, ref),
           ),
           Expanded(
             child: IndexedStack(

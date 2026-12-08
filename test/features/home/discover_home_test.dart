@@ -86,11 +86,14 @@ Future<void> _scrollTo(WidgetTester tester, Finder target) async {
 
 void main() {
   group('signed out', () {
-    testWidgets('DISCOVER alone: the place, what is on, posts, topics, clubs', (tester) async {
+    testWidgets('H5: the nudge, Sign in, the place, what is on, posts, topics, clubs', (tester) async {
       final h = await _pump(tester);
 
-      expect(find.text('FOR YOU'), findsNothing);
-      expect(find.text('For you'), findsNothing);
+      // Figma H5: the three tabs show; the nudge and an ink Sign in button.
+      expect(find.text('FOR YOU'), findsOneWidget);
+      expect(find.byKey(const ValueKey('home-sign-in')), findsOneWidget);
+      expect(find.byKey(const ValueKey('home-sign-in-nudge')), findsOneWidget);
+      expect(find.text('REGISTER IN TWO TAPS'), findsOneWidget);
       // Placed by connection: the server named the city, on the chip.
       expect(find.text('Near Thiruvananthapuram'), findsOneWidget);
       expect(find.descendant(of: _events(), matching: find.text('Hack Night')), findsOneWidget);
@@ -105,6 +108,7 @@ void main() {
 
     testWidgets('a post opens the event; See all opens Find events near', (tester) async {
       final h = await _pump(tester);
+      await _scrollTo(tester, find.text('Take a closer look').first);
       await tester.tap(find.text('Take a closer look').first);
       await settle(tester);
       expect(h.went.last, '/events/1');

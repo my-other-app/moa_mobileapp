@@ -3,6 +3,7 @@ import 'package:finnet/core/design/widgets/moa_feed.dart';
 import 'package:finnet/core/design/widgets/moa_icon.dart';
 import 'package:finnet/core/design/widgets/moa_next_event_card.dart';
 import 'package:finnet/core/design/widgets/moa_search_field.dart';
+import 'package:finnet/core/design/widgets/moa_button.dart';
 import 'package:flutter/material.dart';
 
 /// Home's top (Figma H1 "header", 466:18736): the search bar that opens
@@ -17,6 +18,7 @@ class HomeHeaderBar extends StatelessWidget {
     required this.onSearch,
     required this.onBell,
     this.unread = false,
+    this.onSignIn,
   });
 
   final List<String> tabs;
@@ -25,6 +27,10 @@ class HomeHeaderBar extends StatelessWidget {
   final VoidCallback onSearch;
   final VoidCallback? onBell;
   final bool unread;
+
+  /// Signed out (Figma H5): an ink "Sign in" button instead of the bell,
+  /// and the row is the search field's height (42).
+  final VoidCallback? onSignIn;
 
   @override
   Widget build(BuildContext context) {
@@ -38,7 +44,7 @@ class HomeHeaderBar extends StatelessWidget {
         child: Column(
           children: [
             SizedBox(
-              height: 48,
+              height: onSignIn != null ? 42 : 48,
               child: Row(children: [
                 Expanded(
                   child: MoaSearchField(
@@ -49,6 +55,15 @@ class HomeHeaderBar extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: MoaSpace.s10),
+                if (onSignIn != null)
+                  MoaButton(
+                    key: const ValueKey('home-sign-in'),
+                    label: 'Sign in',
+                    variant: MoaButtonVariant.ink,
+                    size: MoaButtonSize.sm,
+                    onPressed: onSignIn,
+                  )
+                else
                 MoaAppBarAction(
                   icon: MoaIcons.bell,
                   onTap: onBell,

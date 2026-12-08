@@ -1,6 +1,9 @@
 import 'package:finnet/core/design/widgets/moa_discover.dart';
 import 'package:finnet/core/design/widgets/moa_feed.dart';
 import 'package:finnet/core/design/widgets/moa_icon.dart';
+import 'package:finnet/core/design/widgets/moa_sign_in_nudge.dart';
+import 'package:finnet/features/auth/presentation/providers/auth_provider.dart';
+import 'package:finnet/features/auth/presentation/sign_in_gate.dart';
 import 'package:finnet/core/error/failures.dart';
 import 'package:finnet/features/discover/domain/entities/discover_club.dart';
 import 'package:finnet/features/discover/domain/entities/discover_event.dart';
@@ -80,7 +83,16 @@ class _DiscoverFeedPageState extends ConsumerState<DiscoverFeedPage> with Automa
       child: HomeDiscoverFeed(
         key: const ValueKey('discover-home'),
         physics: const AlwaysScrollableScrollPhysics(),
-        top: const AtEventBanner(),
+        // Signed out (Figma H5): the sign-in nudge where the at-the-event
+        // banner would be.
+        top: ref.watch(isAuthenticatedProvider)
+            ? const AtEventBanner()
+            : Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: MoaSignInNudge(
+                    key: const ValueKey('home-sign-in-nudge'),
+                    onTap: () => startSignIn(context, ref)),
+              ),
         place: where.isPlaced ? nearLabel(where) : 'Everywhere',
         onPlace: () => _pickPlace(where),
         counts: discoverCounts(data),
