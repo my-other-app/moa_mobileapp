@@ -13,15 +13,21 @@ TextStyle _rowMeta(BuildContext context) => MoaType.postByline.copyWith(height: 
 
 /// A small grey tag under the poster ("Beginners welcome").
 class MoaTag extends StatelessWidget {
-  const MoaTag(this.label, {super.key});
+  const MoaTag(this.label, {super.key, this.large = false});
 
   final String label;
+
+  /// 13/140 in a 26 tall box (E14's topics) instead of 12/130 in 24.
+  final bool large;
 
   @override
   Widget build(BuildContext context) {
     final c = context.moa;
-    final style = MoaType.caption.copyWith(
-        fontWeight: FontWeight.w600, fontVariations: const [FontVariation('wght', 600)], height: 1.3, color: c.ink);
+    final style = (large ? MoaType.small : MoaType.caption).copyWith(
+        fontWeight: FontWeight.w600,
+        fontVariations: const [FontVariation('wght', 600)],
+        height: 1.3, // large: Figma 13/140 sits where Skia draws 13/130 in its 18 box
+        color: c.ink);
     // Figma's DM Sans 12 runs ~1 px wider than Skia's cut; the tags hug their
     // text and sit in a row, so round the way Figma does (113 / 76 / 63 for
     // E1's three) to keep the next tag's edge within a pixel.
@@ -36,7 +42,8 @@ class MoaTag extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: MoaSpace.s8, vertical: MoaSpace.s4),
       decoration: BoxDecoration(color: c.subtle, borderRadius: BorderRadius.circular(4)),
-      child: SizedBox(width: width, height: 16, child: Text(label, maxLines: 1, softWrap: false, style: style)),
+      child: SizedBox(
+          width: width, height: large ? 18 : 16, child: Text(label, maxLines: 1, softWrap: false, style: style)),
     );
   }
 }
@@ -698,16 +705,7 @@ class MoaRecapSection extends StatelessWidget {
       MoaPlainSectionHead(title: 'Recap', action: action, onAction: onAction),
       if (stats.isNotEmpty) ...[
         const SizedBox(height: MoaSpace.s12),
-        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          for (var i = 0; i < 3; i++) ...[
-            if (i > 0) SizedBox(width: i == 1 ? 9 : 10), // Figma: 114 + 9 + 114 + 10 + 114
-            Expanded(
-              child: i < stats.length
-                  ? MoaInfoTile(emoji: stats[i].$1, label: stats[i].$2, value: stats[i].$3)
-                  : const SizedBox.shrink(),
-            ),
-          ],
-        ]),
+        MoaStatRow(stats: stats),
       ],
       if (winner != null) ...[
         const SizedBox(height: MoaSpace.s12),
@@ -725,5 +723,176 @@ class MoaRecapSection extends StatelessWidget {
         ),
       ],
     ]);
+  }
+}
+
+/// Up to three stat tiles in a row (E12 recap, E14 speaker): 114 + 9 + 114
+/// + 10 + 114 as Figma lays them on 361.
+class MoaStatRow extends StatelessWidget {
+  const MoaStatRow({super.key, required this.stats});
+
+  /// (emoji, label, value)
+  final List<(String, String, String)> stats;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      for (var i = 0; i < 3; i++) ...[
+        if (i > 0) SizedBox(width: i == 1 ? 9 : 10),
+        Expanded(
+          child: i < stats.length
+              ? MoaInfoTile(emoji: stats[i].$1, label: stats[i].$2, value: stats[i].$3)
+              : const SizedBox.shrink(),
+        ),
+      ],
+    ]);
+  }
+}
+
+/// Figma "Explore Event Row": an 88 poster, the club, the title, date and
+/// place lines, a price pill, and a bookmark.
+class MoaEventRow extends StatelessWidget {
+  const MoaEventRow({
+    super.key,
+    required this.thumb,
+    this.club,
+    required this.title,
+    this.date,
+    this.place,
+    this.price,
+    this.saved,
+    this.onSave,
+    this.onTap,
+  });
+
+  final Widget thumb;
+  final String? club;
+  final String title;
+  final String? date;
+  final String? place;
+  final String? price;
+
+  /// Null hides the bookmark (signed out, or a server without saving).
+  final bool? saved;
+  final VoidCallback? onSave;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.moa;
+    final meta = MoaType.postByline.copyWith(color: c.muted);
+    Widget line(MoaIcons icon, String text) => Row(children: [
+          MoaIcon(icon, size: 14, color: c.muted),
+          const SizedBox(width: 6),
+          Flexible(child: Text(text, maxLines: 1, overflow: TextOverflow.ellipsis, style: meta)),
+        ]);
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        ClipRRect(
+          borderRadius: BorderRadius.circular(MoaRadius.md),
+          child: SizedBox(width: 88, height: 88, child: thumb),
+        ),
+        const SizedBox(width: MoaSpace.s12),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            if (club != null) ...[
+              Text(club!,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: MoaType.small.copyWith(
+                      fontWeight: FontWeight.w600,
+                      fontVariations: const [FontVariation('wght', 600)],
+                      height: 1.4,
+                      color: c.muted)),
+              const SizedBox(height: 4),
+            ],
+            Text(title,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: MoaType.labelStrong.copyWith(color: c.ink, height: 19 / 15)),
+            if (date != null) ...[const SizedBox(height: 4), line(MoaIcons.calendar, date!)],
+            if (place != null) ...[const SizedBox(height: 4), line(MoaIcons.mapPin, place!)],
+            if (price != null) ...[
+              const SizedBox(height: 8),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: MoaSpace.s8, vertical: 2),
+                decoration: BoxDecoration(color: c.accent, borderRadius: BorderRadius.circular(4)),
+                child: Text(price!,
+                    style: MoaType.caption.copyWith(
+                        fontWeight: FontWeight.w600,
+                        fontVariations: const [FontVariation('wght', 600)],
+                        height: 1.3,
+                        color: c.onAccent)),
+              ),
+            ],
+          ]),
+        ),
+        if (saved != null) ...[
+          const SizedBox(width: MoaSpace.s12),
+          Semantics(
+            button: true,
+            label: saved! ? 'Saved' : 'Save',
+            excludeSemantics: true,
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: onSave,
+              child: Padding(
+                padding: const EdgeInsets.only(top: 2),
+                child: MoaIcon(MoaIcons.bookmark, size: 20, color: saved! ? c.ink : c.muted, filled: saved!),
+              ),
+            ),
+          ),
+        ],
+      ]),
+    );
+  }
+}
+
+/// A talk line (E14 "Past talks"): a mic well, title and where/when, a
+/// chevron; a hairline under it.
+class MoaTalkRow extends StatelessWidget {
+  const MoaTalkRow({super.key, required this.title, this.subtitle, this.onTap});
+
+  final String title;
+  final String? subtitle;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.moa;
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: MoaSpace.s12),
+        decoration: BoxDecoration(border: Border(bottom: BorderSide(color: c.line))),
+        child: Row(children: [
+          Container(
+            width: 36,
+            height: 36,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(color: c.subtle, borderRadius: BorderRadius.circular(MoaRadius.sm)),
+            child: MoaIcon(MoaIcons.mic, size: 18, color: c.ink),
+          ),
+          const SizedBox(width: MoaSpace.s12),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: MoaType.labelStrong.copyWith(color: c.ink, height: 19 / 15)),
+              if (subtitle != null) ...[
+                const SizedBox(height: 2),
+                Text(subtitle!, maxLines: 1, overflow: TextOverflow.ellipsis, style: MoaType.postByline.copyWith(color: c.muted)),
+              ],
+            ]),
+          ),
+          const SizedBox(width: MoaSpace.s12),
+          MoaIcon(MoaIcons.chevronRight, size: 18, color: c.muted),
+        ]),
+      ),
+    );
   }
 }

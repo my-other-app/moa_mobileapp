@@ -202,8 +202,8 @@ void main() {
       final h = await pump(tester);
 
       expect(find.text('Ananya Iyer'), findsOneWidget);
-      expect(find.text('ML engineer, Sarvam'), findsOneWidget);
-      expect(find.text('Bengaluru · 41 followers'), findsOneWidget);
+      expect(find.text('ML engineer, Sarvam · Bengaluru'), findsOneWidget);
+      expect(find.text('41'), findsOneWidget);
       expect(find.text('Ananya builds speech models for Indian languages.'),
           findsOneWidget);
       expect(find.byKey(SpeakerPage.upcomingKey), findsOneWidget);
@@ -226,18 +226,18 @@ void main() {
         ..on('DELETE', '/speakers/ananya-iyer/follow', {'ok': true});
       await pump(tester);
 
-      expect(find.text('FOLLOW'), findsOneWidget);
+      expect(find.text('Follow'), findsOneWidget);
       await tester.tap(find.byKey(SpeakerPage.followKey));
       await tester.pumpAndSettle();
       expect(api.sent('POST', '/speakers/ananya-iyer/follow'), hasLength(1));
-      expect(find.text('UNFOLLOW'), findsOneWidget);
-      expect(find.text('Bengaluru · 42 followers'), findsOneWidget);
+      expect(find.text('Following'), findsOneWidget);
+      expect(find.text('42'), findsOneWidget);
 
       await tester.tap(find.byKey(SpeakerPage.followKey));
       await tester.pumpAndSettle();
       expect(api.sent('DELETE', '/speakers/ananya-iyer/follow'), hasLength(1));
-      expect(find.text('FOLLOW'), findsOneWidget);
-      expect(find.text('Bengaluru · 41 followers'), findsOneWidget);
+      expect(find.text('Follow'), findsOneWidget);
+      expect(find.text('41'), findsOneWidget);
     });
 
     testWidgets("the server's count wins once it answers", (tester) async {
@@ -250,8 +250,8 @@ void main() {
       await tester.tap(find.byKey(SpeakerPage.followKey));
       await tester.pumpAndSettle();
 
-      expect(find.text('UNFOLLOW'), findsOneWidget);
-      expect(find.text('Bengaluru · 57 followers'), findsOneWidget);
+      expect(find.text('Following'), findsOneWidget);
+      expect(find.text('57'), findsOneWidget);
     });
 
     testWidgets('a refused follow takes itself back', (tester) async {
@@ -264,8 +264,8 @@ void main() {
       await tester.tap(find.byKey(SpeakerPage.followKey));
       await tester.pumpAndSettle();
 
-      expect(find.text('FOLLOW'), findsOneWidget);
-      expect(find.text('Bengaluru · 41 followers'), findsOneWidget);
+      expect(find.text('Follow'), findsOneWidget);
+      expect(find.text('41'), findsOneWidget);
     });
 
     testWidgets('signed out, Follow asks for sign-in and sends nothing',

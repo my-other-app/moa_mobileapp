@@ -4,6 +4,12 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import 'package:finnet/app/router/web_links.dart';
+import 'package:finnet/core/config/app_config.dart';
+import 'package:finnet/core/design/moa_theme.dart';
+import 'package:finnet/core/design/widgets/moa_app_bar.dart';
+import 'package:finnet/core/design/widgets/moa_icon.dart';
+import 'package:finnet/features/speakers/presentation/redesign/speaker_profile_view.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:finnet/common/models/events/event_page_model.dart';
 import 'package:finnet/core/themes/app_colors.dart';
 import 'package:finnet/core/utils/error_utils.dart';
@@ -14,8 +20,6 @@ import 'package:finnet/shared/utils/external_links.dart';
 import 'package:finnet/shared/widgets/app_network_image.dart';
 import 'package:finnet/shared/widgets/detail_sheet.dart' show personLinkIcon;
 import 'package:finnet/shared/widgets/error_view.dart';
-import 'package:finnet/shared/widgets/pressable.dart';
-import 'package:finnet/shared/widgets/swap_label.dart';
 import 'package:finnet/shared/widgets/toast.dart';
 import 'package:finnet/features/auth/presentation/providers/auth_provider.dart';
 import 'package:finnet/shared/widgets/app_spinner.dart';
@@ -116,41 +120,74 @@ class _SpeakerPageState extends ConsumerState<SpeakerPage> {
   @override
   Widget build(BuildContext context) {
     final lookup = ref.watch(speakerPageProvider(widget.slug));
-    return Scaffold(
-      backgroundColor: Colors.white,
-      appBar: AppBar(
-        title: const Text('SPEAKER',
-            style: TextStyle(fontSize: 24, fontFamily: 'BebasNeue')),
-        centerTitle: true,
-        backgroundColor: Colors.white,
-        surfaceTintColor: Colors.white,
-        scrolledUnderElevation: 0,
-        foregroundColor: Colors.black,
-        elevation: 0,
-      ),
-      body: lookup.when(
-        loading: () => const Center(
-          child: AppSpinner(strokeWidth: 2, color: AppColors.ink),
-        ),
-        error: (e, _) => ErrorView(
-          message: extractErrorMessage(e,
-              defaultMessage: "Couldn't load this speaker."),
-          onRetry: () => ref.invalidate(speakerPageProvider(widget.slug)),
-        ),
-        data: (found) => switch (found) {
-          SpeakerFound(:final profile) => _profile(context, profile),
-          _ => _Missing(slug: widget.slug),
-        },
-      ),
+    final found = switch (lookup.valueOrNull) {
+      SpeakerFound(:final profile) => profile,
+      _ => null,
+    };
+    return MoaThemeScope(
+      child: Builder(builder: (context) {
+        final c = context.moa;
+        return Scaffold(
+          backgroundColor: c.bg,
+          body: SafeArea(
+            bottom: false,
+            child: Column(children: [
+              MoaAppBar(
+                title: 'Speaker',
+                inline: true,
+                actions: [
+                  if (found != null)
+                    MoaAppBarIcon(
+                        key: const ValueKey('speaker-share'),
+                        icon: MoaIcons.share,
+                        label: 'Share speaker',
+                        onTap: () => _share(context, found)),
+                ],
+              ),
+              Expanded(
+                child: lookup.when(
+                  loading: () => Center(child: AppSpinner(strokeWidth: 2, color: c.ink)),
+                  error: (e, _) => ErrorView(
+                    message: extractErrorMessage(e, defaultMessage: "Couldn't load this speaker."),
+                    onRetry: () => ref.invalidate(speakerPageProvider(widget.slug)),
+                  ),
+                  data: (found) => switch (found) {
+                    SpeakerFound(:final profile) => _profile(context, profile),
+                    _ => _Missing(slug: widget.slug),
+                  },
+                ),
+              ),
+            ]),
+          ),
+        );
+      }),
     );
   }
 
+  Future<void> _share(BuildContext context, SpeakerProfile profile) async {
+    final link = '${AppConfig.publicSiteUrl}/speakers/${profile.slug}';
+    await Share.share('${profile.name}\n$link');
+  }
+
+  /// E14 (Figma 540:23256): photo, name, role · city, Follow, stats, About
+  /// with topics and links, Speaking at (upcoming events), Past talks.
+  /// Figma's "Message" button and "Rating" tile have nothing behind them
+  /// (speakers can't be messaged; no per-speaker rating), so they're left
+  /// out.
   Widget _profile(BuildContext context, SpeakerProfile profile) {
+    final c = context.moa;
     final following = _following ?? profile.following;
     final followers = _followers ?? profile.followersCount;
     final photo = profile.photo;
+    final talks = profile.upcoming.length + profile.past.length;
+    Widget poster(SpeakerTalk talk) => AppNetworkImage(
+          url: talk.poster,
+          width: 88,
+          height: 88,
+          errorWidget: (_) => ColoredBox(color: c.sunken, child: const SizedBox.expand()),
+        );
     return AppRefresh(
-      color: AppColors.ink,
+      color: c.ink,
       onRefresh: () async {
         setState(() {
           _following = null;
@@ -159,131 +196,74 @@ class _SpeakerPageState extends ConsumerState<SpeakerPage> {
         final fresh = ref.refresh(speakerPageProvider(widget.slug).future);
         await fresh;
       },
-      child: ListView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
-        children: [
-          Center(
-            child: CircleAvatar(
-              radius: 52,
-              backgroundColor: const Color(0xFFEDEFF2),
-              foregroundImage: photo == null
+      child: SpeakerProfileView(
+        name: profile.name,
+        initials: profile.initials,
+        photo: photo == null
+            ? null
+            : appImageProvider(photo, decodeWidth: decodeWidthFor(96, 96, MediaQuery.devicePixelRatioOf(context))),
+        subtitle: [
+          if (profile.headline != null) profile.headline!,
+          if (profile.city != null) profile.city!,
+        ].join(' · ').ifEmptyNull,
+        following: following,
+        onFollow: () => _toggle(profile),
+        followKey: SpeakerPage.followKey,
+        stats: [
+          ('🎤', 'Talks', '$talks'),
+          ('👥', 'Followers', compactCount(followers)),
+        ],
+        bio: profile.bio,
+        topics: profile.topics,
+        extra: [
+          if (profile.links.isNotEmpty)
+            Wrap(spacing: 8, runSpacing: 8, children: [
+              for (final link in profile.links) _LinkButton(link: link),
+            ]),
+        ],
+        upcoming: [
+          for (final talk in profile.upcoming)
+            SpeakerEventLine(
+              key: ValueKey('speaker-talk-${talk.eventId}'),
+              thumb: poster(talk),
+              club: talk.clubName,
+              title: talk.eventName,
+              date: talk.date == null
                   ? null
-                  : appImageProvider(photo,
-                      decodeWidth: decodeWidthFor(
-                          104, 104, MediaQuery.devicePixelRatioOf(context))),
-              onForegroundImageError: photo == null ? null : (_, __) {},
-              child: Text(
-                profile.initials,
-                style: const TextStyle(
-                    fontSize: 34,
-                    fontWeight: FontWeight.w600,
-                    color: Color(0xFF4B5563)),
-              ),
-            ),
-          ),
-          const SizedBox(height: 14),
-          Text(
-            profile.name,
-            textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800),
-          ),
-          if (profile.headline != null) ...[
-            const SizedBox(height: 4),
-            Text(
-              profile.headline!,
-              textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 15, color: Color(0xFF4B5563)),
-            ),
-          ],
-          const SizedBox(height: 6),
-          Text(
-            [
-              if (profile.city != null) profile.city!,
-              followers == 1
-                  ? '1 follower'
-                  : '${NumberFormat.decimalPattern('en_IN').format(followers)} '
-                      'followers',
-            ].join(' · '),
-            key: const ValueKey('speaker-followers'),
-            textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 13, color: Color(0xFF6B7280)),
-          ),
-          const SizedBox(height: 16),
-          Pressable(
-            child: FilledButton(
-              key: SpeakerPage.followKey,
-              onPressed: () => _toggle(profile),
-              style: FilledButton.styleFrom(
-                backgroundColor: following ? Colors.white : AppColors.ink,
-                foregroundColor: following ? AppColors.ink : Colors.white,
-                side: const BorderSide(color: AppColors.ink),
-                minimumSize: const Size.fromHeight(52),
-                shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(8)),
-              ),
-              child: SwapLabel(
-                following ? 'UNFOLLOW' : 'FOLLOW',
-                style: const TextStyle(fontSize: 22, fontFamily: 'BebasNeue'),
-              ),
-            ),
-          ),
-          if (profile.bio != null) ...[
-            const SizedBox(height: 20),
-            SelectableText(
-              profile.bio!,
-              style: const TextStyle(fontSize: 15, height: 1.5),
-            ),
-          ],
-          if (profile.links.isNotEmpty) ...[
-            const SizedBox(height: 16),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (final link in profile.links) _LinkButton(link: link),
-              ],
-            ),
-          ],
-          if (profile.topics.isNotEmpty) ...[
-            const SizedBox(height: 16),
-            Wrap(
-              spacing: 6,
-              runSpacing: 6,
-              children: [
-                for (final topic in profile.topics)
-                  Chip(
-                    label: Text(topic, style: const TextStyle(fontSize: 13)),
-                    backgroundColor: AppColors.softGrey,
-                    side: BorderSide.none,
-                    visualDensity: VisualDensity.compact,
-                  ),
-              ],
-            ),
-          ],
-          if (profile.upcoming.isNotEmpty)
-            _Talks(
-                key: SpeakerPage.upcomingKey,
-                title: 'UPCOMING TALKS',
-                talks: profile.upcoming),
-          if (profile.past.isNotEmpty)
-            _Talks(
-                key: SpeakerPage.pastKey,
-                title: 'PAST TALKS',
-                talks: profile.past),
-          if (profile.upcoming.isEmpty && profile.past.isEmpty)
-            Padding(
-              padding: const EdgeInsets.only(top: 24),
-              child: Text(
-                'No talks listed yet. Follow to hear when there is one.',
-                textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 14, color: Colors.grey[600]),
-              ),
+                  : DateFormat('EEE d MMM · h:mm a').format(talk.date!.toLocal()),
+              place: talk.talkTitle == null ? null : '“${talk.talkTitle}”',
+              onTap: () => context.push(talk.eventRoute),
             ),
         ],
+        upcomingKey: SpeakerPage.upcomingKey,
+        past: [
+          for (final talk in profile.past)
+            SpeakerTalkLine(
+              key: ValueKey('speaker-talk-${talk.eventId}'),
+              title: talk.talkTitle ?? talk.eventName,
+              subtitle: [
+                if (talk.talkTitle != null) talk.eventName else if (talk.clubName != null) talk.clubName!,
+                if (talk.date != null) DateFormat('MMM yyyy').format(talk.date!.toLocal()),
+              ].join(' · ').ifEmptyNull,
+              onTap: () => context.push(talk.eventRoute),
+            ),
+        ],
+        pastKey: SpeakerPage.pastKey,
+        empty: 'No talks listed yet. Follow to hear when there is one.',
       ),
     );
   }
+}
+
+extension on String {
+  String? get ifEmptyNull => isEmpty ? null : this;
+}
+
+/// 41, 999, 2.3k, 12k: the stat tile's count.
+String compactCount(int n) {
+  if (n < 1000) return '$n';
+  final k = n / 1000;
+  return k < 10 ? '${(k * 10).floor() / 10}k'.replaceAll('.0k', 'k') : '${k.floor()}k';
 }
 
 class _LinkButton extends ConsumerWidget {
@@ -313,103 +293,6 @@ class _LinkButton extends ConsumerWidget {
   }
 }
 
-class _Talks extends StatelessWidget {
-  const _Talks({super.key, required this.title, required this.talks});
-
-  final String title;
-  final List<SpeakerTalk> talks;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(top: 24),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(title,
-              style: const TextStyle(fontFamily: 'BebasNeue', fontSize: 22)),
-          const SizedBox(height: 8),
-          for (final talk in talks) _TalkTile(talk: talk),
-        ],
-      ),
-    );
-  }
-}
-
-class _TalkTile extends StatelessWidget {
-  const _TalkTile({required this.talk});
-
-  final SpeakerTalk talk;
-
-  @override
-  Widget build(BuildContext context) {
-    final date = talk.date;
-    final line = [
-      if (date != null) DateFormat('EEE, d MMM yyyy').format(date),
-      if (talk.clubName != null) talk.clubName!,
-    ].join(' · ');
-    return InkWell(
-      key: ValueKey('speaker-talk-${talk.eventId}'),
-      borderRadius: BorderRadius.circular(10),
-      onTap: () => context.push(talk.eventRoute),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 8),
-        child: Row(
-          children: [
-            ClipRRect(
-              borderRadius: BorderRadius.circular(8),
-              child: AppNetworkImage(
-                url: talk.poster,
-                width: 56,
-                height: 70,
-                errorWidget: (_) => Container(
-                  width: 56,
-                  height: 70,
-                  color: AppColors.softGrey,
-                  alignment: Alignment.center,
-                  child: const Text('🎤', style: TextStyle(fontSize: 22)),
-                ),
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(talk.eventName,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                          fontSize: 15, fontWeight: FontWeight.w700)),
-                  if (talk.talkTitle != null)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 2),
-                      child: Text('“${talk.talkTitle}”',
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                              fontSize: 14, fontStyle: FontStyle.italic)),
-                    ),
-                  if (line.isNotEmpty)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 2),
-                      child: Text(line,
-                          style: const TextStyle(
-                              fontSize: 13, color: Color(0xFF6B7280))),
-                    ),
-                ],
-              ),
-            ),
-            const Icon(Icons.chevron_right, color: Color(0xFF9CA3AF)),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Hidden, removed, never there -- or a server without speaker pages yet:
-/// said plainly, with the website's page as a way on.
 class _Missing extends ConsumerWidget {
   const _Missing({required this.slug});
 

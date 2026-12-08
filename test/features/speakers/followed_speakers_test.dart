@@ -150,10 +150,10 @@ void main() {
 
       await tester.tap(find.byKey(FollowedSpeakersPage.rowKey('ravi-k')));
       await tester.pumpAndSettle();
-      expect(find.text('UNFOLLOW'), findsOneWidget);
+      expect(find.text('Following'), findsOneWidget);
       await tester.tap(find.byKey(SpeakerPage.followKey));
       await tester.pumpAndSettle();
-      expect(find.text('FOLLOW'), findsOneWidget);
+      expect(find.text('Follow'), findsOneWidget);
 
       router.pop();
       await tester.pumpAndSettle();

@@ -7,7 +7,7 @@ Columns follow MASTER_PLAN.md's definition of done: **built** in the new design 
 
 Mark: ✓ done · ~ partly · blank = not yet. Frame IDs are the Figma node IDs (light / dark).
 
-Progress: 44 / 236 rows done in code (H0–H7, H1A, E1–E5, E5A, E7–E9, E11 light + dark, E6 as Razorpay's screen + our confirming page, Q13, E10, E13).
+Progress: 46 / 236 rows done in code (H0–H7, H1A, E1–E5, E5A, E7–E9, E11 light + dark, E6 as Razorpay's screen + our confirming page, Q13, E10, E13, E14).
 
 Masks (approved differences, `test/figma_refs/masks.txt`): the iOS status bar (system) and pictures (club logos, posters, which are data). The club post's 🔥 has no emoji font in flutter_test (a device draws it).
 H0: topic tiles masked whole (the art fills the tile; topic art is data), club card logos masked; the club cards' topic emoji (🚀 💡 🧑‍💻 🤖) are not masked and count in the mean.
@@ -19,6 +19,7 @@ E1: status bar, gesture bar, poster art, emoji in the fact wells + highlight slo
 E10: E1's masks moved down 187 px (the waitlist card + 20).
 E12: status bar, gesture bar, poster, recap tile emoji, highlight emoji.
 E13: the page behind the scrim, gesture bar, the five face emoji (Q6).
+E14: status bar, gesture bar, stat emoji, the event poster.
 H1A: Android status bar + gesture bar (system), next-event poster, post logo + poster.
 
 
@@ -127,8 +128,8 @@ H1A: Android status bar + gesture bar (system), next-event poster, post logo + p
 | E12 · Past event — you attended | dark | 539:23349 | 393x1813 | ✓ | ~ (D9) | n/a | ~ 2.60 (Q14) | n/a | D9, G13 |  |  |
 | E13 · Rate the event (sheet) | light | 540:23088 | 393x852 | ✓ | ✓ | ✓ 1.52 | n/a | n/a | D11 (chips) | ✓ |  |
 | E13 · Rate the event (sheet) | dark | 540:23212 | 393x852 | ✓ | ✓ | n/a | ✓ 1.68 | n/a | D11 (chips) | ✓ |  |
-| E14 · Speaker profile | light | 540:23256 | 393x1104 |  |  |  | n/a |  |  |  |  |
-| E14 · Speaker profile | dark | 540:23423 | 393x1104 |  |  | n/a |  |  |  |  |  |
+| E14 · Speaker profile | light | 540:23256 | 393x1104 | ✓ | ✓ | ✓ 1.90 | n/a | n/a (server lists) |  | ✓ |  |
+| E14 · Speaker profile | dark | 540:23423 | 393x1104 | ✓ | ✓ | n/a | ✓ 2.49 | n/a (server lists) |  | ✓ |  |
 | E15 · Feedback — scale question | light | 600:23347 | 393x852 |  |  |  | n/a |  |  |  |  |
 | E15 · Feedback — scale question | dark | 600:23441 | 393x852 |  |  | n/a |  |  |  |  |  |
 | E16 · Feedback — choices | light | 600:23490 | 393x876 |  |  |  | n/a |  |  |  |  |

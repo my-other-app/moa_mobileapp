@@ -50,6 +50,8 @@ enum MoaIcons {
   arrowLeft,
   xCircle,
   download,
+  mic,
+  plus,
 }
 
 class MoaIcon extends StatelessWidget {
