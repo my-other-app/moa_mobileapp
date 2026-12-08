@@ -7,12 +7,13 @@ Columns follow MASTER_PLAN.md's definition of done: **built** in the new design 
 
 Mark: ✓ done · ~ partly · blank = not yet. Frame IDs are the Figma node IDs (light / dark).
 
-Progress: 12 / 236 rows done in code (H0–H3, H6, H7 light + dark).
+Progress: 14 / 236 rows done in code (H0–H4, H6, H7 light + dark).
 
 Masks (approved differences, `test/figma_refs/masks.txt`): the iOS status bar (system) and pictures (club logos, posters, which are data). The club post's 🔥 has no emoji font in flutter_test (a device draws it).
 H0: topic tiles masked whole (the art fills the tile; topic art is data), club card logos masked; the club cards' topic emoji (🚀 💡 🧑‍💻 🤖) are not masked and count in the mean.
 H2: strip logos masked inside the ring (the ring is ours), post/event logos + poster; the posts' three emoji (🚀 🔥 ✨) masked as system-drawn (Q6, PROGRESS.md) — without them dark is 2.02. H3: suggestion logos only (the illustration is bundled from Figma, unmasked).
 H6/H7: the status bar and the iOS gesture bar (system) only.
+H4: status bar, next-event poster, post logo + poster.
 
 
 ## 1 · Onboarding
@@ -56,8 +57,8 @@ H6/H7: the status bar and the iOS gesture bar (system) only.
 | H2 · Home — Following | dark | 466:19130 | 393x1386 | ✓ | ✓ | n/a | ✓ 1.92 | ✓ | | ✓ | |
 | H3 · Home — Following, no clubs yet | light | 466:19164 | 393x956 | ✓ | ✓ suggestions from /discover/home, follow via ClubListActions | ✓ 1.54 | n/a | ✓ | | ✓ | |
 | H3 · Home — Following, no clubs yet | dark | 466:19281 | 393x956 | ✓ | ✓ | n/a | ✓ 1.55 | ✓ | | ✓ | |
-| H4 · Home — event day | light | 467:19443 | 393x1526 |  |  |  | n/a |  |  |  |  |
-| H4 · Home — event day | dark | 467:19625 | 393x1526 |  |  | n/a |  |  |  |  |  |
+| H4 · Home — event day | light | 467:19443 | 393x1526 | ✓ | ✓ /events/{id}/live/banner + /events/{id}/agenda | ✓ 1.60 | n/a | ✓ | | ✓ | |
+| H4 · Home — event day | dark | 467:19625 | 393x1526 | ✓ | ✓ | n/a | ✓ 1.54 | ✓ | | ✓ | |
 | H5 · Home — guest (Discover) | light | 478:18820 | 393x2375 |  |  |  | n/a |  |  |  |  |
 | H5 · Home — guest (Discover) | dark | 478:19077 | 393x2375 |  |  | n/a |  |  |  |  |  |
 | H6 · Notifications | light | 467:19811 | 393x919 | ✓ | ✓ notificationsProvider (paged) | ✓ 1.45 | n/a | ✓ paged; Unread filters loaded pages | | ✓ | |

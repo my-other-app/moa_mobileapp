@@ -77,6 +77,8 @@ class HomeForYouFeed extends StatelessWidget {
     super.key,
     required this.items,
     this.nextEvent,
+    this.liveBanner,
+    this.agenda,
     this.pickedLabel = 'Picked for you',
     this.footer,
     this.controller,
@@ -84,6 +86,11 @@ class HomeForYouFeed extends StatelessWidget {
   });
 
   final MoaNextEventCard? nextEvent;
+
+  /// Event day (Figma H4): the live banner above the next event, and the
+  /// event's next sessions under it.
+  final Widget? liveBanner;
+  final Widget? agenda;
   final String pickedLabel;
   final List<Widget> items;
 
@@ -95,9 +102,14 @@ class HomeForYouFeed extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final children = <Widget>[
+      if (liveBanner != null) liveBanner!,
       if (nextEvent != null) ...[
-        const MoaEyebrow('Your next event'),
+        if (liveBanner == null) const MoaEyebrow('Your next event'),
         nextEvent!,
+      ],
+      if (agenda != null) ...[
+        const MoaEyebrow('Next on stage'),
+        agenda!,
       ],
       MoaEyebrow(pickedLabel),
       for (var i = 0; i < items.length; i++) ...[

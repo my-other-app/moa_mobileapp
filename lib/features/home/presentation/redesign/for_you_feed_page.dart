@@ -2,6 +2,8 @@ import 'package:finnet/core/cache/api_cache.dart';
 import 'package:finnet/core/design/widgets/moa_feed.dart';
 import 'package:finnet/core/design/widgets/moa_next_event_card.dart';
 import 'package:finnet/features/events/domain/entities/saved_ticket.dart';
+import 'package:finnet/core/design/widgets/moa_event_day.dart';
+import 'package:finnet/features/events/presentation/providers/event_day_provider.dart';
 import 'package:finnet/features/events/presentation/providers/saved_tickets_provider.dart';
 import 'package:finnet/features/events/presentation/utils/event_feed.dart';
 import 'package:finnet/features/events/presentation/utils/saved_feed.dart';
@@ -53,11 +55,15 @@ class _ForYouFeedPageState extends ConsumerState<ForYouFeedPage>
 
     final next = nextTicket(ref.watch(savedTicketsProvider), DateTime.now());
     final college = ref.watch(profileProvider).profile?.organization?.name;
+    // Event day (Figma H4): the next ticket's event is today.
+    final day = next != null && isEventDay(next.startsAt, DateTime.now());
     return NotificationListener<ScrollNotification>(
       onNotification: onFeedScroll,
       child: RefreshIndicator(
         onRefresh: fetchFirstPage,
         child: HomeForYouFeed(
+          liveBanner: day ? _liveBanner(context, next) : null,
+          agenda: day ? _agenda(next) : null,
           pickedLabel: college == null || college.isEmpty ? 'Picked for you' : 'Picked for you · near $college',
           nextEvent: next == null ? null : _nextCard(context, next),
           items: [
@@ -78,6 +84,36 @@ class _ForYouFeedPageState extends ConsumerState<ForYouFeedPage>
         meta: 'Your ticket works offline',
         onViewTicket: () => context.push('/tickets/${t.code}'),
       );
+
+  Widget? _liveBanner(BuildContext context, SavedTicket t) {
+    final live = ref.watch(eventLiveBannerProvider(t.eventId)).valueOrNull;
+    if (live == null || !live.isEventLive) return null;
+    final text = live.bannerText ?? live.pollPrompt ?? live.quizTitle ?? 'The live room is open';
+    return MoaLiveBanner(
+      kicker: 'Live now · ${t.eventName}',
+      text: text,
+      onJoin: () => context.push('/events/${t.eventId}/live'),
+    );
+  }
+
+  Widget? _agenda(SavedTicket t) {
+    final agenda = ref.watch(eventAgendaProvider(t.eventId)).valueOrNull;
+    if (agenda == null) return null;
+    final slots = nextOnStage(agenda, DateTime.now());
+    if (slots.isEmpty) return null;
+    return MoaAgendaCard(
+      onTap: () => context.push('/events/${t.eventId}'),
+      slots: [
+        for (final (i, now) in slots)
+          MoaAgendaSlotData(
+            time: DateFormat('HH:mm').format(i.startsAt.toLocal()),
+            title: i.title,
+            room: i.location ?? '',
+            now: now,
+          ),
+      ],
+    );
+  }
 
   Widget _post(BuildContext context, Map<String, dynamic> event) {
     final club = event['club'] is Map ? Map<String, dynamic>.from(event['club'] as Map) : const <String, dynamic>{};
@@ -103,6 +139,13 @@ SavedTicket? nextTicket(List<SavedTicket> tickets, DateTime now) {
       .toList()
     ..sort((a, b) => a.startsAt!.compareTo(b.startsAt!));
   return upcoming.isEmpty ? null : upcoming.first;
+}
+
+/// Whether [start] is today on the phone.
+bool isEventDay(DateTime? start, DateTime now) {
+  if (start == null) return false;
+  final l = start.toLocal();
+  return l.year == now.year && l.month == now.month && l.day == now.day;
 }
 
 /// "Sun 20 Dec · 09:00 · in 3 days" (drawn upper-case by the card).
