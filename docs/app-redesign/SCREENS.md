@@ -100,8 +100,8 @@ H1A: Android status bar + gesture bar (system), next-event poster, post logo + p
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | E1 · Event — upcoming, free | light | 531:21705 | 393x2353 | ✓ IndividualEventPage (EventDetailBody + MoaEventActionBar) | ✓ (save: batch 4 #6, waits on deploy; hidden on older servers) | ✓ 1.82 | n/a | ✓ one event | B4#6 save (waits on deploy) | ✓ |  |
 | E1 · Event — upcoming, free | dark | 531:21932 | 393x2353 | ✓ | ✓ | n/a | ✓ 2.29 (Q10 dark bar 2.5; edges/colours exact) | ✓ one event | B4#6 save (waits on deploy) | ✓ |  |
-| E2 · Event — paid online (iOS: pay on web) | light | 531:22060 | 393x1981 | ✓ IndividualEventPage (How to join, Dates/Fee/Where tiles, note bar); Pay on web held by the 3.1.3(d) decision (Q11) | ✓ | ✓ 1.58 | n/a | ✓ one event |  | ✓ |  |
-| E2 · Event — paid online (iOS: pay on web) | dark | 531:22240 | 393x1981 | ✓ | ✓ | n/a | ✓ 2.16 | ✓ one event |  | ✓ |  |
+| E2 · Event — paid online (iOS: pay on web) | light | 531:22060 | 393x1981 | ✓ IndividualEventPage (How to join, Dates/Fee/Where tiles, note bar); iOS keeps the safe line, no Pay on web (Q11 owner: approved, foot masked) | ✓ | ✓ 1.40 | n/a | ✓ one event |  | ✓ |  |
+| E2 · Event — paid online (iOS: pay on web) | dark | 531:22240 | 393x1981 | ✓ | ✓ | n/a | ✓ 1.95 | ✓ one event |  | ✓ |  |
 | E3 · Choose a ticket (sheet) | light | 535:22035 | 393x852 | ✓ showChooseTicketSheet before the form (MoaSheetHeader, MoaRadioCard, MoaSheetFooter); form skips its picker | ✓ ticket-types (B5 10d); self-cancel note waits on B4#4 deploy | ✓ 1.00 | n/a | ✓ one event's types | B4#4 note (waits on deploy) | ✓ |  |
 | E3 · Choose a ticket (sheet) | dark | 535:22133 | 393x852 | ✓ | ✓ | n/a | ✓ 1.23 | ✓ one event's types | B4#4 note (waits on deploy) | ✓ |  |
 | E4 · Registration — questions | light | 535:22157 | 393x852 |  |  |  | n/a |  |  |  |  |

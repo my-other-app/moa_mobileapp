@@ -9,6 +9,7 @@ import 'package:finnet/core/design/widgets/moa_app_bar.dart';
 import 'package:finnet/core/design/widgets/moa_event.dart';
 import 'package:finnet/core/design/widgets/moa_icon.dart';
 import 'package:finnet/features/events/presentation/redesign/event_detail_view.dart';
+import 'package:finnet/features/payments/domain/in_app_sale_policy.dart';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -85,16 +86,13 @@ Widget eventPaidOnline() => Builder(
             left: 0,
             right: 0,
             bottom: 0,
+            // Q11 (owner, 11 Dec): iOS keeps the safe line, no Pay on web;
+            // an approved difference on this spot, masked in masks.txt.
             child: MoaEventActionBar(
               above: [
-                Text('Payments for online events open on myotherapp.in — you’ll come straight back to your ticket.',
+                Text(iosOnlineSaleBlockedMessage,
                     style: MoaType.postByline.copyWith(color: context.moa.muted)),
               ],
-              price: '₹199',
-              priceNote: 'Incl. taxes',
-              label: 'Pay on web',
-              icon: MoaIcons.externalLink,
-              onPressed: _noop,
               bottomInset: 34,
             ),
           ),

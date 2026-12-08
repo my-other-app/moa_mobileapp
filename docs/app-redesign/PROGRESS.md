@@ -109,11 +109,15 @@ Contracts: `moa_be_wt/scale-clubs-v2/docs/scale/BATCH4.md`. Not deployed: each c
 - **Q1 (E1 behaviour changes) accepted, as they follow Figma:** the fee shows twice (tile + foot), speaker cards are compact, "People like you" sits below the facts, topic tags are grey.
 - **Q2 Add to calendar:** moved into the Date tile (tap the date → calendar; semantics label "Add to calendar"; a past or undated event's tile still opens the date popup). The app bar keeps only Share and Save, as in Figma.
 
+## Owner answers (11 Dec)
+
+- **Q11:** iOS keeps the safe line for paid online events ("This online event can't be bought in the iOS app"); no Pay on web link-out (App Store risk). Approved difference on that spot: mask it in the E2 golden.
+- **Q12:** keep "Refundable until 48 hours before the event (gateway fee kept)". The backend adds `paid_self_cancel` + `paid_self_cancel_until` to `/events/info` in batch 6.
+- Accepted differences: E8 without "· UPI", the generated poster (E8 thumb), E9 without the review-time line, the 44 px club logo.
+
 ## Questions for the owner (open)
 
-- **Q12 E3 note copy.** Figma says "Free cancellation until 48 hours before the event."; paid self-cancel keeps Razorpay's fee (owner decision: full refund minus gateway fee), so the app says "Refundable until 48 hours before the event (gateway fee kept)." (golden keeps Figma's copy). Also: `/events/info` may not carry `paid_self_cancel(_until)` yet (B4 lists them on the cancel preview only); the note shows only when it does. Keep the honest copy, and add the two fields to `/events/info`?
-
-- **Q11 E2 "Pay on web".** Figma E2 gives an iPhone a PAY ON WEB button and the line "Payments for online events open on myotherapp.in". The owner's earlier App Store decision (in_app_sale_policy.dart, guideline 3.1.3(d)) is: a paid online event is not sold in the iOS app and nothing links to buying it elsewhere — Apple rejects such links outside the US storefront. Default taken: the view and golden follow Figma; the page keeps the decision (note-only bar: "This online event can't be bought in the iOS app"). Switch to Pay on web (one line in the page) and accept the review risk?
+- (answered 11 Dec) Q11, Q12.
 
 - (answered above) **Q9 E1 slips.** (a) Figma's dark E1 lifts the sticky foot 34 px above the gesture bar while light runs it to the bottom; the app follows light, dark ref masked there. (b) Speaker card roles wrap to a 2nd line that runs past the card's foot ("Android engineer"); built as drawn (overflow visible). Grow the cards instead?
 - (answered above) **Q10 Dark text weight.** flutter_test's Skia draws light-on-dark text ~0.3 px bolder than Figma's export (glyph widths and positions match). Text-heavy dark screens land above 2.0 (E1 dark 2.29, light 1.82) with geometry and colours exact. Accept a dark-mode bar of 2.5, or keep 2.0 and leave those rows open?
