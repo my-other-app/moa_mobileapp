@@ -1,0 +1,84 @@
+{
+  "$comment": "App-only tokens: values the app's Figma components use (file HWxdE3fIrxxKkVdZvjIqLF, collections Color/Spacing/Radius, effect styles, DS / 14 Mobile app 420:1622) that @moa/dc's tokens.json does not hold yet. Read from Figma on 8 Dec 2026. Same shape as tokens.json; keys here must not repeat a tokens.json key (the generator refuses). Candidates to move into @moa/dc (see docs/app-redesign/PROGRESS.md, question Q2).",
+  "color": {
+    "light": {
+      "primary-hover": "#eef77a",
+      "button-ink": "#2c333d",
+      "on-button-ink": "#ffffff",
+      "ink-surface": "#2c333d",
+      "on-ink": "#ffffff",
+      "on-ink-muted": "#afafaf",
+      "badge": "#15181a",
+      "on-badge": "#f4f6ef",
+      "scrim": "#11182780",
+      "accent-hover": "#0a5c4d",
+      "accent-soft": "#e3f3ee",
+      "secondary-hover": "#000000",
+      "text-live": "#b91c1c",
+      "text-demand": "#9a3412",
+      "status-demand": "#ea580c",
+      "text-error": "#b91c1c",
+      "border-error": "#dc2626",
+      "on-danger": "#ffffff",
+      "border-on-secondary": "#ffffff24",
+      "text-on-secondary-subtle": "#9ca3af",
+      "qr": "#ffffff",
+      "qr-ink": "#15181a"
+    },
+    "dark": {
+      "button-ink": "#eef1ee",
+      "on-button-ink": "#151918",
+      "ink-surface": "#2a3038",
+      "accent-hover": "#3bb89d",
+      "accent-soft": "#163029",
+      "secondary-hover": "#2a302d",
+      "text-live": "#f08b7d",
+      "text-demand": "#f2a97e",
+      "status-demand": "#f2a97e",
+      "text-error": "#f08b7d",
+      "border-error": "#f08b7d",
+      "on-danger": "#0b0e0d",
+      "text-on-secondary-subtle": "#8a918d"
+    }
+  },
+  "size": {
+    "dc-radius-5xl": "32px",
+    "dc-space-40": "40px",
+    "dc-space-56": "56px",
+    "dc-space-64": "64px",
+    "dc-space-72": "72px",
+    "dc-space-80": "80px",
+    "dc-space-96": "96px",
+    "dc-space-120": "120px"
+  },
+  "elevation": {
+    "pill": [{ "x": 0, "y": 1, "blur": 2, "spread": 0, "color": "#11182729" }],
+    "float": [{ "x": 0, "y": 4, "blur": 14, "spread": 0, "color": "#11182733" }],
+    "lift": [{ "x": 0, "y": 18, "blur": 32, "spread": -18, "color": "#11182757" }],
+    "modal": [{ "x": 0, "y": 12, "blur": 32, "spread": 0, "color": "#11182724" }],
+    "featured": [{ "x": 0, "y": 28, "blur": 56, "spread": -28, "color": "#11182799" }],
+    "tab-bar": [{ "x": 0, "y": 8, "blur": 12, "spread": 0, "color": "#12172624" }],
+    "focus-ring": [
+      { "x": 0, "y": 0, "blur": 0, "spread": 5, "color": "var(--dc-link)" },
+      { "x": 0, "y": 0, "blur": 0, "spread": 2, "color": "#ffffff" }
+    ],
+    "field-halo": [{ "x": 0, "y": 0, "blur": 0, "spread": 3, "color": "var(--dc-focus-halo)" }]
+  },
+  "type": {
+    "button-md": { "family": "display", "size": "20px", "line": "20px", "weight": "400", "tracking": "0.8px" },
+    "button-sm": { "family": "display", "size": "18px", "line": "18px", "weight": "400", "tracking": "0.72px" },
+    "tab-label": { "family": "sans", "size": "12px", "line": "14.4px", "weight": "700", "tracking": "0.12px" },
+    "chip-label": { "family": "sans", "size": "14px", "line": "20px", "weight": "600", "tracking": "0" },
+    "chip-count": { "family": "sans", "size": "12px", "line": "16px", "weight": "600", "tracking": "0" },
+    "field-value": { "family": "sans", "size": "15px", "line": "22.5px", "weight": "400", "tracking": "0" },
+    "card-title": { "family": "display", "size": "26px", "line": "26.52px", "weight": "400", "tracking": "0.26px" },
+    "card-kicker": { "family": "sans", "size": "12px", "line": "15.6px", "weight": "700", "tracking": "0.72px", "case": "uppercase" },
+    "body-relaxed": { "family": "sans", "size": "14px", "line": "21px", "weight": "400", "tracking": "0" },
+    "body-strong": { "family": "sans", "size": "14px", "line": "19.6px", "weight": "600", "tracking": "0" }
+  },
+  "flutter-font": {
+    "sans": "DMSans14",
+    "mono": "IBMPlexMono",
+    "display": "BebasNeue"
+  }
+}
