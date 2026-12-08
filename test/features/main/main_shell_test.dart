@@ -18,6 +18,7 @@ import 'package:finnet/features/profile/presentation/sign_out.dart';
 import 'package:finnet/features/volunteer/data/gate_api.dart';
 import 'package:finnet/features/volunteer/data/gate_models.dart';
 import 'package:finnet/features/volunteer/data/scan_queue.dart';
+import 'package:finnet/core/design/widgets/moa_tab_bar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -157,6 +158,7 @@ void main() {
             location: followLocation ? state.uri.path : null, child: child),
         routes: [
           GoRoute(path: '/', builder: (_, __) => const _Tab('home')),
+          GoRoute(path: '/explore', builder: (_, __) => const _Tab('explore')),
           GoRoute(path: '/events', builder: (_, __) => const _Tab('events')),
           GoRoute(path: '/network', builder: (_, __) => const _Tab('network')),
           GoRoute(path: '/clubs', builder: (_, __) => const _Tab('clubs')),
@@ -183,20 +185,19 @@ void main() {
   }
 
   int lit(WidgetTester tester) =>
-      tester.widget<BottomNavigationBar>(find.byType(BottomNavigationBar))
-          .currentIndex;
+      tester.widget<MoaTabBar>(find.byType(MoaTabBar)).current.index;
 
   String here() => router.routerDelegate.currentConfiguration.uri.path;
 
   testWidgets(
-      'five tabs -- Home, Events, Network, Clubs and Profile -- Home lit first',
+      'five tabs -- Home, Explore, Tickets, Community and Profile -- Home lit first',
       (tester) async {
     await pumpShell(tester);
 
-    final bar =
-        tester.widget<BottomNavigationBar>(find.byType(BottomNavigationBar));
-    expect(bar.items.map((i) => i.label),
-        ['Home', 'Events', 'Network', 'Clubs', 'Profile']);
+    for (final label in ['Home', 'Explore', 'Tickets', 'Community', 'Profile']) {
+      expect(find.descendant(of: find.byType(MoaTabBar), matching: find.text(label)),
+          findsOneWidget, reason: label);
+    }
     expect(lit(tester), 0);
     expect(find.text('the home tab'), findsOneWidget);
   });
@@ -205,9 +206,9 @@ void main() {
     await pumpShell(tester, session: _signedIn);
 
     for (final (label, path, page, index) in [
-      ('Clubs', '/clubs', 'the clubs tab', 3),
-      ('Events', '/events', 'the events tab', 1),
-      ('Network', '/network', 'the network tab', 2),
+      ('Community', '/clubs', 'the clubs tab', 3),
+      ('Tickets', '/events', 'the events tab', 2),
+      ('Explore', '/explore', 'the explore tab', 1),
       ('Profile', '/profile', 'the profile tab', 4),
       ('Home', '/', 'the home tab', 0),
     ]) {
@@ -225,12 +226,12 @@ void main() {
     await pumpShell(tester, session: _signedIn, followLocation: true);
     expect(lit(tester), 0);
 
-    // The recap push: the Network tab at an event.
+    // The recap push: the people met at an event, part of Community.
     router.go('/network?event=9');
     await tester.pumpAndSettle();
     expect(find.text('the network tab'), findsOneWidget);
-    expect(lit(tester), 2);
-    expect(container.read(navigationIndexProvider), 2);
+    expect(lit(tester), 3);
+    expect(container.read(navigationIndexProvider), 3);
 
     router.go('/profile');
     await tester.pumpAndSettle();
@@ -239,7 +240,7 @@ void main() {
 
   testWidgets('tapping the tab already open stays on it', (tester) async {
     await pumpShell(tester, start: '/clubs', index: 3);
-    await tester.tap(find.text('Clubs'));
+    await tester.tap(find.text('Community'));
     await tester.pumpAndSettle();
 
     expect(here(), '/clubs');

@@ -332,7 +332,17 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state, child) =>
             MainShell(location: state.uri.path, child: child),
         routes: [
-          // My events: registrations and tickets. Signed in only.
+          // The Explore tab (P9 redesign): finding events, open without an
+          // account. `/events/explore` (over Home) stays for links.
+          GoRoute(
+              path: '/explore',
+              name: 'exploreTab',
+              builder: (context, state) => ExploreEventsPage(
+                    initialTopic: state.uri.queryParameters['topic'],
+                    initialInterestId:
+                        int.tryParse(state.uri.queryParameters['interest'] ?? ''),
+                  )),
+          // The Tickets tab: registrations and tickets. Signed in only.
           GoRoute(
               path: '/events',
               name: 'events',

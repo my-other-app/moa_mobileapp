@@ -50,8 +50,9 @@ void main() {
 
   test("the bar's tab for an address", () {
     expect(tabIndexFor('/'), 0);
-    expect(tabIndexFor('/events'), 1);
-    expect(tabIndexFor('/network'), 2);
+    expect(tabIndexFor('/explore'), 1);
+    expect(tabIndexFor('/events'), 2);
+    expect(tabIndexFor('/network'), 3);
     expect(tabIndexFor('/clubs'), 3);
     expect(tabIndexFor('/profile'), 4);
     expect(tabIndexFor('/network/5'), isNull);

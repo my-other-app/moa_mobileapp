@@ -66,6 +66,7 @@ bool isAuthFlow(String path) {
 /// it with `go`, not `push`: the tab is the page, not something above home.
 bool isTabRoot(String path) => const {
       '/',
+      '/explore',
       '/events',
       '/network',
       '/clubs',
