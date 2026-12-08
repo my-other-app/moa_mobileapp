@@ -19,6 +19,12 @@ No tile off by more than ±1 px; borders, fills and radii match to the pixel; ma
 rasterisation (Figma vs Skia), which weighs most on small components. Next: try the compare on whole screens in P9
 (text is a smaller share there), and decide Q4.
 
+### How a screen pass goes (as done for H1)
+1. Outline the frame with use_figma (children, auto-layout, texts); build missing DS pieces in `lib/core/design/widgets`.
+2. A view widget that takes plain data (golden uses Figma's copy), a page that feeds it from the repositories.
+3. `get_screenshot` the light and dark frames at maxDimension = frame height, save under `test/figma_refs/screen-<id>-*.png`; masks for status bar and pictures go in `test/figma_refs/masks.txt` (then blank them in the ref to keep it small).
+4. Golden at the full frame size; `tool/pixel/compare_goldens.sh` until PASS; SCREENS.md row; commit.
+
 ## Commands
 - Regenerate tokens: `dart run tool/tokens/generate.dart` (after re-copying @moa/dc's tokens.json; keep the `$pin` line)
 - Tests (targeted): `flutter test test/theme test/goldens`; re-record: `flutter test test/goldens --update-goldens`
@@ -52,8 +58,8 @@ rasterisation (Figma vs Skia), which weighs most on small components. Next: try 
 ## P9 — screen passes
 
 - [x] 1. Android tab bar (Platform=Android): goldens L/D, 1.42 / 1.08, pass
-- [ ] 2. Shell with 5 tabs
-- [ ] 3. Home
+- [x] 2. Shell with 5 tabs: MoaTabBar in MainShell; /explore is a new tab route; Tickets=/events, Community=/clubs (+/network), Profile. Old pages end above the floating bar until their pass.
+- [~] 3. Home: H1 For you DONE in code (L 1.45 / D 1.46, full 393x2510 frame). Left: H0 Discover, H2 Following, H3 no clubs, H4 event day, H5 guest, H6/H7 notifications, H1A Android (the same feed on 412).
 - [ ] 4. Event detail
 - [ ] 5. Register flow (Razorpay sheet = approved diff; guidelines agree step)
 - [ ] 6. Tickets / my ticket
