@@ -14,7 +14,14 @@ class MoaAppBar extends StatelessWidget implements PreferredSizeWidget {
     this.action,
     this.onAction,
     this.actionLabel,
+    this.actions = const [],
+    this.inline = false,
   });
+
+  /// Style=Inline (the event page, E1): these actions (44 px each) sit at
+  /// the right; the title is centred between the back and them.
+  final bool inline;
+  final List<MoaAppBarIcon> actions;
 
   final String title;
 
@@ -55,10 +62,25 @@ class MoaAppBar extends StatelessWidget implements PreferredSizeWidget {
                     overflow: TextOverflow.ellipsis, style: MoaType.buttonMd.copyWith(color: c.ink)),
               ),
             ),
-            if (action != null) slot(action!, actionLabel ?? '', onAction) else const SizedBox(width: 44),
+            if (inline)
+              for (final a in actions) KeyedSubtree(key: a.key, child: slot(a.icon, a.label, a.onTap))
+            else if (action != null)
+              slot(action!, actionLabel ?? '', onAction)
+            else
+              const SizedBox(width: 44),
           ]),
         ),
       ),
     );
   }
+}
+
+/// One action of an inline [MoaAppBar].
+class MoaAppBarIcon {
+  const MoaAppBarIcon({required this.icon, required this.label, this.onTap, this.key});
+
+  final MoaIcons icon;
+  final String label;
+  final VoidCallback? onTap;
+  final Key? key;
 }

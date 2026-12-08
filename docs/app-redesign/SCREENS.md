@@ -15,6 +15,7 @@ H2: strip logos masked inside the ring (the ring is ours), post/event logos + po
 H6/H7: the status bar and the iOS gesture bar (system) only.
 H5: H0's masks moved down 110 px (the header is 6 shorter with the Sign in button; nudge 88 + gap 28).
 H4: status bar, next-event poster, post logo + poster.
+E1: status bar, gesture bar, poster art, emoji in the fact wells + highlight slots (Q6); dark also the sticky foot (Figma's dark frame lifts it 34 px: a slip, Q9).
 H1A: Android status bar + gesture bar (system), next-event poster, post logo + poster.
 
 
@@ -97,8 +98,8 @@ H1A: Android status bar + gesture bar (system), next-event poster, post logo + p
 
 | Frame | Theme | Node | Size | built | working | pixel light | pixel dark | scale | waits on backend | done in code | live |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| E1 · Event — upcoming, free | light | 531:21705 | 393x2353 |  |  |  | n/a |  |  |  |  |
-| E1 · Event — upcoming, free | dark | 531:21932 | 393x2353 |  |  | n/a |  |  |  |  |  |
+| E1 · Event — upcoming, free | light | 531:21705 | 393x2353 | ~ view + DS (EventDetailBody, moa_event.dart); not on the route yet |  | ✓ 1.82 | n/a |  |  |  |  |
+| E1 · Event — upcoming, free | dark | 531:21932 | 393x2353 | ~ |  | n/a | ✗ 2.29 (edges/colours exact; light-on-dark text, Q10) |  |  |  |  |
 | E2 · Event — paid online (iOS: pay on web) | light | 531:22060 | 393x1981 |  |  |  | n/a |  |  |  |  |
 | E2 · Event — paid online (iOS: pay on web) | dark | 531:22240 | 393x1981 |  |  | n/a |  |  |  |  |  |
 | E3 · Choose a ticket (sheet) | light | 535:22035 | 393x852 |  |  |  | n/a |  |  |  |  |

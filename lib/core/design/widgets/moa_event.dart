@@ -1,0 +1,497 @@
+import 'dart:ui' show ImageFilter;
+
+import 'package:finnet/core/design/moa_theme.dart';
+import 'package:finnet/core/design/widgets/moa_button.dart';
+import 'package:finnet/core/design/widgets/moa_icon.dart';
+import 'package:flutter/material.dart';
+
+/// Pieces of the event page (Figma E1, 531:21705).
+
+// Figma's two-line rows are 41 tall: a 19 px title over a 20 px line.
+TextStyle _rowTitle(BuildContext context) => MoaType.labelStrong.copyWith(height: 19 / 15, color: context.moa.ink);
+TextStyle _rowMeta(BuildContext context) => MoaType.postByline.copyWith(height: 20 / 13, color: context.moa.muted);
+
+/// A small grey tag under the poster ("Beginners welcome").
+class MoaTag extends StatelessWidget {
+  const MoaTag(this.label, {super.key});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.moa;
+    final style = MoaType.caption.copyWith(
+        fontWeight: FontWeight.w600, fontVariations: const [FontVariation('wght', 600)], height: 1.3, color: c.ink);
+    // Figma's DM Sans 12 runs ~1 px wider than Skia's cut; the tags hug their
+    // text and sit in a row, so round the way Figma does (113 / 76 / 63 for
+    // E1's three) to keep the next tag's edge within a pixel.
+    final painter = TextPainter(
+      text: TextSpan(text: label, style: style),
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+      maxLines: 1,
+    )..layout();
+    final width = (painter.width + 0.7).roundToDouble();
+    painter.dispose();
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: MoaSpace.s8, vertical: MoaSpace.s4),
+      decoration: BoxDecoration(color: c.subtle, borderRadius: BorderRadius.circular(4)),
+      child: SizedBox(width: width, height: 16, child: Text(label, maxLines: 1, softWrap: false, style: style)),
+    );
+  }
+}
+
+/// The organiser row: a rounded-square logo (or initials), the club's name,
+/// one line under it and an ink FOLLOW button.
+class MoaOrgRow extends StatelessWidget {
+  const MoaOrgRow({
+    super.key,
+    required this.name,
+    required this.meta,
+    this.logo,
+    this.onOpen,
+    this.followLabel,
+    this.onFollow,
+  });
+
+  final String name;
+  final String meta;
+  final ImageProvider? logo;
+  final VoidCallback? onOpen;
+
+  /// "Follow" / "Following"; null hides the button.
+  final String? followLabel;
+  final VoidCallback? onFollow;
+
+  static String initials(String name) {
+    // Titles ("Dr.", "Prof.") are not initials: Figma's "Dr. Anjali Menon" is AM.
+    final words = name
+        .trim()
+        .split(RegExp(r'\s+'))
+        .where((w) => w.isNotEmpty && !w.endsWith('.'))
+        .toList();
+    if (words.isEmpty) return '';
+    if (words.length == 1) return words.first.characters.take(2).toString().toUpperCase();
+    return (words[0].characters.first + words[1].characters.first).toUpperCase();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.moa;
+    return Row(children: [
+      Expanded(
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: onOpen,
+          child: Row(children: [
+            Container(
+              width: 40,
+              height: 40,
+              alignment: Alignment.center,
+              clipBehavior: Clip.antiAlias,
+              decoration: BoxDecoration(
+                color: c.sunken,
+                border: logo == null ? Border.all(color: c.line) : null,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: logo == null
+                  ? Text(initials(name), style: MoaType.bodyStrong.copyWith(color: c.ink))
+                  : Image(image: logo!, fit: BoxFit.cover, width: 40, height: 40),
+            ),
+            const SizedBox(width: MoaSpace.s12),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: _rowTitle(context)),
+                const SizedBox(height: MoaSpace.s2),
+                Text(meta, maxLines: 1, overflow: TextOverflow.ellipsis, style: _rowMeta(context)),
+              ]),
+            ),
+          ]),
+        ),
+      ),
+      if (followLabel != null) ...[
+        const SizedBox(width: MoaSpace.s12),
+        MoaButton(
+          key: const ValueKey('event-follow'),
+          label: followLabel!,
+          variant: MoaButtonVariant.ink,
+          size: MoaButtonSize.sm,
+          onPressed: onFollow,
+        ),
+      ],
+    ]);
+  }
+}
+
+/// "Event Info Tile": an emoji well, a label and a Bebas value.
+class MoaInfoTile extends StatelessWidget {
+  const MoaInfoTile({super.key, required this.emoji, required this.label, required this.value});
+
+  final String emoji;
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.moa;
+    return Container(
+      padding: const EdgeInsets.all(MoaSpace.s12),
+      decoration: BoxDecoration(
+        color: c.bg,
+        border: Border.all(color: c.ink),
+        borderRadius: BorderRadius.circular(MoaRadius.xl),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+        Container(
+          width: 32,
+          height: 32,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(color: c.subtle, borderRadius: BorderRadius.circular(MoaRadius.md)),
+          child: Text(emoji, style: MoaType.lede.copyWith(color: c.ink)),
+        ),
+        const SizedBox(height: 6),
+        SizedBox(
+          height: 20,
+          child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: MoaType.postByline.copyWith(color: c.muted)),
+        ),
+        const SizedBox(height: 6),
+        SizedBox(
+          height: 27,
+          child: Text(value.toUpperCase(),
+              maxLines: 1, overflow: TextOverflow.ellipsis, style: MoaType.cardTitle.copyWith(color: c.ink)),
+        ),
+      ]),
+    );
+  }
+}
+
+/// The facts grid: two tiles a row, 12 apart.
+class MoaInfoGrid extends StatelessWidget {
+  const MoaInfoGrid({super.key, required this.tiles});
+
+  final List<Widget> tiles;
+
+  @override
+  Widget build(BuildContext context) {
+    final rows = <Widget>[];
+    for (var i = 0; i < tiles.length; i += 2) {
+      if (rows.isNotEmpty) rows.add(const SizedBox(height: MoaSpace.s12));
+      rows.add(Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Expanded(child: tiles[i]),
+        const SizedBox(width: MoaSpace.s12),
+        Expanded(child: i + 1 < tiles.length ? tiles[i + 1] : const SizedBox.shrink()),
+      ]));
+    }
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: rows);
+  }
+}
+
+/// A section head without the side gutter (the event page is padded
+/// already): Bebas 30 title and an optional "Label ›" action.
+class MoaPlainSectionHead extends StatelessWidget {
+  const MoaPlainSectionHead({super.key, required this.title, this.action, this.onAction});
+
+  final String title;
+  final String? action;
+  final VoidCallback? onAction;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.moa;
+    return SizedBox(
+      height: 30,
+      child: Row(children: [
+        Expanded(
+          child: Semantics(
+            header: true,
+            child: Text(title.toUpperCase(),
+                maxLines: 1, overflow: TextOverflow.ellipsis, style: MoaType.sectionTitle.copyWith(color: c.ink)),
+          ),
+        ),
+        if (action != null) ...[
+          const SizedBox(width: MoaSpace.s8),
+          Semantics(
+            button: true,
+            label: action,
+            excludeSemantics: true,
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: onAction,
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                Text(action!, style: MoaType.labelStrong.copyWith(color: c.ink)),
+                const SizedBox(width: MoaSpace.s2),
+                MoaIcon(MoaIcons.chevronRight, size: 18, color: c.ink),
+              ]),
+            ),
+          ),
+        ],
+      ]),
+    );
+  }
+}
+
+/// One agenda slot: a mono time and the session (title + where), ruled
+/// under.
+class MoaAgendaSlot extends StatelessWidget {
+  const MoaAgendaSlot({super.key, required this.time, required this.title, this.place});
+
+  final String time;
+  final String title;
+  final String? place;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.moa;
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: MoaSpace.s12),
+      decoration: BoxDecoration(border: Border(bottom: BorderSide(color: c.line))),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        SizedBox(
+          width: 39,
+          child: Text(time, maxLines: 1, style: MoaType.monoMedium.copyWith(height: 18 / 13, color: c.muted)),
+        ),
+        const SizedBox(width: MoaSpace.s16),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(title, style: _rowTitle(context)),
+            if (place != null && place!.isNotEmpty) ...[
+              const SizedBox(height: MoaSpace.s2),
+              Text(place!, style: _rowMeta(context)),
+            ],
+          ]),
+        ),
+      ]),
+    );
+  }
+}
+
+/// A speaker card: round avatar (initials when no photo), name, role.
+class MoaSpeakerCard extends StatelessWidget {
+  const MoaSpeakerCard({super.key, required this.name, this.role, this.photo, this.onTap});
+
+  final String name;
+  final String? role;
+  final ImageProvider? photo;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.moa;
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: Container(
+        width: 112,
+        height: 156,
+        padding: const EdgeInsets.symmetric(horizontal: MoaSpace.s8, vertical: MoaSpace.s12),
+        decoration: BoxDecoration(border: Border.all(color: c.ink), borderRadius: BorderRadius.circular(MoaRadius.xl)),
+        child: OverflowBox(
+          alignment: Alignment.topCenter,
+          maxHeight: double.infinity,
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Container(
+            width: 56,
+            height: 56,
+            alignment: Alignment.center,
+            clipBehavior: Clip.antiAlias,
+            decoration: BoxDecoration(
+              color: c.sunken,
+              shape: BoxShape.circle,
+              border: photo == null ? Border.all(color: c.line) : null,
+            ),
+            child: photo == null
+                ? Text(MoaOrgRow.initials(name), style: MoaType.cardTitle.copyWith(color: c.ink))
+                : Image(image: photo!, fit: BoxFit.cover, width: 56, height: 56),
+          ),
+          const SizedBox(height: 6),
+          Text(name,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
+              style: MoaType.bodyStrong.copyWith(height: 20 / 14, color: c.ink)),
+          const SizedBox(height: 6),
+          // As drawn (Figma E1): a long role wraps to a second line that runs
+          // past the card's foot (Q9 in PROGRESS.md).
+          if (role != null)
+            Text(role!,
+                maxLines: 2,
+                overflow: TextOverflow.visible,
+                textAlign: TextAlign.center,
+                style: MoaType.postByline.copyWith(color: c.muted)),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+/// The venue card: a yellow map-pin well, the place and a line under it.
+class MoaVenueCard extends StatelessWidget {
+  const MoaVenueCard({super.key, required this.name, this.detail, this.icon = MoaIcons.mapPin, this.onTap});
+
+  final String name;
+  final String? detail;
+  final MoaIcons icon;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.moa;
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.all(MoaSpace.s16),
+        decoration: BoxDecoration(border: Border.all(color: c.ink), borderRadius: BorderRadius.circular(MoaRadius.xl)),
+        child: Row(children: [
+          Container(
+            width: 36,
+            height: 36,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(color: c.accent, borderRadius: BorderRadius.circular(MoaRadius.md)),
+            child: MoaIcon(icon, size: 20, color: c.onAccent),
+          ),
+          const SizedBox(width: MoaSpace.s12),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+              Text(name, maxLines: 2, overflow: TextOverflow.ellipsis, style: _rowTitle(context)),
+              if (detail != null && detail!.isNotEmpty) ...[
+                const SizedBox(height: MoaSpace.s2),
+                Text(detail!, maxLines: 2, overflow: TextOverflow.ellipsis, style: _rowMeta(context)),
+              ],
+            ]),
+          ),
+        ]),
+      ),
+    );
+  }
+}
+
+/// A "Need help?" row: icon, title + line, chevron.
+class MoaHelpRow extends StatelessWidget {
+  const MoaHelpRow({super.key, required this.icon, required this.title, required this.subtitle, this.onTap});
+
+  final MoaIcons icon;
+  final String title;
+  final String subtitle;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.moa;
+    return Semantics(
+      button: true,
+      label: title,
+      excludeSemantics: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: MoaSpace.s12),
+          child: Row(children: [
+            MoaIcon(icon, size: 20, color: c.muted),
+            const SizedBox(width: MoaSpace.s12),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(title, style: _rowTitle(context)),
+                const SizedBox(height: MoaSpace.s2),
+                Text(subtitle, style: _rowMeta(context)),
+              ]),
+            ),
+            const SizedBox(width: MoaSpace.s12),
+            MoaIcon(MoaIcons.chevronRight, size: 18, color: c.muted),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+/// The event page's sticky foot (Figma "sticky action"): an optional red
+/// deadline strip, then the price and the main button. Frosted, ruled on top.
+class MoaEventActionBar extends StatelessWidget {
+  const MoaEventActionBar({
+    super.key,
+    this.deadline,
+    this.deadlineTrailing,
+    required this.price,
+    this.priceNote,
+    required this.label,
+    required this.onPressed,
+    this.bottomInset,
+  });
+
+  final String? deadline;
+  final String? deadlineTrailing;
+  final String price;
+  final String? priceNote;
+  final String label;
+  final VoidCallback? onPressed;
+
+  /// Space under the button (the home indicator); defaults to the view's.
+  final double? bottomInset;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.moa;
+    final bottom = (bottomInset ?? MediaQuery.viewPaddingOf(context).bottom) + MoaSpace.s12;
+    return DecoratedBox(
+      decoration: const BoxDecoration(
+        boxShadow: [BoxShadow(color: Color(0x14000000), offset: Offset(0, -4), blurRadius: 16)],
+      ),
+      child: ClipRect(
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+          child: Container(
+            padding: EdgeInsets.fromLTRB(MoaSpace.s16, MoaSpace.s12, MoaSpace.s16, bottom),
+            decoration: BoxDecoration(
+              color: c.bg.withValues(alpha: 0.9),
+              border: Border(top: BorderSide(color: c.line)),
+            ),
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              if (deadline != null) ...[
+                Container(
+                  height: 36,
+                  padding: const EdgeInsets.symmetric(horizontal: MoaSpace.s12),
+                  decoration: BoxDecoration(color: c.vfBadBg, borderRadius: BorderRadius.circular(MoaRadius.md)),
+                  child: Row(children: [
+                    MoaIcon(MoaIcons.clock, size: 16, color: c.vfBadInk),
+                    const SizedBox(width: MoaSpace.s8),
+                    Expanded(
+                      child: Text(deadline!,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: MoaType.small.copyWith(fontWeight: FontWeight.w600, fontVariations: const [FontVariation('wght', 600)], height: 1.4, color: c.vfBadInk)),
+                    ),
+                    if (deadlineTrailing != null) ...[
+                      const SizedBox(width: MoaSpace.s8),
+                      Text(deadlineTrailing!, style: MoaType.postByline.copyWith(color: c.vfBadInk)),
+                    ],
+                  ]),
+                ),
+                const SizedBox(height: MoaSpace.s10),
+              ],
+              Row(children: [
+                Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                  SizedBox(height: 27, child: Text(price.toUpperCase(), style: MoaType.cardTitle.copyWith(color: c.ink))),
+                  if (priceNote != null)
+                    SizedBox(height: 20, child: Text(priceNote!, style: MoaType.postByline.copyWith(color: c.muted))),
+                ]),
+                const SizedBox(width: MoaSpace.s12),
+                Expanded(
+                  child: MoaButton(
+                    key: const ValueKey('event-action'),
+                    label: label,
+                    variant: MoaButtonVariant.ink,
+                    expand: true,
+                    onPressed: onPressed,
+                  ),
+                ),
+              ]),
+            ]),
+          ),
+        ),
+      ),
+    );
+  }
+}

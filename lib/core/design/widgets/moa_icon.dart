@@ -32,6 +32,9 @@ enum MoaIcons {
   megaphone,
   userPlus,
   trophy,
+  bookmark,
+  fileText,
+  message,
 }
 
 class MoaIcon extends StatelessWidget {

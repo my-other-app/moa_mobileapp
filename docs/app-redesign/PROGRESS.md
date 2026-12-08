@@ -25,7 +25,7 @@ rasterisation (Figma vs Skia), which weighs most on small components. Next: try 
 3. `get_screenshot` the light and dark frames at maxDimension = frame height, save under `test/figma_refs/screen-<id>-*.png`; masks for status bar and pictures go in `test/figma_refs/masks.txt` (then blank them in the ref to keep it small).
 4. Golden at the full frame size; `tool/pixel/compare_goldens.sh` until PASS; SCREENS.md row; commit.
 
-### Resume here (8 Dec, after H5 + H1A)
+### Resume here (8 Dec, after H5 + H1A + E1 view)
 - Next: step 4 Event detail, then register flow, tickets, explore, saved, profile, email sign-in. Batch 4 contracts: `moa_be_wt/scale-clubs-v2/docs/scale/BATCH4.md` (not deployed: mark "waits on deploy", treat 404/405 as "not on this server").
 - Helpers used for passes (scratch, not committed): blank the masks in a fresh ref (fill each masks.txt rect grey), per-tile diff listing, ink-row runs to find 1 px shifts. Run compare_goldens.sh twice right after --update-goldens (the first run can print a transient Traceback).
 - Text widths: DM Sans 12 in Figma runs ~1 px wider than Skia's opsz-14 cut; hug-width boxes that cascade (club strip) round with ceil(w + 0.5).
@@ -66,7 +66,7 @@ rasterisation (Figma vs Skia), which weighs most on small components. Next: try 
 - [x] 1. Android tab bar (Platform=Android): goldens L/D, 1.42 / 1.08, pass
 - [x] 2. Shell with 5 tabs: MoaTabBar in MainShell; /explore is a new tab route; Tickets=/events, Community=/clubs (+/network), Profile. Old pages end above the floating bar until their pass.
 - [x] 3. Home: H1 For you DONE in code (L 1.45 / D 1.46, full 393x2510 frame). H0 Discover DONE in code (L 1.45 / D 1.56, 393x2265; new DS: MoaLocationChip, MoaQuickFilterChip, MoaSectionHead, MoaTopicTile, MoaPopularClubCard, MoaRail; topic/* colours + 6 type styles added to tokens.app.json). H2 Following + H3 no clubs DONE in code (L 1.76 / D 1.92; L 1.54 / D 1.55; MoaClubAvatar, MoaClubBubble, MoaFollowRow; followedClubsProvider). H6/H7 Notifications DONE in code (L 1.45 / D 1.71; L 0.90 / D 1.02; MoaAppBar, MoaNotificationItem, MoaListSectionHead; Lucide icons per type replace the emoji). H4 event day DONE in code (L 1.60 / D 1.54; MoaLiveBanner, MoaAgendaCard; eventAgendaProvider + eventLiveBannerProvider, read once per visit — the event page's live stream is not reused on Home). H5 guest DONE in code (L 1.54 / D 1.67; MoaSignInNudge, header's ink Sign in button; signed out the three tabs show, For you / Following open sign-in). H1A Android DONE in code (L 1.42 / D 1.31; event post poster is square up to 361 tall, then 361 — Figma's 380x361 on 412). Home done.
-- [ ] 4. Event detail
+- [~] 4. Event detail: E1 view built (`lib/features/events/presentation/redesign/event_detail_view.dart` EventDetailBody + `lib/core/design/widgets/moa_event.dart`: MoaTag, MoaOrgRow, MoaInfoTile/Grid, MoaPlainSectionHead, MoaAgendaSlot, MoaSpeakerCard, MoaVenueCard, MoaHelpRow, MoaEventActionBar; MoaAppBar inline + actions; icons bookmark/fileText/message). Golden L 1.82 PASS / D 2.29 (every edge within 1 px, colours exact; Skia draws light text on dark ~0.3 px bolder than Figma). NOT yet on the route: IndividualEventPage (3.5k lines) still draws the old body; next = feed EventDetailBody + MoaEventActionBar from `_page` in its build (keep its sheets/handlers), save via batch 4 item 6.
 - [ ] 5. Register flow (Razorpay sheet = approved diff; guidelines agree step)
 - [ ] 6. Tickets / my ticket
 - [ ] 7. Explore (city list, optional "Use my location")
@@ -76,6 +76,9 @@ rasterisation (Figma vs Skia), which weighs most on small components. Next: try 
 - [ ] 11. The rest
 
 ## Questions for the owner (open)
+
+- **Q9 E1 slips.** (a) Figma's dark E1 lifts the sticky foot 34 px above the gesture bar while light runs it to the bottom; the app follows light, dark ref masked there. (b) Speaker card roles wrap to a 2nd line that runs past the card's foot ("Android engineer"); built as drawn (overflow visible). Grow the cards instead?
+- **Q10 Dark text weight.** flutter_test's Skia draws light-on-dark text ~0.3 px bolder than Figma's export (glyph widths and positions match). Text-heavy dark screens land above 2.0 (E1 dark 2.29, light 1.82) with geometry and colours exact. Accept a dark-mode bar of 2.5, or keep 2.0 and leave those rows open?
 
 - **Q5 Discover's extra rails (H0).** Figma's Discover shows the place, WHAT'S ON, quick filters, event posts + "See all N events", topics and popular clubs only. The old page also had "From clubs you follow", This week, Clubs near / More clubs, Online, Popular and the clubs' latest posts. Default taken: follow Figma; posts = near events (else this week, else popular), clubs = near + further + most followed in one rail; the other rails are reachable through quick filters, the Following tab and Community. Quick filters keep "Near me" and "Calendar" after Figma's four (scroll). Topic tiles show the topic's image only when the server sends `icon_type: image` (no topic art exists on the server yet), otherwise the #edf0f7 tile. "18 events · 6 clubs near you this month": the server's counts are upcoming, so the app says "… near you" without "this month". OK?
 
