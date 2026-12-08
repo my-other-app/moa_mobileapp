@@ -87,7 +87,8 @@ rasterisation (Figma vs Skia), which weighs most on small components. Next: try 
   **E5 DONE in code (11 Dec)**: L 1.53 / D 2.10. `payments/presentation/redesign/checkout_view.dart` (CheckoutView, CheckoutMethod upiApp/upiId/card/netbanking, CheckoutMethodRow, pay foot) + `checkout_page.dart` (CheckoutPage.open; event date/place/poster from eventPageDetailsProvider). The form opens it when the registration owes money (not where the phone can't sell: straight to the blocked failure); Pay runs RegistrationCheckout.pay with `method` → Razorpay `prefill.method` (upi/card/netbanking). Razorpay closed without paying: the checkout stays ("try again or pick another way"); back: the form's "place is held" note. Icons smartphone/wallet/creditCard/building/lock. Differences: no "Platform fee" line (no such field; lines = ticket × 1, code discount, add-ons; total = the server's pay_amount); "UPI ID" opens Razorpay at UPI (the VPA is typed in Razorpay's sheet).
   **E5A DONE in code (11 Dec)**: L 1.35 / D 1.91. MoaAppBar `android` (Platform=Android: 64 tall, Lucide arrow-left, title cardTitle 26 left at 52; actions on the right); CheckoutPage passes it on Android. Other pages keep the iOS bar until their Android passes.
   **E7 DONE in code (11 Dec)**: L 1.93 / D 2.26. `payments/presentation/redesign/payment_failed_view.dart` on the now-public MoaResultScaffold (`title` gives a back bar). RegistrationCheckout.pay `onDeclined`: a Razorpay error other than PAYMENT_CANCELLED hands its reason (responseBody error.description/reason, else message); CheckoutPage then shows E7 in place; Try again pays again, Pay another way / back returns to the ways to pay. Icon xCircle. Differences: the lede can't say why or how long the spot is held (Razorpay doesn't say "your bank declined"; no hold-time field): "The payment didn’t complete. Your spot is still held — try again or pay another way."; Reason row only when Razorpay gives one.
-  E6 (payment pending, "Waiting for your UPI app" with the request's expiry) NOT built: with Razorpay's standard sheet the UPI wait happens inside Razorpay's sheet; the app only sees success/failure, then its own "confirming" dialog. Q13.
+  **E6 DONE in code (12 Dec, Q13 (a))**: "Waiting for your UPI app" is Razorpay's own screen (approved difference). The app's confirming step (`showConfirmingPayment`) is now a full screen in E6's look (`payments/presentation/redesign/confirming_payment_view.dart`: clock badge, Bebas title, lede, "Checking with Razorpay" spinner row while it waits, summary card with event / amount / paying with when the caller knows them (the form does), OK foot when still confirming). Keys/copy unchanged (tests pass). Golden `app-E6-confirming-payment` L/D (no Figma ref: our copy).
+  Earlier: E6 NOT built: with Razorpay's standard sheet the UPI wait happens inside Razorpay's sheet; the app only sees success/failure, then its own "confirming" dialog. Q13.
 - [ ] 6. Tickets / my ticket
 - [ ] 7. Explore (city list, optional "Use my location")
 - [ ] 8. Saved events
@@ -123,9 +124,16 @@ Contracts: `moa_be_wt/scale-clubs-v2/docs/scale/BATCH4.md`. Not deployed: each c
 - **Q12:** keep "Refundable until 48 hours before the event (gateway fee kept)". The backend adds `paid_self_cancel` + `paid_self_cancel_until` to `/events/info` in batch 6.
 - Accepted differences: E8 without "· UPI", the generated poster (E8 thumb), E9 without the review-time line, the 44 px club logo.
 
+## Owner answers (12 Dec)
+
+- **Q13 (a):** E6 "Waiting for your UPI app" is Razorpay's own screen, an approved difference like the sheet. The app's "confirming your payment" dialog is restyled in E6's look.
+- E4 / E11 / E5 / E7 differences accepted.
+- **Payouts:** clubs without their own Razorpay keys are paid out by the platform. No app screen changes; the ticket self-cancel refund note stays "gateway fee kept".
+- Backend batch 6 (`moa_be_wt/scale-clubs-v2/docs/scale/BATCH6.md`) puts `paid_self_cancel` + `paid_self_cancel_until` on `/events/info`.
+
 ## Questions for the owner (open)
 
-- **Q13 E6 "Waiting for your UPI app".** Razorpay's standard sheet runs the UPI request (and its timer) itself; the app gets no "request sent / expires at" event. Options: (a) treat E6 as Razorpay's own screen (approved difference, like the sheet), and restyle the app's existing "we're confirming your payment" dialog in E6's look instead; (b) move to Razorpay's S2S/Custom UPI flow so the app can draw E6 (backend + Razorpay work). Default if no answer: (a).
+- (answered 12 Dec) **Q13 E6 "Waiting for your UPI app".** Razorpay's standard sheet runs the UPI request (and its timer) itself; the app gets no "request sent / expires at" event. Options: (a) treat E6 as Razorpay's own screen (approved difference, like the sheet), and restyle the app's existing "we're confirming your payment" dialog in E6's look instead; (b) move to Razorpay's S2S/Custom UPI flow so the app can draw E6 (backend + Razorpay work). Default if no answer: (a).
 
 - (answered 11 Dec) Q11, Q12.
 

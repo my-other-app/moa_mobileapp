@@ -922,8 +922,19 @@ class _EventFormPageState extends ConsumerState<EventFormPage> {
                   name: _nameController.text.trim(),
                   email: _emailController.text.trim(),
                   phone: _phoneController.text.trim(),
-                  whileConfirming: (confirming) =>
-                      showConfirmingPayment(context, confirming),
+                  whileConfirming: (confirming) => showConfirmingPayment(
+                      context, confirming,
+                      summary: _eventName == null
+                          ? null
+                          : ConfirmingPaymentSummary(
+                              eventName: _eventName!,
+                              amount: formatRupees(due),
+                              payingWith: switch (method) {
+                                'upi' => 'UPI',
+                                'card' => 'Card',
+                                'netbanking' => 'Net banking',
+                                _ => null,
+                              })),
                 );
             // The app's checkout (Figma E5) first, then Razorpay's sheet at
             // the way chosen. Not where the phone can't sell the event: the

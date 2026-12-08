@@ -7,7 +7,7 @@ Columns follow MASTER_PLAN.md's definition of done: **built** in the new design 
 
 Mark: ✓ done · ~ partly · blank = not yet. Frame IDs are the Figma node IDs (light / dark).
 
-Progress: 38 / 236 rows done in code (H0–H7, H1A, E1–E5, E5A, E7–E9, E11 light + dark).
+Progress: 40 / 236 rows done in code (H0–H7, H1A, E1–E5, E5A, E7–E9, E11 light + dark, E6 as Razorpay's screen + our confirming page, Q13).
 
 Masks (approved differences, `test/figma_refs/masks.txt`): the iOS status bar (system) and pictures (club logos, posters, which are data). The club post's 🔥 has no emoji font in flutter_test (a device draws it).
 H0: topic tiles masked whole (the art fills the tile; topic art is data), club card logos masked; the club cards' topic emoji (🚀 💡 🧑‍💻 🤖) are not masked and count in the mean.
@@ -108,8 +108,8 @@ H1A: Android status bar + gesture bar (system), next-event poster, post logo + p
 | E4 · Registration — questions | dark | 579:22677 | 393x852 | ✓ | ✓ register API + questions/conditions | n/a | ✓ 1.97 | ✓ one event's questions |  | ✓ |  |
 | E5 · Checkout — UPI first | light | 535:22295 | 393x852 | ✓ CheckoutPage between the form and Razorpay (order, PAY WITH methods, Pay ₹ with UPI); Razorpay's sheet = approved diff | ✓ registration order + Razorpay prefill.method | ✓ 1.53 | n/a | ✓ one order | G12 | ✓ |  |
 | E5 · Checkout — UPI first | dark | 535:22407 | 393x852 | ✓ | ✓ registration order + Razorpay prefill.method | n/a | ✓ 2.10 | ✓ one order | G12 | ✓ |  |
-| E6 · Payment pending | light | 537:22657 | 393x852 |  |  |  | n/a |  | D7, G12 |  |  |
-| E6 · Payment pending | dark | 537:22740 | 393x852 |  |  | n/a |  |  | D7, G12 |  |  |
+| E6 · Payment pending | light | 537:22657 | 393x852 | ✓ | ✓ | approved diff (Q13) | n/a | n/a | D7, G12 | ✓ |  |
+| E6 · Payment pending | dark | 537:22740 | 393x852 | ✓ | ✓ | n/a | approved diff (Q13) | n/a | D7, G12 | ✓ |  |
 | E7 · Payment failed | light | 537:22774 | 393x852 | ✓ CheckoutPage shows PaymentFailedView when Razorpay refuses (not on a close): reason, way tried, Try again / Pay another way | ✓ Razorpay failure code + description | ✓ 1.93 | n/a | ✓ one order | D8 | ✓ |  |
 | E7 · Payment failed | dark | 537:22858 | 393x852 | ✓ | ✓ Razorpay failure code + description | n/a | ✓ 2.26 | ✓ one order | D8 | ✓ |  |
 | E8 · You’re in | light | 537:22891 | 393x852 | ✓ RegSuccessfullPage (RegistrationDoneView; View ticket / Add to calendar, no auto-move) | ✓ form answer + event page provider | ✓ 1.87 | n/a | ✓ one event |  | ✓ |  |
