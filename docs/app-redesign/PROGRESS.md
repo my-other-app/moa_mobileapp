@@ -8,7 +8,7 @@ Plan: `moa_mobileapp/docs/redesign/MASTER_PLAN.md` (P8 then P9). Gap list: PARIT
 - [x] Tokens pinned: `tokens/dc/tokens.json` (@moa/dc, moa_web 0cce6f6) + `tokens/app/tokens.app.json` (Figma-only values)
 - [x] Fonts: DM Sans opsz 14 (cut from the bundled variable font, wght axis kept), IBM Plex Mono 400/500/600, licences
 - [x] Generator `tool/tokens/generate.dart` → `lib/core/design/tokens.g.dart` + staleness test
-- [ ] ThemeData light/dark + `MoaTokens` ThemeExtension, ThemeMode.system
+- [x] ThemeData light/dark (`MoaTheme`) + `MoaColors`/`MoaShadows` ThemeExtensions, ThemeMode.system (legacy look kept in both modes until P9, see Q1)
 - [ ] Golden harness + primitives (button, search field, chip, card, tab bar)
 - [ ] Figma refs + `tool/pixel/pixel_compare.py`
 - [ ] SCREENS.md
@@ -21,4 +21,6 @@ Plan: `moa_mobileapp/docs/redesign/MASTER_PLAN.md` (P8 then P9). Gap list: PARIT
 
 ## Questions for the owner
 
-(none yet)
+- **Q1 Dark mode before screens are converted.** `ThemeMode.system` is on, but both `theme` and `darkTheme` are still the legacy ThemeData (with light/dark redesign tokens attached), so screens not yet redesigned never render half-dark. Converted screens wrap in `MoaThemeScope`. Default: swap the app to `MoaTheme.light()/dark()` as the last P9 step, before the one store release. OK?
+- **Q2 App-only tokens upstream.** 22 colours, 8 sizes, 8 shadows and 10 type styles the app's Figma components use are not in @moa/dc `tokens.json` (list: `tokens/app/tokens.app.json`). Default: keep them app-side; propose moving them into @moa/dc so the app copies one file. OK?
+- **Q3 Muted grey vs Figma.** Figma's `color/text/muted` is still #636b78; the app uses #6b7280 (owner decision). Golden-vs-Figma diffs on muted text are expected and accepted.

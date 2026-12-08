@@ -58,6 +58,8 @@ app.*.map.json
 
 # Generated files
 *.g.dart
+# Checked in: made from tokens/ by tool/tokens/generate.dart; test/theme checks it.
+!lib/core/design/tokens.g.dart
 
 # Shared web UI package — its own repo (github.com/my-other-app/moa_ui).
 # Checked out here only for local cross-app work; slated to move into the
