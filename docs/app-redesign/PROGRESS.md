@@ -9,18 +9,39 @@ Plan: `moa_mobileapp/docs/redesign/MASTER_PLAN.md` (P8 then P9). Gap list: PARIT
 - [x] Fonts: DM Sans opsz 14 (cut from the bundled variable font, wght axis kept), IBM Plex Mono 400/500/600, licences
 - [x] Generator `tool/tokens/generate.dart` → `lib/core/design/tokens.g.dart` + staleness test
 - [x] ThemeData light/dark (`MoaTheme`) + `MoaColors`/`MoaShadows` ThemeExtensions, ThemeMode.system (legacy look kept in both modes until P9, see Q1)
-- [ ] Golden harness + primitives (button, search field, chip, card, tab bar)
-- [ ] Figma refs + `tool/pixel/pixel_compare.py`
-- [ ] SCREENS.md
+- [x] Golden harness `test/goldens/harness.dart` (frame size at 1x, light/dark, fonts loaded, real shadows, frozen clock 11 Dec 2026 10:15) + primitives in `lib/core/design/widgets`: MoaButton, MoaChip, MoaSearchField, MoaNextEventCard, MoaTabBar (iOS), MoaIcon; 22 goldens
+- [x] Figma refs at 1x in `test/figma_refs` (15 PNGs, 168 KB) + `tool/pixel/pixel_compare.py` / `compare_goldens.sh` (club script + alpha flattening, small-image offsets, exact-colour check)
+- [x] SCREENS.md: 119 frames + 117 dark = 236 rows, waits-on-backend from PARITY.md §1; primitives table with results
+
+### Golden vs Figma (mean diff, bar 2.0)
+Buttons 5.7–6.5, chips 4.9 / 8.4, search 3.6–5.0, next-event card 3.4 / 3.0 (dark), tab bar 2.3 / 1.3 (dark).
+No tile off by more than ±1 px; borders, fills and radii match to the pixel; main colours exact. The rest is text
+rasterisation (Figma vs Skia), which weighs most on small components. Next: try the compare on whole screens in P9
+(text is a smaller share there), and decide Q4.
+
+## Commands
+- Regenerate tokens: `dart run tool/tokens/generate.dart` (after re-copying @moa/dc's tokens.json; keep the `$pin` line)
+- Tests (targeted): `flutter test test/theme test/goldens`; re-record: `flutter test test/goldens --update-goldens`
+- Compare: `PYTHON=<python with Pillow> tool/pixel/compare_goldens.sh`
+
+## Next (P9)
+- Android tab bar (Platform=Android 412x118) and the rest of DS / 14 Mobile app (App Bar, List Row, Sheet Header, Ticket List Item, …)
+- Screens wave by wave per PARITY.md §9, each with a 393x852 golden + Figma ref light/dark
 
 ## Facts found
 
 - Figma phone frames are **393x852** (iOS) and **412x915** (Android, section K), not 390x844. No tablet frames on page 420:1621. The golden harness uses 393x852 and 412x915.
 - DM Sans variable font's default opsz is 9; @moa/dc renders at opsz 14, so the app ships a pinned opsz-14 cut (family `DMSans14`).
 - App buttons in Figma (Mobile Button 516:3759) use Bebas Neue 20/18, not DM Sans.
+- Figma keeps icon strokes at 2 px when an icon is resized (16/18/22), so icons are path data with the stroke scaled back.
+- The Design System masters only render light; dark refs come from instances in the · Dark frames (H1 tab bar, card, search).
+- The Mobile Chip · Selected master exports with a #808080 border: its raw paint under `color/border/strong` is stale; instances in frames are #111827.
+- flutter_test draws shadows as solid blocks by default; the harness switches real shadows on (`withRealShadows`).
+- `*.g.dart` is gitignored; `lib/core/design/tokens.g.dart` has an exception so it is checked in.
 
 ## Questions for the owner
 
 - **Q1 Dark mode before screens are converted.** `ThemeMode.system` is on, but both `theme` and `darkTheme` are still the legacy ThemeData (with light/dark redesign tokens attached), so screens not yet redesigned never render half-dark. Converted screens wrap in `MoaThemeScope`. Default: swap the app to `MoaTheme.light()/dark()` as the last P9 step, before the one store release. OK?
 - **Q2 App-only tokens upstream.** 22 colours, 8 sizes, 8 shadows and 10 type styles the app's Figma components use are not in @moa/dc `tokens.json` (list: `tokens/app/tokens.app.json`). Default: keep them app-side; propose moving them into @moa/dc so the app copies one file. OK?
+- **Q4 Pixel bar on small components.** Text rasterisation alone keeps buttons/chips at mean 5–6 even with geometry and colours exact. Default: hold primitives to ±1 px + exact tokens + mean ≤ 2.0 on whole screens (as the club dashboard does), and report component means as information. OK?
 - **Q3 Muted grey vs Figma.** Figma's `color/text/muted` is still #636b78; the app uses #6b7280 (owner decision). Golden-vs-Figma diffs on muted text are expected and accepted.
