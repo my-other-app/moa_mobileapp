@@ -1,0 +1,104 @@
+import 'package:flutter/material.dart';
+
+import '../moa_theme.dart';
+import 'moa_icon.dart';
+
+/// Figma "Mobile Search Bar" (516:3856): 42 tall, sunken fill and field border;
+/// on focus a surface fill and ink border. The "Search" action is optional
+/// (Home's bar has none).
+class MoaSearchField extends StatefulWidget {
+  const MoaSearchField({
+    super.key,
+    this.hint = 'Search events, clubs',
+    this.controller,
+    this.onSubmitted,
+    this.actionLabel,
+    this.onAction,
+    this.readOnly = false,
+    this.onTap,
+    this.debugFocused,
+  });
+
+  final String hint;
+  final TextEditingController? controller;
+  final ValueChanged<String>? onSubmitted;
+  final String? actionLabel;
+  final VoidCallback? onAction;
+
+  /// Home's bar only opens search: read-only with [onTap].
+  final bool readOnly;
+  final VoidCallback? onTap;
+  final bool? debugFocused;
+
+  @override
+  State<MoaSearchField> createState() => _MoaSearchFieldState();
+}
+
+class _MoaSearchFieldState extends State<MoaSearchField> {
+  final _focus = FocusNode();
+
+  @override
+  void initState() {
+    super.initState();
+    _focus.addListener(() => setState(() {}));
+  }
+
+  @override
+  void dispose() {
+    _focus.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.moa;
+    final focused = widget.debugFocused ?? _focus.hasFocus;
+    return Container(
+      height: 42,
+      padding: const EdgeInsets.only(left: MoaSpace.s14, right: MoaSpace.s6),
+      decoration: BoxDecoration(
+        color: focused ? c.bg : c.sunken,
+        border: Border.all(color: focused ? c.ink : c.fieldLine),
+        borderRadius: BorderRadius.circular(MoaRadius.md),
+      ),
+      child: Row(
+        children: [
+          MoaIcon(MoaIcons.search, size: 18, color: c.muted),
+          const SizedBox(width: MoaSpace.s8),
+          Expanded(
+            child: TextField(
+              controller: widget.controller,
+              focusNode: _focus,
+              readOnly: widget.readOnly,
+              onTap: widget.onTap,
+              onSubmitted: widget.onSubmitted,
+              textInputAction: TextInputAction.search,
+              style: MoaType.fieldValue.copyWith(color: c.ink),
+              cursorColor: c.ink,
+              decoration: InputDecoration.collapsed(
+                hintText: widget.hint,
+                hintStyle: MoaType.fieldValue.copyWith(color: c.text),
+              ).copyWith(filled: false),
+            ),
+          ),
+          if (widget.actionLabel != null) ...[
+            const SizedBox(width: MoaSpace.s8),
+            GestureDetector(
+              onTap: widget.onAction,
+              child: Container(
+                height: 32,
+                padding: const EdgeInsets.symmetric(horizontal: MoaSpace.s12),
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: focused ? c.line : null,
+                  borderRadius: BorderRadius.circular(MoaRadius.sm),
+                ),
+                child: Text(widget.actionLabel!, style: MoaType.chipLabel.copyWith(color: c.ink)),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
