@@ -41,6 +41,7 @@ class RegistrationCheckout {
     required String email,
     required String phone,
     bool sellable = true,
+    String? method,
     PaidCheck? isPaidNow,
     Future<CheckoutResult> Function(Future<CheckoutResult> confirming)?
         whileConfirming,
@@ -84,6 +85,7 @@ class RegistrationCheckout {
       name: name,
       email: email,
       phone: phone,
+      method: method,
     ));
     try {
       return Either.right(await completer.future);

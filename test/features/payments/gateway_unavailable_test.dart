@@ -10,6 +10,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
 import '../events/events_fakes.dart';
+import 'package:finnet/features/payments/presentation/redesign/checkout_view.dart';
+
 import 'razorpay_flow_fakes.dart';
 
 /// The words a paused club payment account comes with.
@@ -118,6 +120,9 @@ void main() {
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
+    // The app's checkout (Figma E5): Pay asks for the order.
+    await tester.tap(find.byKey(CheckoutView.payKey));
     await tester.pumpAndSettle();
 
     expect(api.sent('POST', '/events/registration/7/register'), hasLength(1));

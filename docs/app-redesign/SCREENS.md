@@ -7,7 +7,7 @@ Columns follow MASTER_PLAN.md's definition of done: **built** in the new design 
 
 Mark: ✓ done · ~ partly · blank = not yet. Frame IDs are the Figma node IDs (light / dark).
 
-Progress: 32 / 236 rows done in code (H0–H7, H1A, E1–E4, E8, E9, E11 light + dark).
+Progress: 34 / 236 rows done in code (H0–H7, H1A, E1–E5, E8, E9, E11 light + dark).
 
 Masks (approved differences, `test/figma_refs/masks.txt`): the iOS status bar (system) and pictures (club logos, posters, which are data). The club post's 🔥 has no emoji font in flutter_test (a device draws it).
 H0: topic tiles masked whole (the art fills the tile; topic art is data), club card logos masked; the club cards' topic emoji (🚀 💡 🧑‍💻 🤖) are not masked and count in the mean.
@@ -106,8 +106,8 @@ H1A: Android status bar + gesture bar (system), next-event poster, post logo + p
 | E3 · Choose a ticket (sheet) | dark | 535:22133 | 393x852 | ✓ | ✓ | n/a | ✓ 1.23 | ✓ one event's types | B4#4 note (waits on deploy) | ✓ |  |
 | E4 · Registration — questions | light | 535:22157 | 393x852 | ✓ EventFormPage on MoaFormPage (step header, profile fields off the page when the profile gives them, questions as DS text fields/chips, ink sticky button over the grass) | ✓ register API + questions/conditions | ✓ 1.39 | n/a | ✓ one event's questions |  | ✓ |  |
 | E4 · Registration — questions | dark | 579:22677 | 393x852 | ✓ | ✓ register API + questions/conditions | n/a | ✓ 1.97 | ✓ one event's questions |  | ✓ |  |
-| E5 · Checkout — UPI first | light | 535:22295 | 393x852 |  |  |  | n/a |  | G12 |  |  |
-| E5 · Checkout — UPI first | dark | 535:22407 | 393x852 |  |  | n/a |  |  | G12 |  |  |
+| E5 · Checkout — UPI first | light | 535:22295 | 393x852 | ✓ CheckoutPage between the form and Razorpay (order, PAY WITH methods, Pay ₹ with UPI); Razorpay's sheet = approved diff | ✓ registration order + Razorpay prefill.method | ✓ 1.53 | n/a | ✓ one order | G12 | ✓ |  |
+| E5 · Checkout — UPI first | dark | 535:22407 | 393x852 | ✓ | ✓ registration order + Razorpay prefill.method | n/a | ✓ 2.10 | ✓ one order | G12 | ✓ |  |
 | E6 · Payment pending | light | 537:22657 | 393x852 |  |  |  | n/a |  | D7, G12 |  |  |
 | E6 · Payment pending | dark | 537:22740 | 393x852 |  |  | n/a |  |  | D7, G12 |  |  |
 | E7 · Payment failed | light | 537:22774 | 393x852 |  |  |  | n/a |  | D8 |  |  |

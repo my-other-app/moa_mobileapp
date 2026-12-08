@@ -44,6 +44,10 @@ import 'package:finnet/shared/widgets/app_spinner.dart';
 import 'package:finnet/core/design/moa_theme.dart';
 import 'package:finnet/core/design/widgets/moa_button.dart';
 import 'package:finnet/core/design/widgets/moa_form.dart';
+import 'package:finnet/core/error/either.dart';
+import 'package:finnet/features/payments/payment_confirmation.dart' show CheckoutResult;
+import 'package:finnet/features/payments/presentation/redesign/checkout_page.dart';
+import 'package:finnet/features/payments/presentation/redesign/checkout_view.dart' show CheckoutLine;
 import 'package:finnet/features/events/presentation/redesign/guidelines_view.dart';
 
 class EventFormPage extends ConsumerStatefulWidget {
@@ -487,6 +491,23 @@ class _EventFormPageState extends ConsumerState<EventFormPage> {
         'Check your details${what.isEmpty ? '' : ' for $what'}.');
   }
 
+  /// The order as the checkout lists it: the ticket, a code's discount,
+  /// the add-ons (as the summary under the form says them).
+  List<CheckoutLine> _checkoutLines() {
+    final type = _chosenType;
+    final quote = type != null &&
+            (_quote?.ticketTypeId == null || _quote?.ticketTypeId == type.id)
+        ? _quote
+        : null;
+    final addOns = _confirmsEach ? 0.0 : picksTotal(_catalog, _picks);
+    return [
+      if (type != null) ('${type.name} × 1', priceLabel(quote?.price ?? type.price)),
+      if (quote != null && quote.discount > 0)
+        ('Code ${quote.code}', '−${formatRupees(quote.discount)}'),
+      if (addOns > 0) ('Add-ons', formatRupees(addOns)),
+    ];
+  }
+
   String get _onPhone => _profileHidden
       ? 'On ${_phoneController.text}.'
       : 'On the phone number above.';
@@ -889,18 +910,45 @@ class _EventFormPageState extends ConsumerState<EventFormPage> {
             return;
           }
           if (due > 0) {
-            final outcome = await RegistrationCheckout.pay(
-              repository: ref.read(paymentRepositoryProvider),
-              eventId: _eventId!,
-              sellable: _sellable,
-              registrationId: registrationId as String,
-              name: _nameController.text.trim(),
-              email: _emailController.text.trim(),
-              phone: _phoneController.text.trim(),
-              whileConfirming: (confirming) =>
-                  showConfirmingPayment(context, confirming),
-            );
+            Future<Result<CheckoutResult>> payWith(String? method) =>
+                RegistrationCheckout.pay(
+                  repository: ref.read(paymentRepositoryProvider),
+                  eventId: _eventId!,
+                  sellable: _sellable,
+                  method: method,
+                  registrationId: registrationId as String,
+                  name: _nameController.text.trim(),
+                  email: _emailController.text.trim(),
+                  phone: _phoneController.text.trim(),
+                  whileConfirming: (confirming) =>
+                      showConfirmingPayment(context, confirming),
+                );
+            // The app's checkout (Figma E5) first, then Razorpay's sheet at
+            // the way chosen. Not where the phone can't sell the event: the
+            // checkout says why straight away.
+            final outcome = _sellable
+                ? await CheckoutPage.open(
+                    context,
+                    CheckoutPage(
+                      eventId: _eventId!,
+                      eventName: _eventName,
+                      lines: _checkoutLines(),
+                      total: formatRupees(due),
+                      stepLabel: _stepCount > 1
+                          ? 'Step $_stepCount of $_stepCount · Pay'
+                          : null,
+                      pay: (m) => payWith(m.razorpay),
+                    ))
+                : await payWith(null);
             if (!mounted) return;
+            if (outcome == null) {
+              ScaffoldMessenger.of(context)
+                ..hideCurrentSnackBar()
+                ..showSnackBar(
+                const SnackBar(content: Text('Payment not completed. Your place is held — tap Continue to pay.')),
+              );
+              return;
+            }
             if (outcome.isLeft) {
               showPaymentFailure(context, outcome.left);
               return;

@@ -13,6 +13,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
 import '../events/events_fakes.dart';
+import 'package:finnet/features/payments/presentation/redesign/checkout_view.dart';
+
 import 'razorpay_flow_fakes.dart';
 
 Future<void> _settle(WidgetTester tester, [int times = 8]) async {
@@ -324,6 +326,9 @@ void main() {
 
       await tester.tap(find.text('Continue'));
       await tester.pumpAndSettle();
+      // The app's checkout (Figma E5), then Razorpay's sheet.
+      await tester.tap(find.byKey(CheckoutView.payKey));
+      await tester.pumpAndSettle();
 
       expect(api.sent('POST', '/events/registration/7/register'),
           hasLength(1));
@@ -331,6 +336,8 @@ void main() {
           (api.sent('POST', '/payments/orders').single.data as Map)['payload'],
           {'event_id': 7, 'event_registration_id': 'reg-1'});
       expect(sheet.opened.single['amount'], 25000);
+      // Opened at the way chosen on the checkout: any UPI app first.
+      expect((sheet.opened.single['prefill'] as Map)['method'], 'upi');
       expect(api.sent('POST', '/payments/verify'), hasLength(1));
       expect(went, ['/events/registration-success']);
     });
@@ -344,6 +351,15 @@ void main() {
       final went = await pumpForm(tester);
 
       await tester.tap(find.text('Continue'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(CheckoutView.payKey));
+      await tester.pumpAndSettle();
+      // The checkout stays, to try again or another way; back, the form.
+      expect(
+          find.text('Payment not completed. Your place is held — try again '
+              'or pick another way.'),
+          findsOneWidget);
+      Navigator.of(tester.element(find.byKey(CheckoutView.payKey))).pop();
       await tester.pumpAndSettle();
 
       expect(
@@ -368,6 +384,8 @@ void main() {
       final went = await pumpForm(tester);
 
       await tester.tap(find.text('Continue'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(CheckoutView.payKey));
       // Timed pumps: the form's button spins until the dialog is read.
       await _settle(tester, 600);
 
@@ -395,6 +413,8 @@ void main() {
       final went = await pumpForm(tester);
 
       await tester.tap(find.text('Continue'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(CheckoutView.payKey));
       await tester.pumpAndSettle();
 
       expect(went, ['/events/registration-success']);

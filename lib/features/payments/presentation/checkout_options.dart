@@ -9,6 +9,7 @@ Map<String, dynamic> razorpayCheckoutOptions(
   required String name,
   required String email,
   required String phone,
+  String? method,
 }) {
   return {
     'key': order.checkoutKey(fallbackKey: fallbackKey),
@@ -16,6 +17,7 @@ Map<String, dynamic> razorpayCheckoutOptions(
     'amount': order.amountPaise,
     'currency': 'INR',
     'name': 'MyOtherApp',
-    'prefill': {'name': name, 'email': email, 'contact': phone},
+    // The way chosen on the app's checkout (Figma E5) opens first.
+    'prefill': {'name': name, 'email': email, 'contact': phone, if (method != null) 'method': method},
   };
 }

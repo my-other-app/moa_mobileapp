@@ -42,6 +42,11 @@ enum MoaIcons {
   graduationCap,
   shieldCheck,
   camera,
+  smartphone,
+  wallet,
+  creditCard,
+  building,
+  lock,
 }
 
 class MoaIcon extends StatelessWidget {
