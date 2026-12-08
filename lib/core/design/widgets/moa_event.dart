@@ -30,14 +30,15 @@ class MoaTag extends StatelessWidget {
         color: c.ink);
     // Figma's DM Sans 12 runs ~1 px wider than Skia's cut; the tags hug their
     // text and sit in a row, so round the way Figma does (113 / 76 / 63 for
-    // E1's three) to keep the next tag's edge within a pixel.
+    // E1's three) to keep the next tag's edge within a pixel. Figma sets a
+    // middle dot ~1 px wider again (E12's "Ended · Sat 14 Nov" is 106).
     final painter = TextPainter(
       text: TextSpan(text: label, style: style),
       textDirection: Directionality.of(context),
       textScaler: MediaQuery.textScalerOf(context),
       maxLines: 1,
     )..layout();
-    final width = (painter.width + 0.7).roundToDouble();
+    final width = (painter.width + 0.7).roundToDouble() + '·'.allMatches(label).length;
     painter.dispose();
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: MoaSpace.s8, vertical: MoaSpace.s4),
