@@ -776,6 +776,8 @@ class MoaEventRow extends StatelessWidget {
     this.saved,
     this.onSave,
     this.onTap,
+    this.placeIcon = MoaIcons.mapPin,
+    this.trailing,
   });
 
   final Widget thumb;
@@ -784,6 +786,12 @@ class MoaEventRow extends StatelessWidget {
   final String? date;
   final String? place;
   final String? price;
+
+  /// Figma swaps the pin for a video icon on online events.
+  final MoaIcons placeIcon;
+
+  /// In the bookmark's place when there is no bookmark (T1's QR).
+  final Widget? trailing;
 
   /// Null hides the bookmark (signed out, or a server without saving).
   final bool? saved;
@@ -826,7 +834,7 @@ class MoaEventRow extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 style: MoaType.labelStrong.copyWith(color: c.ink, height: 19 / 15)),
             if (date != null) ...[const SizedBox(height: 4), line(MoaIcons.calendar, date!)],
-            if (place != null) ...[const SizedBox(height: 4), line(MoaIcons.mapPin, place!)],
+            if (place != null) ...[const SizedBox(height: 4), line(placeIcon, place!)],
             if (price != null) ...[
               const SizedBox(height: 8),
               Container(
@@ -842,6 +850,10 @@ class MoaEventRow extends StatelessWidget {
             ],
           ]),
         ),
+        if (saved == null && trailing != null) ...[
+          const SizedBox(width: MoaSpace.s12),
+          Padding(padding: const EdgeInsets.only(top: 2), child: trailing),
+        ],
         if (saved != null) ...[
           const SizedBox(width: MoaSpace.s12),
           Semantics(

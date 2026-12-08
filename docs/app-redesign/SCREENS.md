@@ -143,8 +143,8 @@ H1A: Android status bar + gesture bar (system), next-event poster, post logo + p
 
 | Frame | Theme | Node | Size | built | working | pixel light | pixel dark | scale | waits on backend | done in code | live |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| T1 · Tickets — upcoming | light | 546:23334 | 393x1093 |  |  |  | n/a |  |  |  |  |
-| T1 · Tickets — upcoming | dark | 546:23575 | 393x1093 |  |  | n/a |  |  |  |  |  |
+| T1 · Tickets — upcoming | light | 546:23334 | 393x1093 | ✓ (view) | ~ (not on the route yet) | ✓ 1.85 | n/a |  |  |  |  |
+| T1 · Tickets — upcoming | dark | 546:23575 | 393x1093 | ✓ (view) | ~ (not on the route yet) | n/a | ✓ 1.89 |  |  |  |  |
 | T2 · Tickets — empty | light | 546:23602 | 393x852 |  |  |  | n/a |  | D12, G15 |  |  |
 | T2 · Tickets — empty | dark | 546:23691 | 393x852 |  |  | n/a |  |  | D12, G15 |  |  |
 | T3 · Ticket — QR | light | 546:23706 | 393x852 |  |  |  | n/a |  |  |  |  |

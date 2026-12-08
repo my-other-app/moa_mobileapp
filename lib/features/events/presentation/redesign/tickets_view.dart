@@ -1,0 +1,204 @@
+// My tickets (Figma T1 546:23334, dark 546:23575): the title, search,
+// Upcoming / Past / Saved, the next ticket as a card, then the rest as rows.
+import 'dart:ui' show ImageFilter;
+
+import 'package:finnet/core/design/moa_theme.dart';
+import 'package:finnet/core/design/widgets/moa_button.dart';
+import 'package:finnet/core/design/widgets/moa_feed.dart';
+import 'package:finnet/core/design/widgets/moa_icon.dart';
+import 'package:finnet/core/design/widgets/moa_search_field.dart';
+import 'package:flutter/material.dart';
+
+/// T1's "next up" card: the poster (170 tall) with a countdown pill, the
+/// kicker, title, when and where, Show ticket and Directions.
+class MoaTicketNextCard extends StatelessWidget {
+  const MoaTicketNextCard({
+    super.key,
+    required this.poster,
+    this.countdown,
+    this.kicker = 'Next up',
+    required this.title,
+    this.meta,
+    required this.onShowTicket,
+    this.onDirections,
+    this.onTap,
+    this.showTicketLabel = 'Show ticket',
+  });
+
+  final Widget poster;
+  final String? countdown;
+  final String kicker;
+  final String title;
+  final String? meta;
+  final VoidCallback? onShowTicket;
+
+  /// Null hides Directions (online, or no place).
+  final VoidCallback? onDirections;
+  final VoidCallback? onTap;
+  final String showTicketLabel;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.moa;
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: Container(
+        clipBehavior: Clip.antiAlias,
+        decoration: BoxDecoration(
+          color: c.bg,
+          border: Border.all(color: c.ink),
+          borderRadius: BorderRadius.circular(MoaRadius.xl),
+        ),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          SizedBox(
+            height: 170,
+            child: Stack(fit: StackFit.expand, children: [
+              poster,
+              if (countdown != null)
+                Positioned(
+                  left: 12,
+                  top: 12,
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(MoaRadius.md),
+                    child: BackdropFilter(
+                      filter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                        color: c.bg,
+                        child: Row(mainAxisSize: MainAxisSize.min, children: [
+                          MoaIcon(MoaIcons.clock, size: 14, color: c.ink),
+                          const SizedBox(width: 6),
+                          Text(countdown!,
+                              style: MoaType.small.copyWith(
+                                  color: c.ink,
+                                  height: 18 / 13,
+                                  fontWeight: FontWeight.w600,
+                                  fontVariations: const [FontVariation('wght', 600)])),
+                        ]),
+                      ),
+                    ),
+                  ),
+                ),
+            ]),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(MoaSpace.s16),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Text(kicker.toUpperCase(), style: MoaType.cardKicker.copyWith(color: c.muted, height: 16 / 12)),
+              const SizedBox(height: MoaSpace.s8),
+              Text(title,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: MoaType.nameL.copyWith(color: c.ink, height: 27 / 18)),
+              if (meta != null) ...[
+                const SizedBox(height: MoaSpace.s8),
+                Row(children: [
+                  MoaIcon(MoaIcons.calendar, size: 14, color: c.muted),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(meta!,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: MoaType.bodyRelaxed.copyWith(color: c.muted)),
+                  ),
+                ]),
+              ],
+              const SizedBox(height: MoaSpace.s8 + 6),
+              Row(children: [
+                Expanded(
+                  child: MoaButton(
+                    key: const ValueKey('ticket-next-show'),
+                    label: showTicketLabel,
+                    icon: MoaIcons.qrCode,
+                    variant: MoaButtonVariant.ink,
+                    expand: true,
+                    onPressed: onShowTicket,
+                  ),
+                ),
+                if (onDirections != null) ...[
+                  const SizedBox(width: MoaSpace.s8),
+                  MoaButton(label: 'Directions', variant: MoaButtonVariant.ghost, onPressed: onDirections),
+                ],
+              ]),
+            ]),
+          ),
+        ]),
+      ),
+    );
+  }
+}
+
+/// The page above the tab bar. [content] is the selected tab's list
+/// (cards, rows, notes), placed under the toggle.
+class TicketsView extends StatelessWidget {
+  const TicketsView({
+    super.key,
+    this.search,
+    this.onSearch,
+    required this.tab,
+    required this.onTab,
+    required this.content,
+    this.controller,
+    this.physics,
+    this.bottom = 116,
+  });
+
+  final TextEditingController? search;
+  final ValueChanged<String>? onSearch;
+  final int tab;
+  final ValueChanged<int> onTab;
+  final List<Widget> content;
+  final ScrollController? controller;
+  final ScrollPhysics? physics;
+
+  /// Room for the floating tab bar.
+  final double bottom;
+
+  static const tabs = ['Upcoming', 'Past', 'Saved'];
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.moa;
+    final children = <Widget>[
+      Text('My tickets', style: MoaType.displayL.copyWith(color: c.ink)),
+      MoaSearchField(
+        hint: 'Search your tickets',
+        controller: search,
+        actionLabel: 'Search',
+        onAction: onSearch == null ? null : () => onSearch!(search?.text ?? ''),
+        onSubmitted: onSearch,
+      ),
+      MoaToggleTabs(labels: [for (final t in tabs) t.toUpperCase()], selected: tab, onSelect: onTab),
+      ...content,
+    ];
+    return ColoredBox(
+      color: c.bg,
+      child: ListView.separated(
+        controller: controller,
+        physics: physics,
+        padding: EdgeInsets.fromLTRB(MoaSpace.s16, MoaSpace.s8, MoaSpace.s16, bottom),
+        itemCount: children.length,
+        separatorBuilder: (_, __) => const SizedBox(height: MoaSpace.s16),
+        itemBuilder: (_, i) => children[i],
+      ),
+    );
+  }
+}
+
+/// "LATER" and its rows, 4 apart.
+class TicketsGroup extends StatelessWidget {
+  const TicketsGroup({super.key, required this.label, required this.rows});
+
+  final String label;
+  final List<Widget> rows;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.moa;
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Text(label.toUpperCase(), style: MoaType.cardKicker.copyWith(color: c.muted, height: 16 / 12)),
+      for (final r in rows) ...[const SizedBox(height: MoaSpace.s4), r],
+    ]);
+  }
+}
