@@ -25,8 +25,12 @@ rasterisation (Figma vs Skia), which weighs most on small components. Next: try 
 3. `get_screenshot` the light and dark frames at maxDimension = frame height, save under `test/figma_refs/screen-<id>-*.png`; masks for status bar and pictures go in `test/figma_refs/masks.txt` (then blank them in the ref to keep it small).
 4. Golden at the full frame size; `tool/pixel/compare_goldens.sh` until PASS; SCREENS.md row; commit.
 
-### Resume here (9 Dec, after E1 on the route, 5cecc0e)
-- Next: E2 paid online (531:22060 / 531:22240, 393x1981): same EventDetailBody; foot = iOS pay-on-web (today IosSaleBlockedNotice in a MoaThemeScope box). Then E3–E18, E10 waitlist, E11 guidelines page, E12 past/attended (the legacy attended notes + certificate foot), E1A Android. Figma session for this file was created (call create_session again in a new run).
+### Resume here (10 Dec, after E2, E3, E8, E9; abdb8e5)
+- Done this run: Q1/Q2 (Date tile → calendar), E2, E3 (sheet before the form), E8, E9. 28 / 236 done in code.
+- Next, in order: E4 questions (EventFormPage 1.5k lines: stepper "Step 2 of 3 · Questions", accent page + grass art (mask), profile fields hidden when known, QuestionField controls → chips/text fields; B4#7 guidelines agree step from BATCH4: `guidelines_agreement` on the event, body `agrees_to_guidelines: true`, 422 GUIDELINES_NOT_AGREED), E5/E5A checkout (Razorpay standard sheet = approved diff: style only the app's own parts), E6 pending, E7 failed, E10 waitlist (B5 10a `waiting`/`next_position`), E11 guidelines page, E12 past/attended, E13 rate sheet, E14 speaker profile, E15–E18 feedback, E1A Android. Then tickets, explore, Saved, profile, email sign-in, the rest; plus B5 wiring (FAQ, organiser card, verified tag, from-your-college, rescheduled notice, H2 on `GET /threads/feed/following` with client-merge fallback).
+- Figma: call create_session again; dump helpers used this run are inline JS (walk with mixed-safe fontName/fontSize; componentProperties for instance texts — Event Info Tile texts only show there).
+- Scratch helpers (not committed, recreate in the scratchpad): cmp.sh <prefix> (pixel_compare with masks from masks.txt), side.py (ref|golden crop side by side), edges.py (non-bg runs down a column to spot ±1 px), row.py (SCREENS.md row + Progress count).
+- Text: Figma rounds a 15/1.3 line to 19 (use height 19/15); hug-width trailing texts round up to whole px (`_HugText` in moa_sheet.dart) or bodies wrap differently.
 - Still old (white) feet on the event page: ticket, certificate, finish payment, cancelled, confirming payment; and the legacy sections between the facts and About. Their passes restyle them.
 - Then: register flow (B4#7 guidelines agree), tickets + paid self-cancel (B4#4), explore, Saved screen (repository ready: `SavedEventsRepository.page`), profile (B4#8, #9), email sign-in (B4#5).
 - Python with Pillow: `/Users/muhammedr/.pyenv/versions/3.11.11/bin/python3` (PATH's homebrew python3 lacks it).
