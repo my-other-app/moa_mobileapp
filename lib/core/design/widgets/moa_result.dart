@@ -23,11 +23,22 @@ class MoaStickyActions extends StatelessWidget {
     this.primaryIcon,
     this.backLabel,
     this.onBack,
+    this.secondaryIcon,
+    this.sideBySide = false,
+    this.solidInDark = false,
   });
 
   final MoaIcons? primaryIcon;
 
   /// A ghost button that hugs its label, left of the primary (E16/E17 Back).
+  /// The secondary button's icon, and both buttons on one row (T3: Add to
+  /// wallet | Download), each half the width.
+  final MoaIcons? secondaryIcon;
+  final bool sideBySide;
+
+  /// T3 dark draws the foot solid over the teal page (light stays 90%).
+  final bool solidInDark;
+
   final String? backLabel;
   final VoidCallback? onBack;
 
@@ -51,12 +62,34 @@ class MoaStickyActions extends StatelessWidget {
         child: Container(
           padding: EdgeInsets.fromLTRB(MoaSpace.s16, MoaSpace.s12, MoaSpace.s16, bottom),
           decoration: BoxDecoration(
-            color: c.bg.withValues(alpha: 0.9),
+            color: c.bg.withValues(alpha: solidInDark && Theme.of(context).brightness == Brightness.dark ? 1 : 0.9),
             border: Border(top: BorderSide(color: c.line)),
           ),
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             for (final a in above) ...[a, const SizedBox(height: MoaSpace.s12)],
-            if (backLabel != null)
+            if (sideBySide && secondaryLabel != null)
+              Row(children: [
+                Expanded(
+                  child: MoaButton(
+                      key: primaryKey,
+                      label: primaryLabel,
+                      icon: primaryIcon,
+                      variant: MoaButtonVariant.ink,
+                      expand: true,
+                      onPressed: onPrimary),
+                ),
+                const SizedBox(width: MoaSpace.s8),
+                Expanded(
+                  child: MoaButton(
+                      key: secondaryKey,
+                      label: secondaryLabel!,
+                      icon: secondaryIcon,
+                      variant: MoaButtonVariant.ghost,
+                      expand: true,
+                      onPressed: onSecondary),
+                ),
+              ])
+            else if (backLabel != null)
               Row(children: [
                 MoaButton(label: backLabel!, variant: MoaButtonVariant.ghost, onPressed: onBack),
                 const SizedBox(width: MoaSpace.s10),
@@ -78,11 +111,12 @@ class MoaStickyActions extends StatelessWidget {
                   variant: MoaButtonVariant.ink,
                   expand: true,
                   onPressed: onPrimary),
-            if (secondaryLabel != null) ...[
+            if (secondaryLabel != null && !sideBySide) ...[
               const SizedBox(height: MoaSpace.s8),
               MoaButton(
                   key: secondaryKey,
                   label: secondaryLabel!,
+                  icon: secondaryIcon,
                   variant: MoaButtonVariant.ghost,
                   expand: true,
                   onPressed: onSecondary),

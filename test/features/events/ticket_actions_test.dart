@@ -243,7 +243,7 @@ void main() {
       final passKit = _record(tester, _passKit,
           (call) => call.method == 'isPassLibraryAvailable' ? true : null);
       await _pumpTicket(tester);
-      await _tapAction(tester, 'Add to Wallet');
+      await _tapAction(tester, 'Add to wallet');
 
       expect(api.sent('GET', '/events/tickets/T-1/wallet.pkpass'),
           hasLength(1));
@@ -261,7 +261,7 @@ void main() {
       useFakeApi().on('GET', '/events/tickets/T-1/wallet.pkpass', 'PKPASS');
       final passKit = _record(tester, _passKit, (_) => false);
       await _pumpTicket(tester);
-      await _tapAction(tester, 'Add to Wallet');
+      await _tapAction(tester, 'Add to wallet');
 
       expect(passKit.map((c) => c.method), ['isPassLibraryAvailable']);
       expect(find.text('Wallet Pass Coming Soon'), findsOneWidget);
@@ -279,7 +279,7 @@ void main() {
           status: 404);
       final passKit = _record(tester, _passKit, (_) => true);
       await _pumpTicket(tester);
-      await _tapAction(tester, 'Add to Wallet');
+      await _tapAction(tester, 'Add to wallet');
 
       expect(passKit, isEmpty);
       expect(
@@ -287,7 +287,7 @@ void main() {
               'Try again in a moment.'),
           findsOneWidget);
       expect(find.textContaining('Exception'), findsNothing);
-      expect(find.text('Add to Wallet'), findsOneWidget);
+      expect(find.text('Add to wallet'), findsOneWidget);
       debugDefaultTargetPlatformOverride = null;
     });
   });

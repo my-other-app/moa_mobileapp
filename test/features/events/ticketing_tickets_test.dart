@@ -97,8 +97,8 @@ void main() {
             ticketId: 'T-1', eventName: 'Hack Night', ticketType: 'VIP'),
       ));
       await _pumpFrames(tester, 4);
-      // The rendered design is missing (404): the drawn card names it.
-      expect(find.text('VIP'), findsOneWidget);
+      // The rendered design is missing (404): the drawn card says Free · VIP.
+      expect(find.text('Free · VIP'), findsOneWidget);
     });
 
     testWidgets(

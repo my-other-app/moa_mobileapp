@@ -209,7 +209,7 @@ void main() {
         expect(find.byType(Image), findsNothing,
             reason: 'nor the rendered ticket, which carries a QR');
         expect(find.text('Download'), findsNothing);
-        expect(find.text('Add to Wallet'), findsNothing);
+        expect(find.text('Add to wallet'), findsNothing);
         expect(find.byKey(TicketViewPage.shareKey), findsNothing);
         expect(api.requests, isEmpty, reason: 'nothing to fetch');
         // Its probe timer, stopped inside the test's own clock.
@@ -300,7 +300,7 @@ void main() {
           eventName: 'Hack Night',
         ),
       );
-      expect(find.text('Add to Wallet'), findsNothing);
+      expect(find.text('Add to wallet'), findsNothing);
       // Put back inside the body: the framework checks the foundation's
       // debug variables before any tear-down runs.
       debugDefaultTargetPlatformOverride = null;
@@ -323,7 +323,7 @@ void main() {
         ),
       );
 
-      expect(find.text('Add to Wallet'), findsOneWidget);
+      expect(find.text('Add to wallet'), findsOneWidget);
       expect(find.text('Download'), findsOneWidget);
       expect(find.byType(QrImageView), findsOneWidget);
       debugDefaultTargetPlatformOverride = null;

@@ -313,7 +313,7 @@ void main() {
         ],
       );
 
-      expect(find.text('EVENT 5'), findsOneWidget);
+      expect(find.text('Event 5'), findsOneWidget);
       expect(find.text('CET Main Hall'), findsOneWidget);
     });
   });

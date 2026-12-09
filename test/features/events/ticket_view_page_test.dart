@@ -26,7 +26,7 @@ void main() {
       debugDefaultTargetPlatformOverride = TargetPlatform.android;
       await _pumpTicket(tester);
 
-      expect(find.text('Add to Wallet'), findsNothing);
+      expect(find.text('Add to wallet'), findsNothing);
       expect(find.text('Download'), findsOneWidget);
       debugDefaultTargetPlatformOverride = null;
     });
@@ -35,7 +35,7 @@ void main() {
       debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
       await _pumpTicket(tester);
 
-      expect(find.text('Add to Wallet'), findsOneWidget);
+      expect(find.text('Add to wallet'), findsOneWidget);
       debugDefaultTargetPlatformOverride = null;
     });
   });

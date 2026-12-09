@@ -18,10 +18,17 @@ class MoaAppBar extends StatelessWidget implements PreferredSizeWidget {
     this.inline = false,
     this.showBack = true,
     this.android = false,
+    this.background,
+    this.foreground,
   });
 
   /// Platform=Android (E5A): 64 tall, an arrow back, the title left at 26.
   final bool android;
+
+  /// Bar colour (default the page's bg) and its title/icon colour (default
+  /// ink): T3 draws the bar on the primary teal.
+  final Color? background;
+  final Color? foreground;
 
   /// False: no back (E8's close-only bar); its slot stays empty.
   final bool showBack;
@@ -45,6 +52,8 @@ class MoaAppBar extends StatelessWidget implements PreferredSizeWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.moa;
+    final bg = background ?? c.bg;
+    final fg = foreground ?? c.ink;
     Widget slot(MoaIcons icon, String label, VoidCallback? onTap, {bool filled = false}) => Semantics(
           button: true,
           label: label,
@@ -52,12 +61,12 @@ class MoaAppBar extends StatelessWidget implements PreferredSizeWidget {
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTap: onTap,
-            child: SizedBox(width: 44, height: 44, child: Center(child: MoaIcon(icon, size: 24, color: c.ink, filled: filled))),
+            child: SizedBox(width: 44, height: 44, child: Center(child: MoaIcon(icon, size: 24, color: fg, filled: filled))),
           ),
         );
     if (android) {
       return ColoredBox(
-        color: c.bg,
+        color: bg,
         child: SizedBox(
           height: 64,
           child: Padding(
@@ -74,7 +83,7 @@ class MoaAppBar extends StatelessWidget implements PreferredSizeWidget {
                   child: Text(title.toUpperCase(),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: MoaType.cardTitle.copyWith(color: c.ink)),
+                      style: MoaType.cardTitle.copyWith(color: fg)),
                 ),
               ),
               for (final a in actions) KeyedSubtree(key: a.key, child: slot(a.icon, a.label, a.onTap, filled: a.filled)),
@@ -85,7 +94,7 @@ class MoaAppBar extends StatelessWidget implements PreferredSizeWidget {
       );
     }
     return ColoredBox(
-      color: c.bg,
+      color: bg,
       child: SizedBox(
         height: 44,
         child: Padding(
@@ -99,7 +108,7 @@ class MoaAppBar extends StatelessWidget implements PreferredSizeWidget {
               child: Semantics(
                 header: true,
                 child: Text(title.toUpperCase(), textAlign: TextAlign.center, maxLines: 1,
-                    overflow: TextOverflow.ellipsis, style: MoaType.buttonMd.copyWith(color: c.ink)),
+                    overflow: TextOverflow.ellipsis, style: MoaType.buttonMd.copyWith(color: fg)),
               ),
             ),
             if (inline)

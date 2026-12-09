@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -10,6 +9,11 @@ import 'package:dio/dio.dart';
 import 'package:open_filex/open_filex.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:intl/intl.dart';
+import 'package:finnet/core/design/moa_theme.dart';
+import 'package:finnet/core/design/widgets/moa_button.dart';
+import 'package:finnet/core/design/widgets/moa_icon.dart';
+import 'package:finnet/features/events/presentation/redesign/ticket_screen_view.dart';
+import 'package:finnet/shared/widgets/event_poster_image.dart';
 import 'package:finnet/core/api/api_helper.dart';
 import 'package:finnet/core/cache/api_cache_interceptor.dart';
 import 'package:finnet/core/cache/document_cache.dart';
@@ -85,6 +89,10 @@ class TicketViewPage extends StatefulWidget {
   /// needed · Add them", above the ticket, which is valid either way.
   final AnswersNeeded? answersNeeded;
 
+  /// "Cancel my ticket" in the ⋮ menu (T6), when the ticket can be given
+  /// back; null hides it.
+  final VoidCallback? onGiveBack;
+
   /// "Early bird": [ticketType] under the club's design, which may not
   /// print it.
   static const ticketTypeKey = ValueKey('ticket-type');
@@ -111,6 +119,12 @@ class TicketViewPage extends StatefulWidget {
   /// "Your team and submission", for an event with a competition.
   static const teamKey = ValueKey('ticket-your-team');
 
+  static const walletKey = ValueKey('ticket-wallet');
+  static const downloadKey = ValueKey('ticket-download');
+  static const calendarKey = ValueKey('ticket-calendar');
+  static const moreKey = ValueKey('ticket-more');
+  static const giveBackKey = ValueKey('ticket-give-back');
+
   const TicketViewPage({
     super.key,
     required this.ticketId,
@@ -129,6 +143,7 @@ class TicketViewPage extends StatefulWidget {
     this.cancellation,
     this.paid = false,
     this.answersNeeded,
+    this.onGiveBack,
   });
 
   @override
@@ -190,9 +205,7 @@ class _TicketViewPageState extends State<TicketViewPage>
   // Design colors inspired by app theme
   static const _accentYellow = Color(0xFFF9FFA1);
   static const _accentGreen = Color(0xFFB8FF9F);
-  static const _darkBg = Color(0xFF0A0A0F);
   static const _cardDark = Color(0xFF141419);
-  static const _cardBorder = Color(0xFF2A2A35);
 
   String get _ticketWebUrl {
     if (widget.ticketUrl != null && widget.ticketUrl!.isNotEmpty) {
@@ -730,57 +743,157 @@ class _TicketViewPageState extends State<TicketViewPage>
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: _darkBg,
-      extendBodyBehindAppBar: true,
-      appBar: _buildAppBar(),
-      body: Stack(
-        children: [
-          // Animated background glow
-          _buildAnimatedBackground(),
-
-          // Content
-          SafeArea(
-            child: SingleChildScrollView(
-              physics: const BouncingScrollPhysics(),
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
-                child: Column(
-                  children: [
-                    const SizedBox(height: 8),
-                    if (_revoked)
-                      _buildRevokedCard()
-                    else if (widget.cancellation case final cancelled?)
-                      _buildCancelledCard(cancelled)
-                    else ...[
-                      if (_offline) _buildOfflineNotice(),
-                      if (widget.answersNeeded case final needed?) ...[
-                        AnswersNeededNote(needed: needed, dark: true),
-                        const SizedBox(height: 16),
-                      ],
-                      _buildTicketCard(),
-                      if (_ticketImage != null && widget.ticketType != null)
-                        _buildTicketTypeLine(widget.ticketType!),
-                      const SizedBox(height: 28),
-                      _buildActionButtons(),
-                      // The event's quest, when it runs one: the guest's
-                      // tasks and rewards ("collect at the swag desk").
-                      if (widget.eventId case final eventId?) ...[
-                        const SizedBox(height: 20),
-                        QuestCard(
-                          eventId: eventId,
-                          eventName: widget.eventName,
-                          style: QuestCardStyle.dark,
-                          onlyWhenTakingPart: true,
-                        ),
-                      ],
-                    ],
+    // Figma T3: the page on the primary teal, the ticket card, and Add to
+    // wallet | Download in the foot (Download | Add to calendar where there
+    // is no wallet). A club's own designed ticket, when the server has one,
+    // takes the card's place (it is the same design as the PDF).
+    return MoaThemeScope(
+      child: Builder(builder: (context) {
+        final c = context.moa;
+        final TicketAction? primary;
+        final TicketAction? secondary;
+        if (_void) {
+          primary = null;
+          secondary = null;
+        } else if (walletSupported) {
+          primary = (
+            label: _isAddingToWallet ? 'Adding…' : 'Add to wallet',
+            icon: MoaIcons.wallet,
+            onTap: _isAddingToWallet ? null : _addToWallet,
+            key: TicketViewPage.walletKey,
+          );
+          secondary = _downloadAction();
+        } else {
+          primary = _downloadAction();
+          secondary = (
+            label: 'Calendar',
+            icon: MoaIcons.calendar,
+            onTap: _addToCalendar,
+            key: TicketViewPage.calendarKey,
+          );
+        }
+        return Scaffold(
+          backgroundColor: c.linkText,
+          body: Column(children: [
+            SizedBox(height: MediaQuery.paddingOf(context).top),
+            Expanded(
+              child: MediaQuery.removePadding(
+                context: context,
+                removeTop: true,
+                child: TicketScreenView(
+                  onShare: _void ? null : _shareTicket,
+                  shareKey: TicketViewPage.shareKey,
+                  onMore: () => _showMore(context),
+                  moreKey: TicketViewPage.moreKey,
+                  primary: primary,
+                  secondary: secondary,
+                  above: [
+                    if (!_void && _offline) _buildOfflineNotice(),
+                    if (!_void && widget.answersNeeded != null)
+                      AnswersNeededNote(needed: widget.answersNeeded!),
+                  ],
+                  card: _revoked
+                      ? _buildRevokedCard()
+                      : widget.cancellation != null
+                          ? _buildCancelledCard(widget.cancellation!)
+                          : (_ticketImage != null || !_ticketImageFailed)
+                              ? _buildTicketCard()
+                              : _buildMoaCard(),
+                  below: [
+                    if (!_void && _ticketImage != null && widget.ticketType != null)
+                      Center(child: _buildTicketTypeLine(widget.ticketType!)),
+                    if (!_void) ..._extraActions(),
+                    // The event's quest, when it runs one.
+                    if (!_void && widget.eventId != null)
+                      QuestCard(
+                        eventId: widget.eventId!,
+                        eventName: widget.eventName,
+                        style: QuestCardStyle.dark,
+                        onlyWhenTakingPart: true,
+                      ),
                   ],
                 ),
               ),
             ),
-          ),
-        ],
+          ]),
+        );
+      }),
+    );
+  }
+
+  TicketAction _downloadAction() => (
+        label: _isDownloading ? 'Saving…' : 'Download',
+        icon: MoaIcons.download,
+        onTap: _isDownloading ? null : _downloadTicket,
+        key: TicketViewPage.downloadKey,
+      );
+
+  /// Figma's ticket card, drawn here with the QR made from the code.
+  Widget _buildMoaCard() {
+    final start = widget.eventDateTime?.toLocal();
+    final type = [
+      widget.paid ? 'Paid' : 'Free',
+      if ((widget.ticketType ?? '').trim().isNotEmpty) widget.ticketType!.trim(),
+    ].join(' · ');
+    return MoaTicketCard(
+      poster: EventPosterImage(
+        poster: widget.posterUrl,
+        eventId: widget.eventId,
+        startsAt: widget.eventDateTime,
+        isOnline: widget.locationName == 'Online',
+      ),
+      title: widget.eventName,
+      facts: [
+        ('Date', start == null ? 'TBA' : DateFormat('EEE d MMM').format(start)),
+        ('Time', start == null ? 'TBA' : DateFormat('h:mm a').format(start)),
+        ('Venue', (widget.locationName ?? '').trim().isEmpty ? 'TBA' : widget.locationName!.trim()),
+        ('Ticket ID', widget.ticketId),
+        if ((widget.ticketHolderName ?? '').trim().isNotEmpty) ('Holder', widget.ticketHolderName!.trim()),
+        ('Type', type),
+      ],
+      // Made on the phone from the plain ticket code, what the door scanner
+      // reads: no network needed to show it.
+      qr: Padding(
+        padding: const EdgeInsets.all(12),
+        child: QrImageView(
+          key: TicketViewPage.qrKeyFor(widget.ticketId),
+          data: widget.ticketId,
+          version: QrVersions.auto,
+          padding: EdgeInsets.zero,
+          backgroundColor: Colors.white,
+          eyeStyle: const QrEyeStyle(eyeShape: QrEyeShape.square, color: Color(0xFF15181A)),
+          dataModuleStyle: const QrDataModuleStyle(
+              dataModuleShape: QrDataModuleShape.square, color: Color(0xFF15181A)),
+        ),
+      ),
+    );
+  }
+
+  /// The app bar's ⋮: Add to calendar, and Give my ticket back when the
+  /// ticket can be (T6).
+  Future<void> _showMore(BuildContext context) async {
+    final c = context.moa;
+    Widget row(String label, MoaIcons icon, VoidCallback onTap, {Key? key}) => ListTile(
+          key: key,
+          leading: MoaIcon(icon, size: 20, color: c.ink),
+          title: Text(label, style: MoaType.bodyStrong.copyWith(color: c.ink)),
+          onTap: () {
+            Navigator.of(context).pop();
+            onTap();
+          },
+        );
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: c.bg,
+      builder: (_) => MoaThemeScope(
+        child: SafeArea(
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            row('Add to calendar', MoaIcons.calendar, _addToCalendar),
+            if (!_void) row('Share ticket', MoaIcons.share, _shareTicket),
+            if (!_void && widget.onGiveBack != null)
+              row('Cancel my ticket', MoaIcons.xCircle, widget.onGiveBack!, key: TicketViewPage.giveBackKey),
+          ]),
+        ),
       ),
     );
   }
@@ -917,91 +1030,6 @@ class _TicketViewPageState extends State<TicketViewPage>
     );
   }
 
-  PreferredSizeWidget _buildAppBar() {
-    return AppBar(
-      backgroundColor: Colors.transparent,
-      elevation: 0,
-      centerTitle: true,
-      leading: _buildAppBarButton(
-          const Icon(Icons.arrow_back_ios_new, color: Colors.white, size: 18),
-          () => Navigator.pop(context),
-          tooltip: MaterialLocalizations.of(context).backButtonTooltip),
-      title: Column(
-        children: [
-          Text(
-            'E-TICKET',
-            style: TextStyle(
-              fontFamily: 'BebasNeue',
-              fontSize: 18,
-              color: _accentYellow,
-              letterSpacing: 3,
-            ),
-          ),
-        ],
-      ),
-      actions: [
-        if (!_void)
-          _buildAppBarButton(
-              const AppShareIcon(color: Colors.white, size: 18), _shareTicket,
-              tooltip: 'Share ticket', key: TicketViewPage.shareKey),
-        const SizedBox(width: 8),
-      ],
-    );
-  }
-
-  Widget _buildAppBarButton(Widget icon, VoidCallback onTap,
-      {required String tooltip, Key? key}) {
-    return Semantics(
-      button: true,
-      label: tooltip,
-      excludeSemantics: true,
-      child: Tooltip(
-        message: tooltip,
-        child: GestureDetector(
-          key: key,
-          onTap: onTap,
-          child: Container(
-            margin: const EdgeInsets.all(8),
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              color: Colors.white.withAlpha(10),
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: Colors.white.withAlpha(20)),
-            ),
-            child: icon,
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildAnimatedBackground() {
-    return AnimatedBuilder(
-      animation: _glowController,
-      builder: (context, child) {
-        return Positioned(
-          top: -100 + (_glowController.value * 20),
-          left: 0,
-          right: 0,
-          child: Container(
-            height: 400,
-            decoration: BoxDecoration(
-              gradient: RadialGradient(
-                center: Alignment.topCenter,
-                radius: 1.2,
-                colors: [
-                  _accentYellow
-                      .withAlpha((40 * _glowController.value).toInt() + 10),
-                  Colors.transparent,
-                ],
-              ),
-            ),
-          ),
-        );
-      },
-    );
-  }
-
   Widget _buildTicketCard() {
     final image = _ticketImage;
     if (image != null) {
@@ -1055,7 +1083,7 @@ class _TicketViewPageState extends State<TicketViewPage>
         ),
       );
     }
-    return _buildDrawnTicketCard();
+    return _buildMoaCard();
   }
 
   /// The club's design, rendered server-side, with the same glow treatment
@@ -1109,364 +1137,11 @@ class _TicketViewPageState extends State<TicketViewPage>
     );
   }
 
-  /// The app's own drawn card, kept only as the fallback when the rendered
-  /// ticket cannot be fetched -- offline, say. The QR is still real.
-  Widget _buildDrawnTicketCard() {
-    return AnimatedBuilder(
-      animation: _pulseController,
-      builder: (context, child) {
-        return Container(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(28),
-            boxShadow: [
-              BoxShadow(
-                color: _accentYellow
-                    .withAlpha((20 + 15 * _pulseController.value).toInt()),
-                blurRadius: 40 + (10 * _pulseController.value),
-                spreadRadius: -10,
-                offset: const Offset(0, 20),
-              ),
-            ],
-          ),
-          child: child,
-        );
-      },
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(28),
-        child: Container(
-          decoration: BoxDecoration(
-            color: _cardDark,
-            border: Border.all(color: _accentYellow.withAlpha(60), width: 1.5),
-            borderRadius: BorderRadius.circular(28),
-          ),
-          child: Column(
-            children: [
-              _buildTicketHeader(),
-              _buildTicketDetails(),
-              _buildPerforationLine(),
-              _buildQRSection(),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildTicketHeader() {
-    return Container(
-      padding: const EdgeInsets.fromLTRB(24, 28, 24, 20),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            _accentYellow.withAlpha(15),
-            Colors.transparent,
-          ],
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Ticket type badge
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: [_accentYellow, _accentGreen],
-              ),
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: Text(
-              widget.ticketType?.toUpperCase() ?? 'GENERAL',
-              style: const TextStyle(
-                fontFamily: 'DMSans',
-                fontSize: 11,
-                fontWeight: FontWeight.bold,
-                color: Colors.black,
-                letterSpacing: 1.2,
-              ),
-            ),
-          ),
-          const SizedBox(height: 16),
-
-          // Event name
-          Text(
-            widget.eventName.toUpperCase(),
-            style: const TextStyle(
-              fontFamily: 'BebasNeue',
-              fontSize: 32,
-              color: Colors.white,
-              letterSpacing: 1,
-              height: 1.1,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildTicketDetails() {
-    return Container(
-      padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
-      child: Column(
-        children: [
-          // Date & Time
-          _buildDetailRow(
-            Icons.event_outlined,
-            '$_formattedDate  •  $_formattedTime',
-          ),
-          const SizedBox(height: 16),
-
-          // Location
-          _buildDetailRow(
-            Icons.location_on_outlined,
-            widget.locationName ?? 'Location TBA',
-          ),
-          const SizedBox(height: 20),
-
-          // Divider
-          Container(
-            height: 1,
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: [
-                  Colors.transparent,
-                  _cardBorder,
-                  Colors.transparent,
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 20),
-
-          // Ticket holder & ID
-          Row(
-            children: [
-              Expanded(
-                  child: _buildInfoBox(
-                      'ATTENDEE', widget.ticketHolderName ?? 'Guest')),
-              const SizedBox(width: 16),
-              Expanded(
-                child: GestureDetector(
-                  onTap: () {
-                    Clipboard.setData(ClipboardData(text: widget.ticketId));
-                    HapticFeedback.lightImpact();
-                    _showSuccessSnackBar('Ticket ID copied!', null);
-                  },
-                  child: _buildInfoBox('TICKET ID', widget.ticketId,
-                      copyable: true),
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildDetailRow(IconData icon, String text) {
-    return Row(
-      children: [
-        Container(
-          padding: const EdgeInsets.all(10),
-          decoration: BoxDecoration(
-            color: _accentYellow.withAlpha(15),
-            borderRadius: BorderRadius.circular(10),
-          ),
-          child: Icon(icon, color: _accentYellow, size: 20),
-        ),
-        const SizedBox(width: 14),
-        Expanded(
-          child: Text(
-            text,
-            style: const TextStyle(
-              fontFamily: 'DMSans',
-              fontSize: 15,
-              fontWeight: FontWeight.w500,
-              color: Colors.white,
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildInfoBox(String label, String value, {bool copyable = false}) {
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: Colors.white.withAlpha(5),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: _cardBorder),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Text(
-                label,
-                style: TextStyle(
-                  fontFamily: 'DMSans',
-                  fontSize: 10,
-                  color: Colors.white.withAlpha(120),
-                  letterSpacing: 1,
-                ),
-              ),
-              if (copyable) ...[
-                const Spacer(),
-                Icon(Icons.copy_rounded,
-                    size: 12, color: _accentYellow.withAlpha(150)),
-              ],
-            ],
-          ),
-          const SizedBox(height: 6),
-          Text(
-            value,
-            style: const TextStyle(
-              fontFamily: 'DMSans',
-              fontSize: 13,
-              fontWeight: FontWeight.w600,
-              color: Colors.white,
-            ),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildPerforationLine() {
-    return SizedBox(
-      height: 32,
-      child: Row(
-        children: [
-          // Left notch
-          Container(
-            width: 16,
-            height: 32,
-            decoration: BoxDecoration(
-              color: _darkBg,
-              borderRadius:
-                  const BorderRadius.horizontal(right: Radius.circular(16)),
-            ),
-          ),
-
-          // Perforated line
-          Expanded(
-            child: CustomPaint(
-              painter: _PerforationPainter(color: _cardBorder),
-              size: const Size(double.infinity, 1),
-            ),
-          ),
-
-          // Right notch
-          Container(
-            width: 16,
-            height: 32,
-            decoration: BoxDecoration(
-              color: _darkBg,
-              borderRadius:
-                  const BorderRadius.horizontal(left: Radius.circular(16)),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildQRSection() {
-    return Container(
-      padding: const EdgeInsets.fromLTRB(24, 16, 24, 28),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [
-            Colors.transparent,
-            Colors.white.withAlpha(3),
-          ],
-        ),
-      ),
-      child: Column(
-        children: [
-          // QR Code with glow
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(20),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.white.withAlpha(30),
-                  blurRadius: 20,
-                ),
-              ],
-            ),
-            // Made on the phone from the plain ticket code, what the door
-            // scanner reads: no network needed to show it.
-            child: QrImageView(
-              key: TicketViewPage.qrKeyFor(widget.ticketId),
-              data: widget.ticketId,
-              version: QrVersions.auto,
-              size: 160,
-              backgroundColor: Colors.white,
-              eyeStyle: const QrEyeStyle(
-                eyeShape: QrEyeShape.square,
-                color: Color(0xFF1A1A1A),
-              ),
-              dataModuleStyle: const QrDataModuleStyle(
-                dataModuleShape: QrDataModuleShape.square,
-                color: Color(0xFF1A1A1A),
-              ),
-            ),
-          ),
-          const SizedBox(height: 16),
-
-          Text(
-            'SCAN FOR ENTRY',
-            style: TextStyle(
-              fontFamily: 'BebasNeue',
-              fontSize: 14,
-              color: _accentYellow,
-              letterSpacing: 3,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildActionButtons() {
-    return Column(
-      children: [
-        Row(
-          children: [
-            Expanded(
-              child: _ActionButton(
-                icon: _isDownloading
-                    ? Icons.hourglass_top_rounded
-                    : Icons.download_rounded,
-                label: _isDownloading ? 'Saving...' : 'Download',
-                onPressed: _isDownloading ? null : _downloadTicket,
-                accentColor: _accentYellow,
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: _ActionButton(
-                icon: Icons.calendar_month_outlined,
-                label: 'Calendar',
-                onPressed: _addToCalendar,
-                accentColor: _accentYellow,
-              ),
-            ),
-          ],
-        ),
-
-        // An event with a competition: the team and submission, as the
+  /// Under the card: the team and submission (competition) and the event's
+  /// games, as ghost buttons.
+  List<Widget> _extraActions() {
+    return [
+      // An event with a competition: the team and submission, as the
         // website's ticket links to.
         if (widget.eventId != null)
           Consumer(builder: (context, ref, _) {
@@ -1477,11 +1152,12 @@ class _TicketViewPageState extends State<TicketViewPage>
             if (!enabled) return const SizedBox.shrink();
             return Padding(
               padding: const EdgeInsets.only(top: 12),
-              child: _ActionButton(
+              child: MoaButton(
                 key: TicketViewPage.teamKey,
-                icon: Icons.groups_2_outlined,
+                icon: MoaIcons.users,
                 label: 'Your team and submission',
-                accentColor: _accentGreen,
+                variant: MoaButtonVariant.ghost,
+                expand: true,
                 onPressed: () => GoRouter.maybeOf(context)?.push(
                     '/events/${widget.eventId}/compete',
                     extra: {'eventName': widget.eventName}),
@@ -1495,26 +1171,16 @@ class _TicketViewPageState extends State<TicketViewPage>
           GamePlayButtons(
             eventId: widget.eventId!,
             padding: const EdgeInsets.only(top: 12),
-            buttonBuilder: (context, offer, busy, onPressed) => _ActionButton(
+            buttonBuilder: (context, offer, busy, onPressed) => MoaButton(
               key: GamePlayButtons.buttonKey(offer.kind),
-              icon: busy ? Icons.hourglass_top_rounded : gameIcon(offer.kind),
+              icon: MoaIcons.trophy,
               label: busy ? 'Opening...' : offer.label,
-              accentColor: _accentGreen,
+              variant: MoaButtonVariant.ghost,
+              expand: true,
               onPressed: onPressed,
             ),
           ),
-
-        // Apple Wallet, on iOS only: there is no Android pass to add.
-        if (walletSupported) ...[
-          const SizedBox(height: 12),
-          _WalletButton(
-            isLoading: _isAddingToWallet,
-            onPressed: _addToWallet,
-            gradientColors: [_accentYellow, _accentGreen],
-          ),
-        ],
-      ],
-    );
+    ];
   }
 }
 
@@ -1522,158 +1188,8 @@ class _TicketViewPageState extends State<TicketViewPage>
 bool get walletSupported =>
     !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
 
-/// Custom painter for perforation line
-class _PerforationPainter extends CustomPainter {
-  final Color color;
 
-  _PerforationPainter({required this.color});
 
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = color
-      ..strokeWidth = 2
-      ..strokeCap = StrokeCap.round;
-
-    const dashWidth = 8.0;
-    const dashSpace = 6.0;
-    double startX = 0;
-
-    while (startX < size.width) {
-      canvas.drawLine(
-        Offset(startX, size.height / 2),
-        Offset(math.min(startX + dashWidth, size.width), size.height / 2),
-        paint,
-      );
-      startX += dashWidth + dashSpace;
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
-}
-
-/// Glassmorphic action button
-class _ActionButton extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final VoidCallback? onPressed;
-  final Color accentColor;
-
-  const _ActionButton({
-    super.key,
-    required this.icon,
-    required this.label,
-    required this.accentColor,
-    this.onPressed,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: () {
-          HapticFeedback.lightImpact();
-          onPressed?.call();
-        },
-        borderRadius: BorderRadius.circular(16),
-        child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 16),
-          decoration: BoxDecoration(
-            color: Colors.white.withAlpha(8),
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: Colors.white.withAlpha(15)),
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(icon, color: Colors.white, size: 20),
-              const SizedBox(width: 10),
-              Text(
-                label,
-                style: const TextStyle(
-                  fontFamily: 'DMSans',
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                  color: Colors.white,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Premium gradient wallet button
-class _WalletButton extends StatelessWidget {
-  final bool isLoading;
-  final VoidCallback? onPressed;
-  final List<Color> gradientColors;
-
-  const _WalletButton({
-    required this.isLoading,
-    required this.gradientColors,
-    this.onPressed,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: isLoading ? null : onPressed,
-        borderRadius: BorderRadius.circular(16),
-        child: Container(
-          width: double.infinity,
-          padding: const EdgeInsets.symmetric(vertical: 18),
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              colors: gradientColors,
-              begin: Alignment.centerLeft,
-              end: Alignment.centerRight,
-            ),
-            borderRadius: BorderRadius.circular(16),
-            boxShadow: [
-              BoxShadow(
-                color: gradientColors.first.withAlpha(60),
-                blurRadius: 24,
-                offset: const Offset(0, 8),
-              ),
-            ],
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              if (isLoading)
-                const SizedBox(
-                  width: 22,
-                  height: 22,
-                  child: AppSpinner(
-                      strokeWidth: 2.5, color: Colors.black),
-                )
-              else
-                const Icon(Icons.account_balance_wallet_rounded,
-                    color: Colors.black, size: 22),
-              const SizedBox(width: 12),
-              Text(
-                isLoading ? 'Adding...' : 'Add to Wallet',
-                style: const TextStyle(
-                  fontFamily: 'BebasNeue',
-                  fontSize: 18,
-                  color: Colors.black,
-                  letterSpacing: 1.5,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
 
 /// A soft band of light sweeping once across the ticket, corner to corner;
 /// nothing at all before and after.
