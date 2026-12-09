@@ -158,7 +158,10 @@ void main() {
     testWidgets('shows the saved copy at once, then the fresh one',
         (tester) async {
       server.gate = Completer<void>();
-      server.routes['/api/v1/events/list'] = {
+      // The client's base URL comes from the build's env (a test build has
+      // no /api/v1), so the route follows the path the client really asks.
+      final base = Uri.parse(APIService.instance.dio.options.baseUrl).path;
+      server.routes['$base/events/list'] = {
         'items': [_event(2, 'Fresh Workshop')]
       };
 
@@ -177,6 +180,11 @@ void main() {
 
       expect(find.text('Fresh Workshop'), findsOneWidget);
       expect(find.text('Saved Hackathon'), findsNothing);
+
+      // The fresh row asks whether its event was called off; let that land.
+      for (var i = 0; i < 4; i++) {
+        await tester.pump(const Duration(milliseconds: 20));
+      }
     });
 
     testWidgets('offline, the saved copy stays and no error is shown',
