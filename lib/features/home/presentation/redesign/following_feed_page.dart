@@ -3,11 +3,13 @@ import 'package:finnet/core/design/widgets/moa_feed.dart';
 import 'package:finnet/core/design/widgets/moa_following.dart';
 import 'package:finnet/core/utils/time_ago.dart';
 import 'package:finnet/features/clubs/data/club_list_actions.dart';
+import 'package:finnet/features/clubs/domain/club_summary.dart';
 import 'package:finnet/features/discover/domain/entities/discover_club.dart';
 import 'package:finnet/features/discover/presentation/discover_navigation.dart';
 import 'package:finnet/features/discover/presentation/providers/discover_providers.dart';
 import 'package:finnet/features/events/presentation/utils/event_feed.dart';
 import 'package:finnet/features/events/presentation/utils/saved_feed.dart';
+import 'package:finnet/features/home/data/following_feed_repository.dart';
 import 'package:finnet/features/home/presentation/redesign/home_following_view.dart';
 import 'package:finnet/features/profile/presentation/providers/profile_provider.dart';
 import 'package:finnet/features/threads/domain/entities/thread.dart';
@@ -49,18 +51,34 @@ class _FollowingFeedPageState extends ConsumerState<FollowingFeedPage>
   /// feed takes them in at the next pull to refresh).
   final _followed = <int>{};
 
+  /// The server's merged feed (batch 5 item 9) first; an older server
+  /// without it falls back to merging /events/list and /threads/feed here.
+  bool _fallback = false;
+
   @override
   void initState() {
     super.initState();
-    fetchFirstPage();
+    ref.listenManual<bool>(followingFeedProvider.select((s) => s.unsupported), (_, unsupported) {
+      if (unsupported && !_fallback) {
+        setState(() => _fallback = true);
+        fetchFirstPage();
+      }
+    }, fireImmediately: true);
   }
 
   Future<void> _refresh() async {
     ref.invalidate(followedClubsProvider);
+    if (!_fallback) return ref.read(followingFeedProvider.notifier).refresh();
     await Future.wait([fetchFirstPage(), ref.read(followingThreadsProvider.notifier).refresh()]);
   }
 
   bool _onScroll(ScrollNotification n) {
+    if (!_fallback) {
+      if (n is ScrollEndNotification && n.metrics.pixels >= n.metrics.maxScrollExtent - 200) {
+        ref.read(followingFeedProvider.notifier).loadMore();
+      }
+      return false;
+    }
     onFeedScroll(n);
     if (n is ScrollEndNotification && n.metrics.pixels >= n.metrics.maxScrollExtent - 200) {
       final posts = ref.read(followingThreadsProvider);
@@ -75,6 +93,18 @@ class _FollowingFeedPageState extends ConsumerState<FollowingFeedPage>
   Widget build(BuildContext context) {
     super.build(context);
     final clubs = ref.watch(followedClubsProvider);
+    final merged = ref.watch(followingFeedProvider);
+    if (!_fallback) {
+      if (merged.loading || (clubs.isLoading && !clubs.hasValue)) {
+        return const Center(key: ValueKey('following-loading'), child: AppSpinner());
+      }
+      if (merged.error != null && merged.items.isEmpty) {
+        return ErrorView(message: merged.error, onRetry: _refresh);
+      }
+      final followed = clubs.valueOrNull ?? const [];
+      if (followed.isEmpty && merged.items.isEmpty) return _empty(context);
+      return _feed(context, followed, merged.items, more: merged.hasMore);
+    }
     final posts = ref.watch(followingThreadsProvider);
     if (isLoading || (clubs.isLoading && !clubs.hasValue)) {
       return const Center(key: ValueKey('following-loading'), child: AppSpinner());
@@ -92,6 +122,10 @@ class _FollowingFeedPageState extends ConsumerState<FollowingFeedPage>
       eventsComplete: !hasMore,
       postsComplete: !posts.hasMore,
     );
+    return _feed(context, followed, items, more: hasMore || posts.hasMore);
+  }
+
+  Widget _feed(BuildContext context, List<ClubSummary> followed, List<FollowingItem> items, {required bool more}) {
     return NotificationListener<ScrollNotification>(
       onNotification: _onScroll,
       child: RefreshIndicator(
@@ -115,7 +149,7 @@ class _FollowingFeedPageState extends ConsumerState<FollowingFeedPage>
                 FollowingPost(:final post) => _post(context, post),
               },
           ],
-          footer: hasMore || posts.hasMore ? const Center(child: AppSpinner()) : null,
+          footer: more ? const Center(child: AppSpinner()) : null,
         ),
       ),
     );

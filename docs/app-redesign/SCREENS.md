@@ -61,7 +61,7 @@ T3: status bar, gesture bar, poster strip, QR (made from the ticket code; Figma'
 | H0 · Home — Discover | dark | 478:18772 | 393x2265 | ✓ | ✓ | n/a | ✓ 1.55 | ✓ | | ✓ | |
 | H1 · Home — For you | light | 466:18718 | 393x2510 | ✓ | ✓ /events/for-you + saved tickets | ✓ 1.43 | n/a | ✓ paged feed | | ✓ | |
 | H1 · Home — For you | dark | 466:18947 | 393x2510 | ✓ | ✓ | n/a | ✓ 1.44 | ✓ | | ✓ | |
-| H2 · Home — Following | light | 466:18970 | 393x1386 | ✓ | ✓ /events/list?is_following + /following/posts + /clubs/list?is_following | ✓ 1.68 | n/a | ✓ both feeds paged | | ✓ | |
+| H2 · Home — Following | light | 466:18970 | 393x1386 | ✓ | ✓ GET /threads/feed/following (one keyset cursor, batch 5 item 9; older server: /events/list?is_following + /following/posts merged here) + /clubs/list?is_following | ✓ 1.68 | n/a | ✓ keyset paged | | ✓ | |
 | H2 · Home — Following | dark | 466:19130 | 393x1386 | ✓ | ✓ | n/a | ✓ 1.84 | ✓ | | ✓ | |
 | H3 · Home — Following, no clubs yet | light | 466:19164 | 393x956 | ✓ | ✓ suggestions from /discover/home, follow via ClubListActions | ✓ 1.45 | n/a | ✓ | | ✓ | |
 | H3 · Home — Following, no clubs yet | dark | 466:19281 | 393x956 | ✓ | ✓ | n/a | ✓ 1.48 | ✓ | | ✓ | |
