@@ -129,6 +129,48 @@ class MoaTicketNextCard extends StatelessWidget {
   }
 }
 
+/// The title, search and Upcoming / Past / Saved, 16 apart.
+class TicketsHeader extends StatelessWidget {
+  const TicketsHeader({
+    super.key,
+    this.search,
+    this.onSearch,
+    this.onSearchTap,
+    required this.tab,
+    required this.onTab,
+  });
+
+  final TextEditingController? search;
+  final ValueChanged<String>? onSearch;
+
+  /// Set: the field doesn't take text; a tap opens the search.
+  final VoidCallback? onSearchTap;
+  final int tab;
+  final ValueChanged<int> onTab;
+
+  static const tabs = ['Upcoming', 'Past', 'Saved'];
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.moa;
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Text('My tickets', style: MoaType.displayL.copyWith(color: c.ink)),
+      const SizedBox(height: MoaSpace.s16),
+      MoaSearchField(
+        hint: 'Search your tickets',
+        controller: search,
+        actionLabel: 'Search',
+        readOnly: onSearchTap != null,
+        onTap: onSearchTap,
+        onAction: onSearchTap ?? (onSearch == null ? null : () => onSearch!(search?.text ?? '')),
+        onSubmitted: onSearch,
+      ),
+      const SizedBox(height: MoaSpace.s16),
+      MoaToggleTabs(labels: [for (final t in tabs) t.toUpperCase()], selected: tab, onSelect: onTab),
+    ]);
+  }
+}
+
 /// The page above the tab bar. [content] is the selected tab's list
 /// (cards, rows, notes), placed under the toggle.
 class TicketsView extends StatelessWidget {
@@ -155,21 +197,13 @@ class TicketsView extends StatelessWidget {
   /// Room for the floating tab bar.
   final double bottom;
 
-  static const tabs = ['Upcoming', 'Past', 'Saved'];
+  static const tabs = TicketsHeader.tabs;
 
   @override
   Widget build(BuildContext context) {
     final c = context.moa;
     final children = <Widget>[
-      Text('My tickets', style: MoaType.displayL.copyWith(color: c.ink)),
-      MoaSearchField(
-        hint: 'Search your tickets',
-        controller: search,
-        actionLabel: 'Search',
-        onAction: onSearch == null ? null : () => onSearch!(search?.text ?? ''),
-        onSubmitted: onSearch,
-      ),
-      MoaToggleTabs(labels: [for (final t in tabs) t.toUpperCase()], selected: tab, onSelect: onTab),
+      TicketsHeader(search: search, onSearch: onSearch, tab: tab, onTab: onTab),
       ...content,
     ];
     return ColoredBox(

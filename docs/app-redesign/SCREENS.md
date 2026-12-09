@@ -7,7 +7,7 @@ Columns follow MASTER_PLAN.md's definition of done: **built** in the new design 
 
 Mark: ✓ done · ~ partly · blank = not yet. Frame IDs are the Figma node IDs (light / dark).
 
-Progress: 58 / 236 rows done in code (H0–H7, H1A, E1–E5, E5A, E7–E9, E11 light + dark, E6 as Razorpay's screen + our confirming page, Q13, E10, E12–E18, E1A). Means re-measured 14 Dec with DM Sans at opsz = size.
+Progress: 60 / 236 rows done in code (H0–H7, H1A, E1–E5, E5A, E7–E9, E11 light + dark, E6 as Razorpay's screen + our confirming page, Q13, E10, E12–E18, E1A). Means re-measured 14 Dec with DM Sans at opsz = size.
 
 Masks (approved differences, `test/figma_refs/masks.txt`): the iOS status bar (system) and pictures (club logos, posters, which are data). The club post's 🔥 has no emoji font in flutter_test (a device draws it).
 H0: topic tiles masked whole (the art fills the tile; topic art is data), club card logos masked; the club cards' topic emoji (🚀 💡 🧑‍💻 🤖) are not masked and count in the mean.
@@ -143,8 +143,8 @@ H1A: Android status bar + gesture bar (system), next-event poster, post logo + p
 
 | Frame | Theme | Node | Size | built | working | pixel light | pixel dark | scale | waits on backend | done in code | live |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| T1 · Tickets — upcoming | light | 546:23334 | 393x1093 | ✓ (view) | ~ (not on the route yet) | ✓ 1.68 | n/a |  |  |  |  |
-| T1 · Tickets — upcoming | dark | 546:23575 | 393x1093 | ✓ (view) | ~ (not on the route yet) | n/a | ✓ 1.76 |  |  |  |  |
+| T1 · Tickets — upcoming | light | 546:23334 | 393x1093 | ✓ | ✓ (amount/ticket type not on list rows: 'Paid'/'Free') | ✓ 1.68 | n/a | ✓ (offset feed, page on scroll; Saved keyset) | list rows lack amount + ticket type | ✓ |  |
+| T1 · Tickets — upcoming | dark | 546:23575 | 393x1093 | ✓ | ✓ (amount/ticket type not on list rows: 'Paid'/'Free') | n/a | ✓ 1.76 | ✓ (offset feed, page on scroll; Saved keyset) | list rows lack amount + ticket type | ✓ |  |
 | T2 · Tickets — empty | light | 546:23602 | 393x852 |  |  |  | n/a |  | D12, G15 |  |  |
 | T2 · Tickets — empty | dark | 546:23691 | 393x852 |  |  | n/a |  |  | D12, G15 |  |  |
 | T3 · Ticket — QR | light | 546:23706 | 393x852 |  |  |  | n/a |  |  |  |  |

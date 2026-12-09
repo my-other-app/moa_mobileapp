@@ -81,7 +81,7 @@ void main() {
 
     expect(find.text('FINISH PAYMENT'), findsOneWidget);
     expect(find.text('Payment due'), findsOneWidget);
-    expect(find.text('VIEW TICKET'), findsOneWidget);
+    expect(find.text('Show ticket'), findsOneWidget);
     expect(find.textContaining('null'), findsNothing);
     expect(find.text('Unknown Organizer'), findsOneWidget);
   });
@@ -102,7 +102,7 @@ void main() {
     final tickets = _Tickets();
     await _pumpPage(tester, tickets);
 
-    expect(find.text('VIEW TICKET'), findsOneWidget);
+    expect(find.text('Show ticket'), findsOneWidget);
     expect(tickets.refreshes, 1);
   });
 }

@@ -17,6 +17,9 @@ import 'package:finnet/features/events/presentation/providers/saved_tickets_prov
 import 'package:finnet/features/events/presentation/widgets/approval/waiting_requests_section.dart';
 import 'package:finnet/shared/widgets/app_spinner.dart';
 import 'package:finnet/shared/widgets/app_refresh.dart';
+import 'package:finnet/core/design/moa_theme.dart';
+import 'package:finnet/features/events/presentation/redesign/ticket_rows.dart';
+import 'package:finnet/features/events/presentation/redesign/tickets_view.dart';
 
 class UpcomingEventsPage extends ConsumerStatefulWidget {
   const UpcomingEventsPage({super.key});
@@ -95,9 +98,9 @@ class _UpcomingEventsPageState extends ConsumerState<UpcomingEventsPage>
     final declined = requests.notConfirmed();
 
     if (isLoading) {
-      return Container(
-        color: Colors.white,
-        child: const SingleChildScrollView(
+      return const ColoredBox(
+        color: Colors.transparent,
+        child: SingleChildScrollView(
           padding: EdgeInsets.all(16),
           child: Column(
             children: [
@@ -116,7 +119,7 @@ class _UpcomingEventsPageState extends ConsumerState<UpcomingEventsPage>
       // Nothing saved of the list and no network: the tickets saved on the
       // phone, if there are any, rather than an error.
       return Container(
-        color: Colors.white,
+        color: Colors.transparent,
         child: SavedTicketsFallback(
           fallback: ErrorView(
             message: errorMessage,
@@ -131,7 +134,7 @@ class _UpcomingEventsPageState extends ConsumerState<UpcomingEventsPage>
       // No tickets yet, but registrations under review (or not confirmed):
       // those.
       return Container(
-        color: Colors.white,
+        color: Colors.transparent,
         child: AppRefresh(
           onRefresh: _refreshAll,
           child: ListView(
@@ -150,57 +153,62 @@ class _UpcomingEventsPageState extends ConsumerState<UpcomingEventsPage>
       );
     }
 
-    // The requests, above the registrations, when there are any.
-    final header = waiting.isEmpty && declined.isEmpty ? 0 : 1;
+    // T1: the requests (when there are any), the next ticket as a card,
+    // "Later" and the rest as rows; a registration in any other state
+    // (payment due, called off, details asked, taken back) keeps its card.
+    final entries = <(double, Widget)>[];
+    if (waiting.isNotEmpty || declined.isNotEmpty) {
+      entries.add((
+        0,
+        WaitingRequestsSection(requests: waiting, declined: declined, onAnswersReturn: _requests.refresh),
+      ));
+    }
+    var plain = 0;
+    for (final raw in events) {
+      final event = Map<String, dynamic>.from(raw as Map? ?? const <String, dynamic>{});
+      final gap = entries.isEmpty ? 0.0 : MoaSpace.s16;
+      if (isPlainTicket(event)) {
+        // Still a card of its own should the event turn out called off.
+        Widget card(Widget look) => _RegistrationCard(
+            event: event, onFinishPayment: () => _finishPayment(event), onAnswersReturn: fetchFirstPage, plain: look);
+        if (plain == 0) {
+          entries.add((gap, card(TicketNextCard(event: event))));
+        } else {
+          if (plain == 1) entries.add((gap, const TicketsGroup(label: 'Later', rows: [])));
+          entries.add((MoaSpace.s4, card(TicketRow(event: event))));
+        }
+        plain++;
+        continue;
+      }
+      // A registration still waiting for its payment has no ticket to view:
+      // its card says "Payment due" and offers FINISH PAYMENT, after which
+      // the list is fetched again. A cancelled event's says so instead.
+      entries.add((
+        gap,
+        _RegistrationCard(
+          event: event,
+          onFinishPayment: () => _finishPayment(event),
+          // Back from adding the details the club asked for: the list
+          // again, which no longer asks.
+          onAnswersReturn: fetchFirstPage,
+        ),
+      ));
+    }
+    if (hasMore) {
+      entries.add((MoaSpace.s16, const Center(child: Padding(padding: EdgeInsets.all(16.0), child: AppSpinner()))));
+    }
     return NotificationListener<ScrollNotification>(
       onNotification: onFeedScroll,
       child: AppRefresh(
         onRefresh: _refreshAll,
-        child: ListView.separated(
+        child: ListView.builder(
           primary: true,
-          padding: const EdgeInsets.all(16),
-          itemCount: header + events.length + (hasMore ? 1 : 0),
-          separatorBuilder: (context, index) => const Padding(
-            padding: EdgeInsets.symmetric(vertical: 20.0),
-            child: Divider(
-              thickness: 1,
-              color: Colors.black,
-              indent: 50,
-              endIndent: 50,
-            ),
-          ),
-          itemBuilder: (context, at) {
-            if (at < header) {
-              return WaitingRequestsSection(
-                requests: waiting,
-                declined: declined,
-                onAnswersReturn: _requests.refresh,
-              );
-            }
-            final index = at - header;
-            if (index == events.length) {
-              return const Center(
-                child: Padding(
-                  padding: EdgeInsets.all(16.0),
-                  child: AppSpinner(),
-                ),
-              );
-            }
-
-            final event = Map<String, dynamic>.from(
-                events[index] as Map? ?? const <String, dynamic>{});
-            // A registration still waiting for its payment has no ticket to
-            // view: its card says "Payment due" and offers FINISH PAYMENT,
-            // after which the list is fetched again. A cancelled event's
-            // says so instead.
-            return _RegistrationCard(
-              event: event,
-              onFinishPayment: () => _finishPayment(event),
-              // Back from adding the details the club asked for: the list
-              // again, which no longer asks.
-              onAnswersReturn: fetchFirstPage,
-            );
-          },
+          physics: const AlwaysScrollableScrollPhysics(),
+          // Room for the floating tab bar.
+          padding: const EdgeInsets.fromLTRB(MoaSpace.s16, 0, MoaSpace.s16, 116),
+          itemCount: entries.length,
+          itemBuilder: (context, i) =>
+              Padding(padding: EdgeInsets.only(top: entries[i].$1), child: entries[i].$2),
         ),
       ),
     );
@@ -216,11 +224,16 @@ class _RegistrationCard extends StatefulWidget {
     required this.event,
     required this.onFinishPayment,
     this.onAnswersReturn,
+    this.plain,
   });
 
   final Map<String, dynamic> event;
   final VoidCallback onFinishPayment;
   final VoidCallback? onAnswersReturn;
+
+  /// T1's look for a plain registration, drawn unless the event turns out
+  /// called off.
+  final Widget? plain;
 
   @override
   State<_RegistrationCard> createState() => _RegistrationCardState();
@@ -262,6 +275,8 @@ class _RegistrationCardState extends State<_RegistrationCard> {
   @override
   Widget build(BuildContext context) {
     final event = widget.event;
+    final cancelled = EventCancellation.of(event) ?? _looked;
+    if (cancelled == null && widget.plain != null) return widget.plain!;
     return eventCardFromJson(
       event,
       status: registeredCardStatus(event),

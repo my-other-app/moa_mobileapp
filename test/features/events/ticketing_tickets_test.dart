@@ -190,7 +190,9 @@ void main() {
       expect(find.byKey(EventCard.cancelledBadgeKey), findsOneWidget);
       expect(find.text('The venue flooded.'), findsOneWidget);
       expect(find.text(EventCancellation.refundNote), findsOneWidget);
-      expect(find.text('VIEW TICKET'), findsOneWidget, reason: 'event 2');
+      // Event 2: a T1 row with its QR (event 1 took the next-up slot
+      // before its page said it was called off).
+      expect(find.byKey(const ValueKey('ticket-qr-2')), findsOneWidget, reason: 'event 2');
       expect(find.byKey(const ValueKey('event-cancelled-view')), findsOneWidget);
     });
 

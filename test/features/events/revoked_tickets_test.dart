@@ -502,7 +502,8 @@ void main() {
       await _pump(tester, const Scaffold(body: UpcomingEventsPage()));
 
       expect(find.text('TICKET REVOKED'), findsOneWidget);
-      expect(find.text('VIEW TICKET'), findsOneWidget);
+      // The other one: T1's next-up card.
+      expect(find.text('Show ticket'), findsOneWidget);
       expect(find.text('Ticket revoked'), findsOneWidget);
     });
 

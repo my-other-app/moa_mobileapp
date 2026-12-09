@@ -203,7 +203,7 @@ void main() {
     });
   });
 
-  testWidgets('My events: REGISTERED first, then PAST at a tap',
+  testWidgets('My tickets (T1): UPCOMING first, then PAST at a tap',
       (tester) async {
     api
       ..on('GET', _upcoming, {
@@ -222,10 +222,14 @@ void main() {
       });
     await _pump(tester, const EventsPage());
 
-    expect(find.text('REGISTERED'), findsOneWidget);
+    expect(find.text('My tickets'), findsOneWidget);
+    expect(find.text('UPCOMING'), findsOneWidget);
     expect(find.text('PAST'), findsOneWidget);
+    expect(find.text('SAVED'), findsOneWidget);
+    // The next ticket, as T1's card.
     expect(find.text('Coming Up'), findsOneWidget);
-    expect(find.text('VIEW TICKET'), findsOneWidget);
+    expect(find.byKey(const ValueKey('ticket-next-5')), findsOneWidget);
+    expect(find.text('Show ticket'), findsOneWidget);
 
     await tester.tap(find.text('PAST'));
     await tester.pumpAndSettle();
