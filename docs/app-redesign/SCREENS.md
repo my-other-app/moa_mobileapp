@@ -144,8 +144,8 @@ T3: status bar, gesture bar, poster strip, QR (made from the ticket code; Figma'
 
 | Frame | Theme | Node | Size | built | working | pixel light | pixel dark | scale | waits on backend | done in code | live |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| T1 · Tickets — upcoming | light | 546:23334 | 393x1093 | ✓ | ✓ (amount/ticket type not on list rows: 'Paid'/'Free') | ✓ 1.68 | n/a | ✓ (offset feed, page on scroll; Saved keyset) | list rows lack amount + ticket type | ✓ |  |
-| T1 · Tickets — upcoming | dark | 546:23575 | 393x1093 | ✓ | ✓ (amount/ticket type not on list rows: 'Paid'/'Free') | n/a | ✓ 1.76 | ✓ (offset feed, page on scroll; Saved keyset) | list rows lack amount + ticket type | ✓ |  |
+| T1 · Tickets — upcoming | light | 546:23334 | 393x1093 | ✓ | ✓ ('₹199 paid' / 'Student pass' from batch 9 `paid_amount` + `ticket_type_name`, optional; older servers: 'Paid'/'Free') | ✓ 1.68 | n/a | ✓ (offset feed, page on scroll; Saved keyset) | batch 9 item 9 (deploy) | ✓ |  |
+| T1 · Tickets — upcoming | dark | 546:23575 | 393x1093 | ✓ | ✓ ('₹199 paid' / 'Student pass' from batch 9 `paid_amount` + `ticket_type_name`, optional; older servers: 'Paid'/'Free') | n/a | ✓ 1.76 | ✓ (offset feed, page on scroll; Saved keyset) | batch 9 item 9 (deploy) | ✓ |  |
 | T2 · Tickets — empty | light | 546:23602 | 393x852 |  |  |  | n/a |  | D12, G15 |  |  |
 | T2 · Tickets — empty | dark | 546:23691 | 393x852 |  |  | n/a |  |  | D12, G15 |  |  |
 | T3 · Ticket — QR | light | 546:23706 | 393x852 | ✓ | ✓ (saved ticket + details; club's rendered design takes the card's place when it exists, Q4) | ✓ 1.53 | n/a | n/a (one ticket) |  | ✓ |  |

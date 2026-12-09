@@ -40,9 +40,19 @@ String? _place(Map<String, dynamic> e) {
   return where == null || where.isEmpty ? null : where;
 }
 
-/// "₹199 paid" needs the amount, which the list doesn't carry: "Paid" for a
-/// paid ticket, "Free" for a free event.
-String? _price(Map<String, dynamic> e) {
+/// The row's pill, as Figma: "₹199 paid" from the row's `paid_amount`, else
+/// the ticket's name ("Student pass", `ticket_type_name`), else "Free" /
+/// "Paid" (backend batch 9 item 9 adds both fields; older servers send
+/// neither).
+@visibleForTesting
+String? ticketRowPrice(Map<String, dynamic> e) {
+  final amount = jsonDouble(e['paid_amount']);
+  if (amount != null && amount > 0) {
+    final whole = amount == amount.roundToDouble();
+    return '₹${NumberFormat(whole ? '#,##,##0' : '#,##,##0.00', 'en_IN').format(amount)} paid';
+  }
+  final type = jsonString(e['ticket_type_name'])?.trim();
+  if (type != null && type.isNotEmpty) return type;
   if (e['has_fee'] != true) return 'Free';
   return e['is_paid'] == true ? 'Paid' : null;
 }
@@ -126,7 +136,7 @@ class TicketRow extends StatelessWidget {
       date: _when(e),
       place: _place(e),
       placeIcon: _online(e) ? MoaIcons.video : MoaIcons.mapPin,
-      price: _price(e),
+      price: ticketRowPrice(e),
       trailing: Semantics(
         button: true,
         label: 'Show ticket',

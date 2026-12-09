@@ -18,6 +18,7 @@ class EventRecap {
     this.checkedInAt,
     this.teamName,
     this.showUps,
+    this.projects,
     this.winners = const [],
     this.position,
   });
@@ -28,6 +29,10 @@ class EventRecap {
 
   /// The event's check-ins.
   final int? showUps;
+
+  /// Complete competition submissions (batch 9 item 10, `recap.projects`);
+  /// null from a server without it: the tile hides.
+  final int? projects;
   final List<RecapWinner> winners;
 
   /// The viewer's own place, when the club recorded one.
@@ -44,6 +49,7 @@ class EventRecap {
       checkedInAt: DateTime.tryParse(jsonString(r['checked_in_at']) ?? '')?.toLocal(),
       teamName: jsonString(team?['name']),
       showUps: jsonInt(r['show_ups']),
+      projects: jsonInt(r['projects']),
       position: jsonInt(r['position']),
       winners: [
         for (final w in jsonObjects(r['winners']))

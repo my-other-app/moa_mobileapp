@@ -114,6 +114,13 @@ Contracts: `moa_be_wt/scale-clubs-v2/docs/scale/BATCH8.md` (+ code in backend/ap
 - E13: `rating_chips` → "What stood out?" chips (≤ 5) sent as `tags`; rating now via `EventRatingRepository` (data/event_rating_repository.dart). No "Show my name" tick on the sheet (Figma has none; ratings anonymous by default).
 - E15–E18: `GET/POST /events/{id}/my-feedback` from the event page (route extra `mine: true`; 404/405 falls back to the link's form when a key is known). Real field names: `kind: choice` + `options: [String]` + `multiple` (the guessed `single`/`multi` + `{key,label,note}` and `anonymous_allowed`/`anonymous` are gone; objects still read). The switch shows when the form carries `show_name`; "Send without my name" on = `show_name: false`. Prefills `answers` to edit. Text `suggestions[]` has no server field (chips stay hidden).
 
+## Owner answers (9 Dec, round 2)
+
+- **Q1:** backend batch 9 item 9 adds `paid_amount` (+ `paid_amount_paise`) and `ticket_type_name` to `/events/list` rows. Wired as optional (`ticketRowPrice` in ticket_rows.dart): "₹199 paid", else the ticket's name ("Student pass"), else "Free"/"Paid".
+- **Q2:** no "Show my name" tick on the rating sheet, as in Figma. Ratings go without the name. Accepted.
+- **Q3:** batch 9 item 10 adds `recap.projects`. `EventRecap.projects`; the Projects tile shows only when the field is sent and above 0 (the server sends 0 for an event without a competition).
+- Saved-screens test: already failing at 3eb4a4b (branch base): a test build's base URL has no /api/v1, so the fresh page 404'd. Fixed in 98420ea (route on the client's real base path; let the fresh row's called-off lookup land).
+
 ## Owner answers (14 Dec)
 
 - **E17:** answers cap at 300 characters as Figma shows (`FeedbackSurvey.textLimit = 300`); the backend enforces it in batch 9.

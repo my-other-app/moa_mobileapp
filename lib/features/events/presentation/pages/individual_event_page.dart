@@ -2898,15 +2898,18 @@ class _IndividualEventPageState extends ConsumerState<IndividualEventPage>
     );
   }
 
-  /// E12 "Recap": the event's rating for now (show-ups, projects and
-  /// winners wait on the backend, PARITY D9); null with nothing to show.
+  /// E12 "Recap": show-ups, projects (only when the server sends the count
+  /// and it is above 0), the rating and the winner; null with nothing to
+  /// show.
   Widget? _recap() {
     final r = rating;
     final recap = _recapInfo;
     final shows = recap?.showUps;
+    final projects = recap?.projects;
     final first = recap?.first;
     final stats = [
       if (shows != null && shows > 0) ('🧑‍💻', 'Showed up', '$shows'),
+      if (projects != null && projects > 0) ('🏆', 'Projects', '$projects'),
       if (r != null && r > 0)
         ('⭐', totalRating == null || shows != null ? 'Rating' : 'Rating · $totalRating', r.toStringAsFixed(1)),
     ];
