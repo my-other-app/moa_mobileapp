@@ -23,6 +23,7 @@ import 'package:finnet/features/home/presentation/pages/home_page.dart';
 import 'package:finnet/features/events/presentation/pages/events_page.dart';
 import 'package:finnet/features/events/presentation/pages/explore_events_page.dart';
 import 'package:finnet/features/events/presentation/pages/saved_ticket_page.dart';
+import 'package:finnet/features/events/presentation/redesign/ticket_cancel_view.dart';
 import 'package:finnet/features/events/presentation/events_routes.dart';
 import 'package:finnet/features/live/live_routes.dart';
 import 'package:finnet/features/quests/quest_routes.dart';
@@ -569,14 +570,15 @@ final routerProvider = Provider<GoRouter>((ref) {
                           threadId: state.pathParameters['threadId'] ?? '',
                         )),
                 // "Give your ticket back" (the email's /tickets/cancel?t=):
-                // the website's page, opened in the browser. Before the
-                // ticket, so it is never read as a ticket called "cancel".
+                // T6 in the app (free and, where the club allows it, paid
+                // tickets). Before the ticket, so it is never read as a
+                // ticket called "cancel".
                 GoRoute(
                     path: 'tickets/cancel',
                     name: 'ticketCancelLink',
                     parentNavigatorKey: rootKey,
-                    builder: (context, state) =>
-                        WebsiteHandoffPage(location: state.uri.toString())),
+                    builder: (context, state) => TicketCancelLinkPage(
+                        token: state.uri.queryParameters['t'] ?? '')),
                 // A ticket, from what the phone has saved: opens with no
                 // network, and from its link with no account (its QR is
                 // the ticket, as on the website's page).

@@ -154,10 +154,10 @@ T3: status bar, gesture bar, poster strip, QR (made from the ticket code; Figma'
 | T4 · Ticket — offline | dark | 546:24410 | 393x915 |  |  | n/a |  |  |  |  |  |
 | T5 · Tickets — past | light | 548:24982 | 393x966 |  |  |  | n/a |  |  |  |  |
 | T5 · Tickets — past | dark | 548:25196 | 393x966 |  |  | n/a |  |  |  |  |  |
-| T6 · Cancel ticket (sheet) | light | 548:25217 | 393x852 |  |  |  | n/a |  | D13, G17 |  |  |
-| T6 · Cancel ticket (sheet) | dark | 548:25337 | 393x852 |  |  | n/a |  |  | D13, G17 |  |  |
-| T7 · Ticket cancelled | light | 548:25375 | 393x852 |  |  |  | n/a |  | D13 |  |  |
-| T7 · Ticket cancelled | dark | 548:25461 | 393x852 |  |  | n/a |  |  | D13 |  |  |
+| T6 · Cancel ticket (sheet) | light | 548:25217 | 393x852 | ✓ (DS sheet; no Figma ref exported yet) | ✓ (email link /tickets/cancel?t=; in-app needs `cancel_token` on the ticket, Q5) |  | n/a |  | D13, G17 |  |  |
+| T6 · Cancel ticket (sheet) | dark | 548:25337 | 393x852 | ✓ (DS sheet; no Figma ref exported yet) | ✓ (email link /tickets/cancel?t=; in-app needs `cancel_token` on the ticket, Q5) | n/a |  |  | D13, G17 |  |  |
+| T7 · Ticket cancelled | light | 548:25375 | 393x852 | ✓ (DS result; no Figma ref exported yet) | ✓ (refund line from the POST) |  | n/a |  | D13 |  |  |
+| T7 · Ticket cancelled | dark | 548:25461 | 393x852 | ✓ (DS result; no Figma ref exported yet) | ✓ (refund line from the POST) | n/a |  |  | D13 |  |  |
 | T8 · Certificates | light | 548:25495 | 393x852 |  |  |  | n/a |  |  |  |  |
 | T8 · Certificates | dark | 548:25698 | 393x852 |  |  | n/a |  |  |  |  |  |
 | T9 · Certificate | light | 548:25754 | 393x1025 |  |  |  | n/a |  |  |  |  |

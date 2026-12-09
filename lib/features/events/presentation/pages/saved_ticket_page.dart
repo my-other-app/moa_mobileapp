@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -5,6 +7,7 @@ import 'package:intl/intl.dart';
 
 import 'package:finnet/features/events/domain/entities/saved_ticket.dart';
 import 'package:finnet/features/events/presentation/pages/ticket_view_page.dart';
+import 'package:finnet/features/events/presentation/redesign/ticket_cancel_view.dart';
 import 'package:finnet/features/events/presentation/providers/event_cancellation_provider.dart';
 import 'package:finnet/features/events/presentation/providers/saved_tickets_provider.dart';
 import 'package:finnet/features/events/presentation/providers/ticket_details_provider.dart';
@@ -75,6 +78,16 @@ class SavedTicketPage extends ConsumerWidget {
       // The club's ask for details, by the ticket's own word (it is not
       // saved: it is only there while the ask is open).
       answersNeeded: details?.answersNeeded,
+      // Give the ticket back (T6), when the server hands the owner the
+      // ticket's cancel token.
+      onGiveBack: details?.cancelToken == null
+          ? null
+          : () async {
+              final gone = await showTicketCancel(context, details!.cancelToken!);
+              if (gone) {
+                unawaited(ref.read(savedTicketsProvider.notifier).refresh());
+              }
+            },
       ),
     );
   }

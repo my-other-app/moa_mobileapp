@@ -15,7 +15,7 @@ import 'package:finnet/features/events/domain/registration_status.dart';
 /// organiser had taken back. That field is read here, under the name the
 /// list already uses for it, and the club's ask for missing details.
 class TicketDetails {
-  const TicketDetails({required this.revoked, this.answersNeeded});
+  const TicketDetails({required this.revoked, this.answersNeeded, this.cancelToken});
 
   /// The organiser revoked it: the door refuses it, and so do its picture,
   /// its PDF and its Wallet pass.
@@ -25,6 +25,12 @@ class TicketDetails {
   /// (`answers_needed`); null when it asks nothing, or the server is older.
   final AnswersNeeded? answersNeeded;
 
+  /// The ticket's "give it back" token (`cancel_token`, else the `t` of
+  /// `cancel_url`), when the server hands it to the ticket's owner. Optional:
+  /// no server sends it yet (asked for after batch 9); null hides "Cancel my
+  /// ticket".
+  final String? cancelToken;
+
   /// The endpoint's body; null when it carried nothing to read.
   static TicketDetails? of(Object? body) {
     final json = jsonObject(body);
@@ -32,6 +38,8 @@ class TicketDetails {
     return TicketDetails(
       revoked: isTicketRevoked(json),
       answersNeeded: AnswersNeeded.fromJson(json['answers_needed']),
+      cancelToken: jsonString(json['cancel_token']) ??
+          Uri.tryParse(jsonString(json['cancel_url']) ?? '')?.queryParameters['t'],
     );
   }
 }

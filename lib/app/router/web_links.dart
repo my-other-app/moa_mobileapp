@@ -121,10 +121,10 @@ String? webLocation(Uri uri) {
       return rest.length == 1 ? at('/topics/${one(rest.first)}') : null;
     case 'tickets':
       // "Give your ticket back" (the email's link,
-      // /tickets/cancel?t=...) is the website's page, not a ticket called
-      // "cancel". Android cannot leave the path out of its App Links, so
-      // it reaches the app; the router hands it to the browser
-      // ([ticketCancelPath], WebsiteHandoffPage).
+      // /tickets/cancel?t=...) is not a ticket called "cancel". Android
+      // cannot leave the path out of its App Links, so it reaches the app;
+      // the router opens T6 for it ([ticketCancelPath],
+      // TicketCancelLinkPage).
       if (rest.isNotEmpty && rest.first.toLowerCase() == 'cancel') {
         return null;
       }
