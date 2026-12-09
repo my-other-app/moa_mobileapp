@@ -96,7 +96,7 @@ class GuidelineRuleCard extends StatelessWidget {
             if (rule.body.isNotEmpty)
               Text(rule.body,
                   style: MoaType.bodyRelaxed.copyWith(
-                      color: rule.title.isEmpty ? c.ink : c.muted, fontSize: 14, height: 1.5)),
+                      color: rule.title.isEmpty ? c.ink : c.muted, fontSize: 14, height: 1.5).opsz),
           ]),
         ),
       ]),
@@ -139,7 +139,7 @@ class MoaAgreeRow extends StatelessWidget {
             child: Padding(
               padding: const EdgeInsets.only(top: 1),
               child: Text(label,
-                  style: MoaType.bodyRelaxed.copyWith(color: c.ink, fontSize: 14, height: 1.5)),
+                  style: MoaType.bodyRelaxed.copyWith(color: c.ink, fontSize: 14, height: 1.5).opsz),
             ),
           ),
         ]),
@@ -192,7 +192,7 @@ class GuidelinesView extends StatelessWidget {
             children: [
               Text(title, style: MoaType.displayL.copyWith(color: c.ink)),
               const SizedBox(height: MoaSpace.s16),
-              Text(lede, style: MoaType.bodyRelaxed.copyWith(color: c.muted, fontSize: 15, height: 23 / 15)),
+              Text(lede, style: MoaType.bodyRelaxed.copyWith(color: c.muted, fontSize: 15, height: 23 / 15).opsz),
               for (final r in rules) ...[
                 const SizedBox(height: MoaSpace.s16),
                 GuidelineRuleCard(r),

@@ -29,31 +29,31 @@ enum CheckoutMethod {
 typedef CheckoutLine = (String label, String amount);
 
 const _row = TextStyle(
-  fontFamily: 'DMSans14',
+  fontFamily: MoaFonts.sans,
   fontFamilyFallback: ['MoaSymbols'],
   fontSize: 14,
   height: 1.5,
-  fontVariations: [FontVariation('wght', 400)],
+  fontVariations: [FontVariation('opsz', 14.0), FontVariation('wght', 400)],
   leadingDistribution: TextLeadingDistribution.even,
 );
 
 const _total = TextStyle(
-  fontFamily: 'DMSans14',
+  fontFamily: MoaFonts.sans,
   fontFamilyFallback: ['MoaSymbols'],
   fontSize: 15,
   height: 19 / 15,
   fontWeight: FontWeight.w700,
-  fontVariations: [FontVariation('wght', 700)],
+  fontVariations: [FontVariation('opsz', 15.0), FontVariation('wght', 700)],
   leadingDistribution: TextLeadingDistribution.even,
 );
 
 const _caps = TextStyle(
-  fontFamily: 'DMSans14',
+  fontFamily: MoaFonts.sans,
   fontFamilyFallback: ['MoaSymbols'],
   fontSize: 12,
   height: 1.3,
   fontWeight: FontWeight.w700,
-  fontVariations: [FontVariation('wght', 700)],
+  fontVariations: [FontVariation('opsz', 12.0), FontVariation('wght', 700)],
   leadingDistribution: TextLeadingDistribution.even,
 );
 
@@ -109,7 +109,7 @@ class CheckoutView extends StatelessWidget {
                 Text(stepLabel!,
                     style: MoaType.small.copyWith(
                         color: c.muted, fontWeight: FontWeight.w600, height: 1.4,
-                        fontVariations: const [FontVariation('wght', 600)])),
+                        fontVariations: const [FontVariation('wght', 600)]).opsz),
                 const SizedBox(height: MoaSpace.s20),
               ],
               MoaOutlinedCard(children: [

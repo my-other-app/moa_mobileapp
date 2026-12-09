@@ -9,35 +9,35 @@ import 'package:flutter/material.dart';
 
 /// DM Sans SemiBold 14/20: a field's label.
 const moaFieldLabel = TextStyle(
-  fontFamily: 'DMSans14',
+  fontFamily: MoaFonts.sans,
   fontFamilyFallback: ['MoaSymbols'],
   fontSize: 14,
   height: 20 / 14,
   fontWeight: FontWeight.w600,
   leadingDistribution: TextLeadingDistribution.even,
-  fontVariations: [FontVariation('wght', 600)],
+  fontVariations: [FontVariation('opsz', 14.0), FontVariation('wght', 600)],
 );
 
 /// DM Sans SemiBold 12/1.3: the step header's label.
 const moaStepLabel = TextStyle(
-  fontFamily: 'DMSans14',
+  fontFamily: MoaFonts.sans,
   fontFamilyFallback: ['MoaSymbols'],
   fontSize: 12,
   height: 1.3,
   fontWeight: FontWeight.w600,
   leadingDistribution: TextLeadingDistribution.even,
-  fontVariations: [FontVariation('wght', 600)],
+  fontVariations: [FontVariation('opsz', 12.0), FontVariation('wght', 600)],
 );
 
 /// DM Sans 13/1.5: a field's helper or error line.
 const moaHelper = TextStyle(
-  fontFamily: 'DMSans14',
+  fontFamily: MoaFonts.sans,
   fontFamilyFallback: ['MoaSymbols'],
   fontSize: 13,
   height: 1.5,
   fontWeight: FontWeight.w400,
   leadingDistribution: TextLeadingDistribution.even,
-  fontVariations: [FontVariation('wght', 400)],
+  fontVariations: [FontVariation('opsz', 13.0), FontVariation('wght', 400)],
 );
 
 /// The accent page of a form flow: lime in light, the surface in dark.

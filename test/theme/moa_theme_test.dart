@@ -22,7 +22,7 @@ void main() {
     expect(MoaRadius.md, 8);
     expect(MoaRadius.xl2, 18);
     expect(MoaMotion.durBase, const Duration(milliseconds: 220));
-    expect(MoaType.titleXl.fontFamily, 'DMSans14');
+    expect(MoaType.titleXl.fontFamily, 'DMSansOpsz');
     expect(MoaType.titleXl.letterSpacing, -0.3);
     expect(MoaType.metricL.fontFamily, 'IBMPlexMono');
     expect(MoaType.uppercase, contains('eyebrow'));

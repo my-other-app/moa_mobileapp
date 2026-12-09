@@ -21,7 +21,7 @@ const androidPhone = Size(412, 915);
 final goldenNow = DateTime(2026, 12, 11, 10, 15);
 
 const _fonts = {
-  'DMSans14': ['assets/fonts/DMSans-Opsz14-VariableFont_wght.ttf'],
+  'DMSansOpsz': ['assets/fonts/DMSans-VariableFont_opsz,wght.ttf'],
   'IBMPlexMono': [
     'assets/fonts/IBMPlexMono-Regular.ttf',
     'assets/fonts/IBMPlexMono-Medium.ttf',

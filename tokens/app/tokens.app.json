@@ -99,7 +99,7 @@
   },
   "flutter-font-fallback": ["MoaSymbols"],
   "flutter-font": {
-    "sans": "DMSans14",
+    "sans": "DMSansOpsz",
     "mono": "IBMPlexMono",
     "display": "BebasNeue"
   }

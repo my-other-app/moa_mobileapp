@@ -39,18 +39,16 @@ class MoaTag extends StatelessWidget {
         fontWeight: FontWeight.w600,
         fontVariations: const [FontVariation('wght', 600)],
         height: 1.3, // large: Figma 13/140 sits where Skia draws 13/130 in its 18 box
-        color: c.ink);
-    // Figma's DM Sans 12 runs ~1 px wider than Skia's cut; the tags hug their
-    // text and sit in a row, so round the way Figma does (113 / 76 / 63 for
-    // E1's three) to keep the next tag's edge within a pixel. Figma sets a
-    // middle dot ~1 px wider again (E12's "Ended · Sat 14 Nov" is 106).
+        color: c.ink).opsz;
+    // The tags hug their text and sit in a row: Figma rounds each width up to
+    // a whole px (with DM Sans at opsz = size the widths match Figma's).
     final painter = TextPainter(
       text: TextSpan(text: label, style: style),
       textDirection: Directionality.of(context),
       textScaler: MediaQuery.textScalerOf(context),
       maxLines: 1,
     )..layout();
-    final width = (painter.width + 0.7).roundToDouble() + '·'.allMatches(label).length;
+    final width = painter.width.ceilToDouble();
     painter.dispose();
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: MoaSpace.s8, vertical: MoaSpace.s4),
@@ -520,7 +518,7 @@ class MoaEventActionBar extends StatelessWidget {
                             fontWeight: FontWeight.w600,
                             fontVariations: const [FontVariation('wght', 600)],
                             height: 1.4,
-                            color: deadlineMuted ? c.muted : c.vfBadInk),
+                            color: deadlineMuted ? c.muted : c.vfBadInk).opsz,
                         child: deadlineLabel ?? Text(deadline!),
                       ),
                     ),
@@ -678,7 +676,7 @@ class MoaAttendedCard extends StatelessWidget {
                       color: c.onAccent,
                       height: 19 / 15,
                       fontWeight: FontWeight.w700,
-                      fontVariations: const [FontVariation('wght', 700)])),
+                      fontVariations: const [FontVariation('wght', 700)]).opsz),
               if (subtitle != null) ...[
                 const SizedBox(height: 2),
                 Text(subtitle!, style: MoaType.postByline.copyWith(color: c.onAccent)),
@@ -826,7 +824,7 @@ class MoaEventRow extends StatelessWidget {
                       fontWeight: FontWeight.w600,
                       fontVariations: const [FontVariation('wght', 600)],
                       height: 1.4,
-                      color: c.muted)),
+                      color: c.muted).opsz),
               const SizedBox(height: 4),
             ],
             Text(title,
@@ -845,7 +843,7 @@ class MoaEventRow extends StatelessWidget {
                         fontWeight: FontWeight.w600,
                         fontVariations: const [FontVariation('wght', 600)],
                         height: 1.3,
-                        color: c.onAccent)),
+                        color: c.onAccent).opsz),
               ),
             ],
           ]),

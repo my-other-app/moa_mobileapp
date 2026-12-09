@@ -74,7 +74,7 @@ class MoaTicketNextCard extends StatelessWidget {
                                   color: c.ink,
                                   height: 18 / 13,
                                   fontWeight: FontWeight.w600,
-                                  fontVariations: const [FontVariation('wght', 600)])),
+                                  fontVariations: const [FontVariation('wght', 600)]).opsz),
                         ]),
                       ),
                     ),

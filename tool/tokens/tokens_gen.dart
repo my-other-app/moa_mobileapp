@@ -261,7 +261,7 @@ String generateTokens(String dcJson, String appJson) {
       'fontWeight: FontWeight.w$weight',
       'letterSpacing: ${_num(tracking)}',
       'leadingDistribution: TextLeadingDistribution.even',
-      if (variable) "fontVariations: [FontVariation('wght', $weight)]",
+      if (variable) "fontVariations: [FontVariation('opsz', ${_num(size.clamp(9, 40).toDouble())}), FontVariation('wght', $weight)]",
       if (t['numeric'] == 'tabular-nums') 'fontFeatures: [FontFeature.tabularFigures()]',
     ];
     if (t['case'] == 'uppercase') b.writeln('  /// UPPERCASE');
@@ -281,6 +281,18 @@ String generateTokens(String dcJson, String appJson) {
   b.writeln('}');
   // keep lerpDouble import used (shadow/colour lerps don't need it otherwise)
   b
+    ..writeln()
+    ..writeln('/// DM Sans is drawn at optical size = font size, as Figma does (opsz 9–40).')
+    ..writeln('/// Call `.opsz` after changing a sans style\'s size or its variations.')
+    ..writeln('extension MoaOpsz on TextStyle {')
+    ..writeln('  TextStyle get opsz {')
+    ..writeln('    if (fontFamily != MoaFonts.sans) return this;')
+    ..writeln('    final size = (fontSize ?? 14).clamp(9, 40).toDouble();')
+    ..writeln("    final w = fontVariations?.where((v) => v.axis == 'wght').firstOrNull?.value ??")
+    ..writeln('        (fontWeight ?? FontWeight.w400).value.toDouble();')
+    ..writeln("    return copyWith(fontVariations: [FontVariation('opsz', size), FontVariation('wght', w)]);")
+    ..writeln('  }')
+    ..writeln('}')
     ..writeln()
     ..writeln('/// Linear blend of two token values (used by animated tokens).')
     ..writeln('double moaLerp(double a, double b, double t) => lerpDouble(a, b, t)!;');

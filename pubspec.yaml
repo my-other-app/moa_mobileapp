@@ -155,12 +155,12 @@ flutter:
     # w700 lays out exactly as FontVariation('wght', 700) does. Listing the
     # same file under nine `weight:` entries selected nothing, so it is
     # listed once.
-    # Redesign (tokens/dc + lib/core/design): DM Sans at optical size 14, as
-    # @moa/dc renders it. Cut from the variable font below with fontTools
-    # (instancer, opsz=14), so only the wght axis is left.
-    - family: DMSans14
+    # Redesign (tokens/dc + lib/core/design): the variable DM Sans under its
+    # own name; every MoaType style sets FontVariation('opsz', font size), as
+    # Figma draws it (see MoaOpsz in tokens.g.dart).
+    - family: DMSansOpsz
       fonts:
-        - asset: assets/fonts/DMSans-Opsz14-VariableFont_wght.ttf
+        - asset: assets/fonts/DMSans-VariableFont_opsz,wght.ttf
     # Symbols DM Sans lacks (the feed's ✷ separators, ★, ●): a cut of Noto
     # Sans Symbols 2 (OFL), every redesign text style's fallback.
     - family: MoaSymbols

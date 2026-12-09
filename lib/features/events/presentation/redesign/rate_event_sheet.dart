@@ -163,7 +163,7 @@ class _Face extends StatelessWidget {
                     fontWeight: FontWeight.w600,
                     fontVariations: const [FontVariation('wght', 600)],
                     height: 1.4,
-                    color: selected ? c.onAccent : c.muted)),
+                    color: selected ? c.onAccent : c.muted).opsz),
           ]),
         ),
       ),

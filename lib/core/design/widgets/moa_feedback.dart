@@ -353,7 +353,7 @@ class MoaCertificateArt extends StatelessWidget {
       };
     }
 
-    const dm = TextStyle(fontFamily: 'DMSans14', color: _ink);
+    const dm = TextStyle(fontFamily: MoaFonts.sans, color: _ink);
     return Container(
       width: 240,
       height: 170,
@@ -390,21 +390,21 @@ class MoaCertificateArt extends StatelessWidget {
                     fontSize: 6,
                     letterSpacing: 1.2,
                     color: const Color(0xFF906909),
-                    fontVariations: const [FontVariation('wght', 500)])),
+                    fontVariations: const [FontVariation('wght', 500)]).opsz),
             const SizedBox(height: 12),
-            Text('PRESENTED TO', style: dm.copyWith(fontSize: 5, letterSpacing: 0.75, color: const Color(0xFF6B7280))),
+            Text('PRESENTED TO', style: dm.copyWith(fontSize: 5, letterSpacing: 0.75, color: const Color(0xFF6B7280)).opsz),
             const SizedBox(height: 2),
             Text(name,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: dm.copyWith(fontSize: 13, height: 1.3, fontVariations: const [FontVariation('wght', 500)])),
+                style: dm.copyWith(fontSize: 13, height: 1.3, fontVariations: const [FontVariation('wght', 500)]).opsz),
             const SizedBox(height: 2),
             Container(width: 110, height: 1, color: _gold),
             const SizedBox(height: 2),
             Text(event,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: dm.copyWith(fontSize: 6, color: const Color(0xFF4B5563))),
+                style: dm.copyWith(fontSize: 6, color: const Color(0xFF4B5563)).opsz),
           ]),
         ),
         Positioned(left: 50, top: 146, child: Container(width: 46, height: 1, color: const Color(0xFF9CA3AF))),

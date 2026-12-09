@@ -150,7 +150,7 @@ class _TabItem extends StatelessWidget {
                           ),
                           child: Text(
                             '$badge',
-                            style: MoaType.tabLabel.copyWith(fontSize: 11, height: 1, color: c.onBadge),
+                            style: MoaType.tabLabel.copyWith(fontSize: 11, height: 1, color: c.onBadge).opsz,
                           ),
                         ),
                       ),

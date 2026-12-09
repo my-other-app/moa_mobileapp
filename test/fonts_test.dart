@@ -42,9 +42,9 @@ void main() {
   test('the code names each family one way', () {
     // pubspec keeps 'DM Sans' and 'Bebas Neue' as aliases for anything
     // still spelled that way (a package, an old branch); lib/ itself uses
-    // DMSans and BebasNeue only, plus the redesign's DMSans14 (opsz 14) and
+    // DMSans and BebasNeue only, plus the redesign's DMSansOpsz (opsz = size) and
     // IBMPlexMono from lib/core/design/tokens.g.dart.
-    expect(_usedFamilies(), {'DMSans', 'BebasNeue', 'DMSans14', 'IBMPlexMono'});
+    expect(_usedFamilies(), {'DMSans', 'BebasNeue', 'DMSansOpsz', 'IBMPlexMono'});
   });
 
   test('both spellings of each family point at the same file', () {
