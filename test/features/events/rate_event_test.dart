@@ -135,6 +135,45 @@ void main() {
     await tester.pump(const Duration(seconds: 3));
   });
 
+  testWidgets('batch 8: "What stood out?" chips go as tags; the recap fills',
+      (tester) async {
+    api
+      ..on('GET', '/events/info/7', {
+        ..._attended(),
+        'rating_chips': ['Mentors', 'Food', 'Venue'],
+        'recap': {
+          'attended': true,
+          'checked_in_at': '2020-12-01T03:32:00Z',
+          'team': {'id': 1, 'name': 'Null Pointers'},
+          'show_ups': 412,
+          'winners': [
+            {'position': 1, 'team': {'id': 2, 'name': 'FarmSense'}, 'track': null, 'yours': false},
+          ],
+          'position': null,
+        },
+      })
+      ..on('POST', '/events/rate/7', {'message': 'Rated'});
+    await _pump(tester);
+    expect(find.textContaining('Team Null Pointers'), findsOneWidget);
+    expect(find.text('412'), findsOneWidget);
+    expect(find.text('Winner: “FarmSense”'), findsOneWidget);
+    await _openSheet(tester);
+
+    expect(find.text('What stood out?'), findsOneWidget);
+    await tester.tap(find.bySemanticsLabel('Great'));
+    await tester.tap(find.text('Food'));
+    await tester.tap(find.text('Mentors'));
+    await tester.pump();
+    await tester.tap(find.byKey(RateEventView.submitKey));
+    await _settle(tester);
+
+    expect(api.sent('POST', '/events/rate/7').single.data, {
+      'rating': 4,
+      'tags': ['Mentors', 'Food'],
+    });
+    await tester.pump(const Duration(seconds: 3));
+  });
+
   testWidgets('a rating without a review sends no review', (tester) async {
     api
       ..on('GET', '/events/info/7', _attended())

@@ -81,6 +81,26 @@ class SpeakerTalk {
 }
 
 /// A speaker's public page.
+/// A speaker's rating (`rating {average, count, source}` on
+/// `/speakers/{slug}`, backend batch 8, waits on deploy): the 1–5 answers
+/// about their sessions, else their events' stars ([source]). The server
+/// sends null under 3 ratings.
+class SpeakerRating {
+  const SpeakerRating({required this.average, required this.count, this.source});
+
+  final double average;
+  final int count;
+  final String? source;
+
+  static SpeakerRating? fromJson(Object? value) {
+    final json = jsonObject(value);
+    final average = json?['average'];
+    final count = jsonInt(json?['count']) ?? 0;
+    if (average is! num || average <= 0 || count < 3) return null;
+    return SpeakerRating(average: average.toDouble(), count: count, source: jsonString(json?['source']));
+  }
+}
+
 class SpeakerProfile {
   const SpeakerProfile({
     required this.slug,
@@ -96,6 +116,8 @@ class SpeakerProfile {
     this.following = false,
     this.upcoming = const [],
     this.past = const [],
+    this.rating,
+    this.canMessage = false,
   });
 
   final String slug;
@@ -118,6 +140,12 @@ class SpeakerProfile {
   final List<SpeakerTalk> upcoming;
   final List<SpeakerTalk> past;
 
+  /// Hidden (null) under 3 ratings.
+  final SpeakerRating? rating;
+
+  /// `can_message` (batch 8): "Message" sends to the hosting club's inbox.
+  final bool canMessage;
+
   /// "Ananya Iyer" -> "AI".
   String get initials => EventPerson(name: name).initials;
 
@@ -136,6 +164,8 @@ class SpeakerProfile {
         following: following ?? this.following,
         upcoming: upcoming,
         past: past,
+        rating: rating,
+        canMessage: canMessage,
       );
 
   /// The links, in the order the page shows them: website, LinkedIn, X,
@@ -188,6 +218,8 @@ class SpeakerProfile {
       following: jsonBool(json['following']) == true,
       upcoming: SpeakerTalk.listFrom(talks['upcoming']),
       past: SpeakerTalk.listFrom(talks['past']),
+      rating: SpeakerRating.fromJson(json['rating']),
+      canMessage: jsonBool(json['can_message']) == true,
     );
   }
 }

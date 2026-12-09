@@ -8,6 +8,7 @@ import 'package:finnet/core/config/app_config.dart';
 import 'package:finnet/core/design/moa_theme.dart';
 import 'package:finnet/core/design/widgets/moa_app_bar.dart';
 import 'package:finnet/core/design/widgets/moa_icon.dart';
+import 'package:finnet/features/speakers/presentation/redesign/speaker_message_sheet.dart';
 import 'package:finnet/features/speakers/presentation/redesign/speaker_profile_view.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:finnet/common/models/events/event_page_model.dart';
@@ -164,6 +165,19 @@ class _SpeakerPageState extends ConsumerState<SpeakerPage> {
     );
   }
 
+  Future<void> _message(SpeakerProfile profile) async {
+    if (!ensureSignedIn(context, ref, 'Sign in to message ${profile.name}.',
+        returnTo: speakerRoute(widget.slug))) {
+      return;
+    }
+    // Their next talk's club, else the server picks the latest talk's.
+    final next = profile.upcoming.isEmpty ? null : profile.upcoming.first.eventId;
+    final sent = await showSpeakerMessageSheet(context,
+        speakerName: profile.name,
+        send: (text) => ref.read(speakersApiProvider).message(profile.slug, text, eventId: next));
+    if (sent && mounted) showToast(context, 'Sent. The club will reply by email.');
+  }
+
   Future<void> _share(BuildContext context, SpeakerProfile profile) async {
     final link = '${AppConfig.publicSiteUrl}/speakers/${profile.slug}';
     await Share.share('${profile.name}\n$link');
@@ -171,9 +185,8 @@ class _SpeakerPageState extends ConsumerState<SpeakerPage> {
 
   /// E14 (Figma 540:23256): photo, name, role · city, Follow, stats, About
   /// with topics and links, Speaking at (upcoming events), Past talks.
-  /// Figma's "Message" button and "Rating" tile have nothing behind them
-  /// (speakers can't be messaged; no per-speaker rating), so they're left
-  /// out.
+  /// "Message" (when `can_message`) writes to the hosting club's inbox;
+  /// "Rating" shows from 3 ratings (backend batch 8, waits on deploy).
   Widget _profile(BuildContext context, SpeakerProfile profile) {
     final c = context.moa;
     final following = _following ?? profile.following;
@@ -209,9 +222,12 @@ class _SpeakerPageState extends ConsumerState<SpeakerPage> {
         following: following,
         onFollow: () => _toggle(profile),
         followKey: SpeakerPage.followKey,
+        secondLabel: profile.canMessage ? 'Message' : null,
+        onSecond: profile.canMessage ? () => _message(profile) : null,
         stats: [
           ('🎤', 'Talks', '$talks'),
           ('👥', 'Followers', compactCount(followers)),
+          if (profile.rating case final rating?) ('⭐', 'Rating', rating.average.toStringAsFixed(1)),
         ],
         bio: profile.bio,
         topics: profile.topics,

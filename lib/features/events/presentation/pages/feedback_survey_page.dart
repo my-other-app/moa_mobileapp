@@ -26,12 +26,23 @@ class FeedbackSurveyPage extends ConsumerStatefulWidget {
   /// thanks has no certificate card.
   final String? certificateLocation;
 
+  /// Signed in (from the event page): read the guest's own form
+  /// (`/events/{id}/my-feedback`, backend batch 8, waits on deploy) and fall
+  /// back to the link's when the server doesn't have it.
+  final bool mine;
+
+  /// The event's `certificate_after_feedback` (/events/info, backend batch
+  /// 9): E15's intro says finishing unlocks the certificate.
+  final bool certificateAfterFeedback;
+
   const FeedbackSurveyPage({
     super.key,
     required this.eventId,
     required this.registrationId,
     required this.surveyKey,
     this.certificateLocation,
+    this.mine = false,
+    this.certificateAfterFeedback = false,
   });
 
   static const nextKey = ValueKey('survey-next');
@@ -47,6 +58,7 @@ class _FeedbackSurveyPageState extends ConsumerState<FeedbackSurveyPage> {
   bool _sending = false;
   bool _done = false;
   bool _anonymous = true;
+  bool _viaMine = false;
   int _step = 0;
   final Map<String, Object> _answers = {};
   final Map<String, Set<String>> _picked = {};
@@ -73,6 +85,28 @@ class _FeedbackSurveyPageState extends ConsumerState<FeedbackSurveyPage> {
       _loading = true;
       _error = null;
     });
+    if (widget.mine && widget.eventId > 0) {
+      try {
+        final survey = await _source.fetchMine(widget.eventId);
+        if (!mounted) return;
+        _viaMine = true;
+        _show(survey);
+        return;
+      } catch (e) {
+        final code = statusCodeOf(e);
+        // No such route (not deployed) or no form for this account: the link.
+        if (code != 404 && code != 405 || widget.surveyKey.isEmpty) {
+          if (!mounted) return;
+          setState(() {
+            _loading = false;
+            _error = code == 404
+                ? 'This survey isn’t open.'
+                : readableError(e, fallback: "We couldn't load the survey. Try again.");
+          });
+          return;
+        }
+      }
+    }
     if (widget.surveyKey.isEmpty || widget.eventId <= 0) {
       setState(() {
         _loading = false;
@@ -83,11 +117,7 @@ class _FeedbackSurveyPageState extends ConsumerState<FeedbackSurveyPage> {
     try {
       final survey = await _source.fetch(widget.eventId, widget.registrationId, widget.surveyKey);
       if (!mounted) return;
-      setState(() {
-        _survey = survey;
-        _done = survey.submitted;
-        _loading = false;
-      });
+      _show(survey);
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -97,6 +127,33 @@ class _FeedbackSurveyPageState extends ConsumerState<FeedbackSurveyPage> {
             : readableError(e, fallback: "We couldn't load the survey. Try again.");
       });
     }
+  }
+
+  /// Shows the form, filled with the answers already given (my-feedback).
+  void _show(FeedbackSurvey survey) {
+    for (final q in survey.questions) {
+      final given = survey.answers[q.key];
+      if (given == null) continue;
+      switch (q.kind) {
+        case SurveyKind.rating:
+        case SurveyKind.nps:
+          if (given is int) _answers[q.key] = given;
+        case SurveyKind.text:
+          if (given is String) _texts.putIfAbsent(q.key, TextEditingController.new).text = given;
+        case SurveyKind.single:
+        case SurveyKind.multi:
+          _picked[q.key] = {
+            if (given is String) given,
+            if (given is List<String>) ...given,
+          };
+      }
+    }
+    setState(() {
+      _survey = survey;
+      _anonymous = !survey.showName;
+      _done = survey.submitted && !_viaMine;
+      _loading = false;
+    });
   }
 
   /// Pages of question indexes: choice questions in a row share one.
@@ -131,8 +188,12 @@ class _FeedbackSurveyPageState extends ConsumerState<FeedbackSurveyPage> {
     }
     setState(() => _sending = true);
     try {
-      await _source.submit(widget.eventId, widget.registrationId, widget.surveyKey, answers,
-          anonymous: _survey!.anonymousAllowed && _anonymous);
+      if (_viaMine) {
+        await _source.submitMine(widget.eventId, answers, showName: !_anonymous);
+      } else {
+        await _source.submit(widget.eventId, widget.registrationId, widget.surveyKey, answers,
+            showName: _survey!.anonymousAllowed ? !_anonymous : null);
+      }
       if (!mounted) return;
       setState(() => _done = true);
     } catch (e) {
@@ -189,11 +250,11 @@ class _FeedbackSurveyPageState extends ConsumerState<FeedbackSurveyPage> {
     final club = survey.clubName.isEmpty ? null : survey.clubName;
     if (_done) {
       final certificate = widget.certificateLocation;
-      final anonymous = survey.anonymousAllowed && _anonymous && !survey.submitted;
+      final anonymous = survey.anonymousAllowed && _anonymous && (_viaMine || !survey.submitted);
       return FeedbackThanksView(
         title: survey.firstName.isEmpty ? 'Thanks!' : 'Thanks, ${survey.firstName}!',
         lede: [
-          survey.submitted
+          survey.submitted && !_viaMine
               ? 'Your answers already went to ${club ?? 'the organisers'}.'
               : 'Your answers went to ${club ?? 'the organisers'}.',
           if (anonymous) 'Your written answers arrive without your name.',
@@ -219,7 +280,8 @@ class _FeedbackSurveyPageState extends ConsumerState<FeedbackSurveyPage> {
               initials: _initials(survey.clubName),
               title: '$n quick ${n == 1 ? 'question' : 'questions'}'
                   '${survey.eventName.isEmpty ? '' : ' about ${survey.eventName}'}',
-              body: 'About $minutes ${minutes == 1 ? 'minute' : 'minutes'}',
+              body: 'About $minutes ${minutes == 1 ? 'minute' : 'minutes'}'
+                  '${survey.certificateAfterFeedback || widget.certificateAfterFeedback ? ' · finishing unlocks your certificate' : ''}',
             )
           : null,
       progressLabel: page.length == 1

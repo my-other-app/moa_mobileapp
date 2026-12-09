@@ -240,6 +240,37 @@ void main() {
       expect(find.text('41'), findsOneWidget);
     });
 
+    testWidgets('batch 8: Rating from 3 ratings; Message goes to the club',
+        (tester) async {
+      api
+        ..on('GET', '/speakers/ananya-iyer', {
+          ..._speaker(),
+          'rating': {'average': 4.86, 'count': 12, 'source': 'sessions'},
+          'can_message': true,
+        })
+        ..on('POST', '/speakers/ananya-iyer/message', {'ok': true});
+      await pump(tester);
+
+      expect(find.text('4.9'), findsOneWidget);
+      await tester.tap(find.text('Message'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const ValueKey('speaker-message-field')), 'Could you share the slides?');
+      await tester.tap(find.byKey(const ValueKey('speaker-message-send')));
+      await tester.pumpAndSettle();
+      expect(api.sent('POST', '/speakers/ananya-iyer/message').single.data,
+          {'message': 'Could you share the slides?', 'event_id': 7});
+    });
+
+    testWidgets('no Message or Rating without batch 8', (tester) async {
+      api.on('GET', '/speakers/ananya-iyer', {
+        ..._speaker(),
+        'rating': {'average': 5, 'count': 2, 'source': 'events'},
+      });
+      await pump(tester);
+      expect(find.text('Message'), findsNothing);
+      expect(find.text('Rating'), findsNothing);
+    });
+
     testWidgets("the server's count wins once it answers", (tester) async {
       api
         ..on('GET', '/speakers/ananya-iyer', _speaker())

@@ -246,6 +246,14 @@ final List<RouteBase> eventsRoutes = [
         {'certificate': final String location} => location,
         _ => null,
       },
+      mine: switch (state.extra) {
+        {'mine': true} => true,
+        _ => false,
+      },
+      certificateAfterFeedback: switch (state.extra) {
+        {'certificateAfterFeedback': true} => true,
+        _ => false,
+      },
     ),
   ),
 ];

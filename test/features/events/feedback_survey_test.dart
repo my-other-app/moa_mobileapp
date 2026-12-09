@@ -112,27 +112,23 @@ void main() {
     api
       ..on('GET', _path, {
         ..._survey(),
-        'anonymous_allowed': true,
+        // Backend batch 8: a form that takes `show_name` carries it.
+        'show_name': false,
         'questions': [
           {
             'key': 'sessions',
-            'kind': 'multi',
+            'kind': 'choice',
+            'multiple': true,
             'label': 'Which sessions did you go to?',
-            'options': [
-              {'key': 'a', 'label': 'Keynote', 'note': 'Sat 09:30'},
-              {'key': 'b', 'label': 'Workshop'},
-            ],
+            'options': ['Keynote', 'Workshop'],
           },
           {
             'key': 'back',
-            'kind': 'single',
+            'kind': 'choice',
             'label': 'Would you come back?',
-            'options': [
-              {'key': 'yes', 'label': 'Yes'},
-              {'key': 'no', 'label': 'No'},
-            ],
+            'options': ['Yes', 'No'],
           },
-          {'key': 'empty', 'kind': 'single', 'label': 'No options'},
+          {'key': 'empty', 'kind': 'choice', 'label': 'No options'},
         ],
       })
       ..on('POST', _path, {'submitted': true});
@@ -141,25 +137,81 @@ void main() {
     expect(find.text('QUESTIONS 1–2 OF 2'), findsOneWidget);
     expect(find.text('Pick all that apply'), findsOneWidget);
     expect(find.text('Send without my name'), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey('survey-choice-a')));
-    await tester.tap(find.byKey(const ValueKey('survey-choice-b')));
-    await tester.tap(find.byKey(const ValueKey('survey-choice-a')));
-    await tester.tap(find.byKey(const ValueKey('survey-choice-no')));
-    await tester.tap(find.byKey(const ValueKey('survey-choice-yes')));
+    await tester.tap(find.byKey(const ValueKey('survey-choice-Keynote')));
+    await tester.tap(find.byKey(const ValueKey('survey-choice-Workshop')));
+    await tester.tap(find.byKey(const ValueKey('survey-choice-Keynote')));
+    await tester.tap(find.byKey(const ValueKey('survey-choice-No')));
+    await tester.tap(find.byKey(const ValueKey('survey-choice-Yes')));
     await tester.tap(find.text('Submit'));
     await _settle(tester);
 
+    // "Send without my name" on: show_name false.
     expect(api.sent('POST', _path).single.data, {
       'answers': {
-        'sessions': ['b'],
-        'back': 'yes',
+        'sessions': ['Workshop'],
+        'back': 'Yes',
       },
-      'anonymous': true,
+      'show_name': false,
     });
     expect(
         find.text('Your answers went to Tinkerhub. '
             'Your written answers arrive without your name.'),
         findsOneWidget);
+  });
+
+  testWidgets('signed in: the own form (my-feedback), filled in to edit',
+      (tester) async {
+    api
+      ..on('GET', '/events/7/my-feedback', {
+        'event_id': 7,
+        'event_name': 'Hack Night',
+        'club_name': 'Tinkerhub',
+        'registration_id': _reg,
+        'questions': [
+          {'key': 'overall', 'kind': 'rating', 'label': 'How was it overall?'},
+        ],
+        'sessions': {},
+        'submitted': true,
+        'answers': {'overall': 3},
+        'show_name': true,
+        'certificate_after_feedback': true,
+      })
+      ..on('POST', '/events/7/my-feedback', {'submitted': true});
+    tester.view.physicalSize = const Size(800, 2400);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(const ProviderScope(
+      child: MaterialApp(
+        home: FeedbackSurveyPage(eventId: 7, registrationId: '', surveyKey: '', mine: true),
+      ),
+    ));
+    await _settle(tester);
+
+    expect(find.text('About 1 minute · finishing unlocks your certificate'), findsOneWidget);
+    // Shown with the name last time: the switch starts off.
+    await tester.tap(find.text('Submit'));
+    await _settle(tester);
+    expect(api.sent('POST', '/events/7/my-feedback').single.data, {
+      'answers': {'overall': 3},
+      'show_name': true,
+    });
+    expect(find.text('Your answers went to Tinkerhub.'), findsOneWidget);
+  });
+
+  testWidgets('signed in on a server without my-feedback: the link', (tester) async {
+    api
+      ..on('GET', _path, _survey())
+      ..on('GET', '/events/7/my-feedback', {'detail': 'Not Found'}, status: 404);
+    tester.view.physicalSize = const Size(800, 2400);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(const ProviderScope(
+      child: MaterialApp(
+        home: FeedbackSurveyPage(eventId: 7, registrationId: _reg, surveyKey: 'abc.def', mine: true),
+      ),
+    ));
+    await _settle(tester);
+    expect(find.text('3 quick questions about Hack Night'), findsOneWidget);
   });
 
   testWidgets('nothing answered: nothing sent', (tester) async {

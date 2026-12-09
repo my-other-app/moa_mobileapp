@@ -178,7 +178,8 @@ Future<void> showRateEventSheet(
   BuildContext context, {
   required String subtitle,
   required String note,
-  required Future<bool> Function(int rating, String? review) send,
+  List<String> standouts = const [],
+  required Future<bool> Function(int rating, String? review, List<String> tags) send,
 }) {
   return showModalBottomSheet<void>(
     context: context,
@@ -186,16 +187,18 @@ Future<void> showRateEventSheet(
     useSafeArea: true,
     backgroundColor: Colors.transparent,
     barrierColor: moaSheetScrim,
-    builder: (_) => MoaThemeScope(child: _RateSheet(subtitle: subtitle, note: note, send: send)),
+    builder: (_) => MoaThemeScope(
+        child: _RateSheet(subtitle: subtitle, note: note, standouts: standouts, send: send)),
   );
 }
 
 class _RateSheet extends StatefulWidget {
-  const _RateSheet({required this.subtitle, required this.note, required this.send});
+  const _RateSheet({required this.subtitle, required this.note, required this.standouts, required this.send});
 
   final String subtitle;
   final String note;
-  final Future<bool> Function(int rating, String? review) send;
+  final List<String> standouts;
+  final Future<bool> Function(int rating, String? review, List<String> tags) send;
 
   @override
   State<_RateSheet> createState() => _RateSheetState();
@@ -204,6 +207,7 @@ class _RateSheet extends StatefulWidget {
 class _RateSheetState extends State<_RateSheet> {
   int? _rating;
   bool _sending = false;
+  final Set<String> _picked = {};
   final _review = TextEditingController();
 
   @override
@@ -217,7 +221,8 @@ class _RateSheetState extends State<_RateSheet> {
     if (rating == null) return;
     setState(() => _sending = true);
     final text = _review.text.trim();
-    final ok = await widget.send(rating, text.isEmpty ? null : text);
+    final tags = [for (final s in widget.standouts) if (_picked.contains(s)) s];
+    final ok = await widget.send(rating, text.isEmpty ? null : text, tags);
     if (!mounted) return;
     if (ok) {
       Navigator.of(context).pop();
@@ -238,6 +243,12 @@ class _RateSheetState extends State<_RateSheet> {
         onSubmit: _submit,
         submitting: _sending,
         note: widget.note,
+        // "What stood out?" (`rating_chips`, batch 8): at most 5.
+        standouts: widget.standouts.isEmpty ? null : widget.standouts,
+        picked: _picked,
+        onPick: (s) => setState(() {
+          if (!_picked.remove(s) && _picked.length < 5) _picked.add(s);
+        }),
         onClose: () => Navigator.of(context).pop(),
       ),
     );

@@ -6,7 +6,7 @@ Plan: `moa_mobileapp/docs/redesign/MASTER_PLAN.md` (P8 then P9). Gap list: PARIT
 ## P8 — theme, tokens, golden harness
 
 - [x] Tokens pinned: `tokens/dc/tokens.json` (@moa/dc, moa_web 0cce6f6) + `tokens/app/tokens.app.json` (Figma-only values)
-- [x] Fonts: DM Sans opsz 14 (cut from the bundled variable font, wght axis kept), IBM Plex Mono 400/500/600, licences
+- [x] Fonts: DM Sans (variable, family `DMSansOpsz`, `FontVariation('opsz', size)` on every MoaType style since 14 Dec; was an opsz-14 cut), IBM Plex Mono 400/500/600, licences
 - [x] Generator `tool/tokens/generate.dart` → `lib/core/design/tokens.g.dart` + staleness test
 - [x] ThemeData light/dark (`MoaTheme`) + `MoaColors`/`MoaShadows` ThemeExtensions, ThemeMode.system (legacy look kept in both modes until P9, see Q1)
 - [x] Golden harness `test/goldens/harness.dart` (frame size at 1x, light/dark, fonts loaded, real shadows, frozen clock 11 Dec 2026 10:15) + primitives in `lib/core/design/widgets`: MoaButton, MoaChip, MoaSearchField, MoaNextEventCard, MoaTabBar (iOS), MoaIcon; 22 goldens
@@ -56,7 +56,7 @@ rasterisation (Figma vs Skia), which weighs most on small components. Next: try 
 ## Facts found
 
 - Figma phone frames are **393x852** (iOS) and **412x915** (Android, section K), not 390x844. No tablet frames on page 420:1621. The golden harness uses 393x852 and 412x915.
-- DM Sans variable font's default opsz is 9; @moa/dc renders at opsz 14, so the app ships a pinned opsz-14 cut (family `DMSans14`).
+- DM Sans variable font's default opsz is 9. Figma draws DM Sans at opsz = font size (web QUALITY_BAR_PIXEL.md §6), so every MoaType style carries `FontVariation('opsz', size)` and `TextStyle.opsz` (tokens.g.dart, extension MoaOpsz) re-applies it after a `copyWith` that changes the size or the variations. flutter_test renders the axis (probe: 12 px text 248.9 / 246.5 / 236.9 px wide at opsz 9 / 14 / 30). Any new `copyWith(fontSize:` or `fontVariations:` on a sans style needs `.opsz`.
 - App buttons in Figma (Mobile Button 516:3759) use Bebas Neue 20/18, not DM Sans.
 - Figma keeps icon strokes at 2 px when an icon is resized (16/18/22), so icons are path data with the stroke scaled back.
 - The Design System masters only render light; dark refs come from instances in the · Dark frames (H1 tab bar, card, search).
@@ -103,6 +103,20 @@ rasterisation (Figma vs Skia), which weighs most on small components. Next: try 
 - [ ] 9. Profile (leaderboard opt-out, Download my data)
 - [ ] 10. Email + password sign-in
 - [ ] 11. The rest
+
+## Backend batch 8 (waits on deploy) — wired 14 Dec
+
+Contracts: `moa_be_wt/scale-clubs-v2/docs/scale/BATCH8.md` (+ code in backend/app/api/live/service.py `my_survey_out`, events/recap.py).
+- Speaker (E14): `rating {average, count, source}` → "Rating" tile (null or count < 3 hides it); `can_message` → "Message" (ghost button) → `speaker_message_sheet.dart` → `POST /speakers/{slug}/message {message, event_id: next talk}` (429 "Try again later"). SpeakersApi.message, SpeakerRating.
+- E12 recap: `/events/info.recap` → EventRecap (domain/event_recap.dart): "Checked in 9:02 AM · Team X", "Showed up N" tile, "Winner: “team” — track". Projects tile: no field (not shown).
+- E13: `rating_chips` → "What stood out?" chips (≤ 5) sent as `tags`; rating now via `EventRatingRepository` (data/event_rating_repository.dart). No "Show my name" tick on the sheet (Figma has none; ratings anonymous by default).
+- E15–E18: `GET/POST /events/{id}/my-feedback` from the event page (route extra `mine: true`; 404/405 falls back to the link's form when a key is known). Real field names: `kind: choice` + `options: [String]` + `multiple` (the guessed `single`/`multi` + `{key,label,note}` and `anonymous_allowed`/`anonymous` are gone; objects still read). The switch shows when the form carries `show_name`; "Send without my name" on = `show_name: false`. Prefills `answers` to edit. Text `suggestions[]` has no server field (chips stay hidden).
+
+## Owner answers (14 Dec)
+
+- **E17:** answers cap at 300 characters as Figma shows (`FeedbackSurvey.textLimit = 300`); the backend enforces it in batch 9.
+- **E15:** per-event "Certificate after feedback" switch. When `/events/info` (route extra `certificateAfterFeedback`) or my-feedback has `certificate_after_feedback: true`, the intro says "About N minutes · finishing unlocks your certificate". Batch 9 adds the flag.
+- **E1A:** 36 px on device is fine.
 
 ## Backend batch 4 contracts (waits on deploy)
 

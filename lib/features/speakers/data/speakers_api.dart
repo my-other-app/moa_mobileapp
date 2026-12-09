@@ -69,6 +69,18 @@ class SpeakersApi {
     return SpeakerFollow.fromJson(res.data);
   }
 
+  /// `POST /speakers/{slug}/message {message 5..4000, subject?, event_id?}`
+  /// (backend batch 8, waits on deploy): kept in the hosting club's inbox
+  /// (the club of [eventId], else of the speaker's latest talk). Signed in
+  /// only; 5 an hour, 20 a day (429); 404 SPEAKER_NOT_ON_EVENT.
+  Future<void> message(String slug, String message, {String? subject, int? eventId}) async {
+    await _client.request('${path(slug)}/message', DioMethod.post, param: {
+      'message': message,
+      if (subject != null && subject.isNotEmpty) 'subject': subject,
+      if (eventId != null) 'event_id': eventId,
+    });
+  }
+
   /// `GET /speakers/following`: the speakers the signed-in person follows;
   /// null on a server without the speakers directory (404).
   Future<List<FollowedSpeaker>?> following() async {

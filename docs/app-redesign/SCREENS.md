@@ -7,7 +7,7 @@ Columns follow MASTER_PLAN.md's definition of done: **built** in the new design 
 
 Mark: ✓ done · ~ partly · blank = not yet. Frame IDs are the Figma node IDs (light / dark).
 
-Progress: 56 / 236 rows done in code (H0–H7, H1A, E1–E5, E5A, E7–E9, E11 light + dark, E6 as Razorpay's screen + our confirming page, Q13, E10, E12–E14, E15, E17, E18, E1A; E16 built, waits on batch 8).
+Progress: 58 / 236 rows done in code (H0–H7, H1A, E1–E5, E5A, E7–E9, E11 light + dark, E6 as Razorpay's screen + our confirming page, Q13, E10, E12–E18, E1A). Means re-measured 14 Dec with DM Sans at opsz = size.
 
 Masks (approved differences, `test/figma_refs/masks.txt`): the iOS status bar (system) and pictures (club logos, posters, which are data). The club post's 🔥 has no emoji font in flutter_test (a device draws it).
 H0: topic tiles masked whole (the art fills the tile; topic art is data), club card logos masked; the club cards' topic emoji (🚀 💡 🧑‍💻 🤖) are not masked and count in the mean.
@@ -56,24 +56,24 @@ H1A: Android status bar + gesture bar (system), next-event poster, post logo + p
 
 | Frame | Theme | Node | Size | built | working | pixel light | pixel dark | scale | waits on backend | done in code | live |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| H0 · Home — Discover | light | 478:18518 | 393x2265 | ✓ | ✓ /discover/home + topics | ✓ 1.45 | n/a | ✓ rails capped, See all → paged lists | | ✓ | |
-| H0 · Home — Discover | dark | 478:18772 | 393x2265 | ✓ | ✓ | n/a | ✓ 1.56 | ✓ | | ✓ | |
-| H1 · Home — For you | light | 466:18718 | 393x2510 | ✓ | ✓ /events/for-you + saved tickets | ✓ 1.45 | n/a | ✓ paged feed | | ✓ | |
-| H1 · Home — For you | dark | 466:18947 | 393x2510 | ✓ | ✓ | n/a | ✓ 1.46 | ✓ | | ✓ | |
-| H2 · Home — Following | light | 466:18970 | 393x1386 | ✓ | ✓ /events/list?is_following + /following/posts + /clubs/list?is_following | ✓ 1.76 | n/a | ✓ both feeds paged | | ✓ | |
-| H2 · Home — Following | dark | 466:19130 | 393x1386 | ✓ | ✓ | n/a | ✓ 1.92 | ✓ | | ✓ | |
-| H3 · Home — Following, no clubs yet | light | 466:19164 | 393x956 | ✓ | ✓ suggestions from /discover/home, follow via ClubListActions | ✓ 1.54 | n/a | ✓ | | ✓ | |
-| H3 · Home — Following, no clubs yet | dark | 466:19281 | 393x956 | ✓ | ✓ | n/a | ✓ 1.55 | ✓ | | ✓ | |
-| H4 · Home — event day | light | 467:19443 | 393x1526 | ✓ | ✓ /events/{id}/live/banner + /events/{id}/agenda | ✓ 1.60 | n/a | ✓ | | ✓ | |
-| H4 · Home — event day | dark | 467:19625 | 393x1526 | ✓ | ✓ | n/a | ✓ 1.54 | ✓ | | ✓ | |
-| H5 · Home — guest (Discover) | light | 478:18820 | 393x2375 | ✓ | ✓ /discover/home + topics; nudge + Sign in → sign-in | ✓ 1.54 | n/a | ✓ as H0 | | ✓ | |
-| H5 · Home — guest (Discover) | dark | 478:19077 | 393x2375 | ✓ | ✓ | n/a | ✓ 1.67 | ✓ | | ✓ | |
-| H6 · Notifications | light | 467:19811 | 393x919 | ✓ | ✓ notificationsProvider (paged) | ✓ 1.45 | n/a | ✓ paged; Unread filters loaded pages | | ✓ | |
-| H6 · Notifications | dark | 467:19945 | 393x919 | ✓ | ✓ | n/a | ✓ 1.71 | ✓ | | ✓ | |
-| H7 · Notifications — all caught up | light | 467:19963 | 393x852 | ✓ | ✓ | ✓ 0.90 | n/a | ✓ | | ✓ | |
+| H0 · Home — Discover | light | 478:18518 | 393x2265 | ✓ | ✓ /discover/home + topics | ✓ 1.44 | n/a | ✓ rails capped, See all → paged lists | | ✓ | |
+| H0 · Home — Discover | dark | 478:18772 | 393x2265 | ✓ | ✓ | n/a | ✓ 1.55 | ✓ | | ✓ | |
+| H1 · Home — For you | light | 466:18718 | 393x2510 | ✓ | ✓ /events/for-you + saved tickets | ✓ 1.43 | n/a | ✓ paged feed | | ✓ | |
+| H1 · Home — For you | dark | 466:18947 | 393x2510 | ✓ | ✓ | n/a | ✓ 1.44 | ✓ | | ✓ | |
+| H2 · Home — Following | light | 466:18970 | 393x1386 | ✓ | ✓ /events/list?is_following + /following/posts + /clubs/list?is_following | ✓ 1.68 | n/a | ✓ both feeds paged | | ✓ | |
+| H2 · Home — Following | dark | 466:19130 | 393x1386 | ✓ | ✓ | n/a | ✓ 1.84 | ✓ | | ✓ | |
+| H3 · Home — Following, no clubs yet | light | 466:19164 | 393x956 | ✓ | ✓ suggestions from /discover/home, follow via ClubListActions | ✓ 1.45 | n/a | ✓ | | ✓ | |
+| H3 · Home — Following, no clubs yet | dark | 466:19281 | 393x956 | ✓ | ✓ | n/a | ✓ 1.48 | ✓ | | ✓ | |
+| H4 · Home — event day | light | 467:19443 | 393x1526 | ✓ | ✓ /events/{id}/live/banner + /events/{id}/agenda | ✓ 1.57 | n/a | ✓ | | ✓ | |
+| H4 · Home — event day | dark | 467:19625 | 393x1526 | ✓ | ✓ | n/a | ✓ 1.51 | ✓ | | ✓ | |
+| H5 · Home — guest (Discover) | light | 478:18820 | 393x2375 | ✓ | ✓ /discover/home + topics; nudge + Sign in → sign-in | ✓ 1.48 | n/a | ✓ as H0 | | ✓ | |
+| H5 · Home — guest (Discover) | dark | 478:19077 | 393x2375 | ✓ | ✓ | n/a | ✓ 1.61 | ✓ | | ✓ | |
+| H6 · Notifications | light | 467:19811 | 393x919 | ✓ | ✓ notificationsProvider (paged) | ✓ 1.41 | n/a | ✓ paged; Unread filters loaded pages | | ✓ | |
+| H6 · Notifications | dark | 467:19945 | 393x919 | ✓ | ✓ | n/a | ✓ 1.68 | ✓ | | ✓ | |
+| H7 · Notifications — all caught up | light | 467:19963 | 393x852 | ✓ | ✓ | ✓ 0.89 | n/a | ✓ | | ✓ | |
 | H7 · Notifications — all caught up | dark | 467:20023 | 393x852 | ✓ | ✓ | n/a | ✓ 1.02 | ✓ | | ✓ | |
-| H1A · Home — For you (Android) | light | 468:20187 | 412x1228 | ✓ | ✓ as H1 | ✓ 1.42 | n/a | ✓ as H1 | | ✓ | |
-| H1A · Home — For you (Android) | dark | 468:20336 | 412x1228 | ✓ | ✓ | n/a | ✓ 1.31 | ✓ | | ✓ | |
+| H1A · Home — For you (Android) | light | 468:20187 | 412x1228 | ✓ | ✓ as H1 | ✓ 1.38 | n/a | ✓ as H1 | | ✓ | |
+| H1A · Home — For you (Android) | dark | 468:20336 | 412x1228 | ✓ | ✓ | n/a | ✓ 1.27 | ✓ | | ✓ | |
 
 ## 3 · Explore
 
@@ -102,49 +102,49 @@ H1A: Android status bar + gesture bar (system), next-event poster, post logo + p
 
 | Frame | Theme | Node | Size | built | working | pixel light | pixel dark | scale | waits on backend | done in code | live |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| E1 · Event — upcoming, free | light | 531:21705 | 393x2353 | ✓ IndividualEventPage (EventDetailBody + MoaEventActionBar) | ✓ (save: batch 4 #6, waits on deploy; hidden on older servers) | ✓ 1.82 | n/a | ✓ one event | B4#6 save (waits on deploy) | ✓ |  |
-| E1 · Event — upcoming, free | dark | 531:21932 | 393x2353 | ✓ | ✓ | n/a | ✓ 2.29 (Q10 dark bar 2.5; edges/colours exact) | ✓ one event | B4#6 save (waits on deploy) | ✓ |  |
-| E2 · Event — paid online (iOS: pay on web) | light | 531:22060 | 393x1981 | ✓ IndividualEventPage (How to join, Dates/Fee/Where tiles, note bar); iOS keeps the safe line, no Pay on web (Q11 owner: approved, foot masked) | ✓ | ✓ 1.40 | n/a | ✓ one event |  | ✓ |  |
-| E2 · Event — paid online (iOS: pay on web) | dark | 531:22240 | 393x1981 | ✓ | ✓ | n/a | ✓ 1.95 | ✓ one event |  | ✓ |  |
-| E3 · Choose a ticket (sheet) | light | 535:22035 | 393x852 | ✓ showChooseTicketSheet before the form (MoaSheetHeader, MoaRadioCard, MoaSheetFooter); form skips its picker | ✓ ticket-types (B5 10d); self-cancel note waits on B4#4 deploy | ✓ 1.00 | n/a | ✓ one event's types | B4#4 note (waits on deploy) | ✓ |  |
-| E3 · Choose a ticket (sheet) | dark | 535:22133 | 393x852 | ✓ | ✓ | n/a | ✓ 1.23 | ✓ one event's types | B4#4 note (waits on deploy) | ✓ |  |
-| E4 · Registration — questions | light | 535:22157 | 393x852 | ✓ EventFormPage on MoaFormPage (step header, profile fields off the page when the profile gives them, questions as DS text fields/chips, ink sticky button over the grass) | ✓ register API + questions/conditions | ✓ 1.39 | n/a | ✓ one event's questions |  | ✓ |  |
-| E4 · Registration — questions | dark | 579:22677 | 393x852 | ✓ | ✓ register API + questions/conditions | n/a | ✓ 1.97 | ✓ one event's questions |  | ✓ |  |
-| E5 · Checkout — UPI first | light | 535:22295 | 393x852 | ✓ CheckoutPage between the form and Razorpay (order, PAY WITH methods, Pay ₹ with UPI); Razorpay's sheet = approved diff | ✓ registration order + Razorpay prefill.method | ✓ 1.53 | n/a | ✓ one order | G12 | ✓ |  |
-| E5 · Checkout — UPI first | dark | 535:22407 | 393x852 | ✓ | ✓ registration order + Razorpay prefill.method | n/a | ✓ 2.10 | ✓ one order | G12 | ✓ |  |
+| E1 · Event — upcoming, free | light | 531:21705 | 393x2353 | ✓ IndividualEventPage (EventDetailBody + MoaEventActionBar) | ✓ (save: batch 4 #6, waits on deploy; hidden on older servers) | ✓ 1.65 | n/a | ✓ one event | B4#6 save (waits on deploy) | ✓ |  |
+| E1 · Event — upcoming, free | dark | 531:21932 | 393x2353 | ✓ | ✓ | n/a | ✓ 2.21 | ✓ one event | B4#6 save (waits on deploy) | ✓ |  |
+| E2 · Event — paid online (iOS: pay on web) | light | 531:22060 | 393x1981 | ✓ IndividualEventPage (How to join, Dates/Fee/Where tiles, note bar); iOS keeps the safe line, no Pay on web (Q11 owner: approved, foot masked) | ✓ | ✓ 1.29 | n/a | ✓ one event |  | ✓ |  |
+| E2 · Event — paid online (iOS: pay on web) | dark | 531:22240 | 393x1981 | ✓ | ✓ | n/a | ✓ 1.89 | ✓ one event |  | ✓ |  |
+| E3 · Choose a ticket (sheet) | light | 535:22035 | 393x852 | ✓ showChooseTicketSheet before the form (MoaSheetHeader, MoaRadioCard, MoaSheetFooter); form skips its picker | ✓ ticket-types (B5 10d); self-cancel note waits on B4#4 deploy | ✓ 0.94 | n/a | ✓ one event's types | B4#4 note (waits on deploy) | ✓ |  |
+| E3 · Choose a ticket (sheet) | dark | 535:22133 | 393x852 | ✓ | ✓ | n/a | ✓ 1.20 | ✓ one event's types | B4#4 note (waits on deploy) | ✓ |  |
+| E4 · Registration — questions | light | 535:22157 | 393x852 | ✓ EventFormPage on MoaFormPage (step header, profile fields off the page when the profile gives them, questions as DS text fields/chips, ink sticky button over the grass) | ✓ register API + questions/conditions | ✓ 1.25 | n/a | ✓ one event's questions |  | ✓ |  |
+| E4 · Registration — questions | dark | 579:22677 | 393x852 | ✓ | ✓ register API + questions/conditions | n/a | ✓ 1.85 | ✓ one event's questions |  | ✓ |  |
+| E5 · Checkout — UPI first | light | 535:22295 | 393x852 | ✓ CheckoutPage between the form and Razorpay (order, PAY WITH methods, Pay ₹ with UPI); Razorpay's sheet = approved diff | ✓ registration order + Razorpay prefill.method | ✓ 1.38 | n/a | ✓ one order | G12 | ✓ |  |
+| E5 · Checkout — UPI first | dark | 535:22407 | 393x852 | ✓ | ✓ registration order + Razorpay prefill.method | n/a | ✓ 1.99 | ✓ one order | G12 | ✓ |  |
 | E6 · Payment pending | light | 537:22657 | 393x852 | ✓ | ✓ | approved diff (Q13) | n/a | n/a | D7, G12 | ✓ |  |
 | E6 · Payment pending | dark | 537:22740 | 393x852 | ✓ | ✓ | n/a | approved diff (Q13) | n/a | D7, G12 | ✓ |  |
-| E7 · Payment failed | light | 537:22774 | 393x852 | ✓ CheckoutPage shows PaymentFailedView when Razorpay refuses (not on a close): reason, way tried, Try again / Pay another way | ✓ Razorpay failure code + description | ✓ 1.93 | n/a | ✓ one order | D8 | ✓ |  |
-| E7 · Payment failed | dark | 537:22858 | 393x852 | ✓ | ✓ Razorpay failure code + description | n/a | ✓ 2.26 | ✓ one order | D8 | ✓ |  |
-| E8 · You’re in | light | 537:22891 | 393x852 | ✓ RegSuccessfullPage (RegistrationDoneView; View ticket / Add to calendar, no auto-move) | ✓ form answer + event page provider | ✓ 1.87 | n/a | ✓ one event |  | ✓ |  |
-| E8 · You’re in | dark | 537:22991 | 393x852 | ✓ | ✓ | n/a | ✓ 1.86 | ✓ one event |  | ✓ |  |
-| E9 · Request sent | light | 537:23031 | 393x852 | ✓ RegistrationRequestPage justSent+pending (RequestSentView) | ✓ request API (withdraw asks first) | ✓ 1.63 | n/a | ✓ one request |  | ✓ |  |
-| E9 · Request sent | dark | 537:23115 | 393x852 | ✓ | ✓ | n/a | ✓ 1.69 | ✓ one request |  | ✓ |  |
-| E10 · Sold out — waitlist | light | 539:22606 | 393x2540 | ✓ | ✓ | ✓ 1.79 | n/a | n/a | B5 10a | ✓ |  |
-| E10 · Sold out — waitlist | dark | 539:22843 | 393x2540 | ✓ | ✓ | n/a | ✓ 2.41 | n/a | B5 10a | ✓ |  |
-| E11 · Participant guidelines | light | 540:22936 | 393x917 | ✓ GuidelinesPage (agree step before sending; view from the event page's Need help? row) | ✓ guidelines text; agree flag + agrees_to_guidelines (B4#7, waits on deploy; older servers: no step) | ✓ 1.72 | n/a | ✓ one event | D10, G14; B4#7 (waits on deploy) | ✓ |  |
+| E7 · Payment failed | light | 537:22774 | 393x852 | ✓ CheckoutPage shows PaymentFailedView when Razorpay refuses (not on a close): reason, way tried, Try again / Pay another way | ✓ Razorpay failure code + description | ✓ 1.89 | n/a | ✓ one order | D8 | ✓ |  |
+| E7 · Payment failed | dark | 537:22858 | 393x852 | ✓ | ✓ Razorpay failure code + description | n/a | ✓ 2.24 | ✓ one order | D8 | ✓ |  |
+| E8 · You’re in | light | 537:22891 | 393x852 | ✓ RegSuccessfullPage (RegistrationDoneView; View ticket / Add to calendar, no auto-move) | ✓ form answer + event page provider | ✓ 1.77 | n/a | ✓ one event |  | ✓ |  |
+| E8 · You’re in | dark | 537:22991 | 393x852 | ✓ | ✓ | n/a | ✓ 1.80 | ✓ one event |  | ✓ |  |
+| E9 · Request sent | light | 537:23031 | 393x852 | ✓ RegistrationRequestPage justSent+pending (RequestSentView) | ✓ request API (withdraw asks first) | ✓ 1.61 | n/a | ✓ one request |  | ✓ |  |
+| E9 · Request sent | dark | 537:23115 | 393x852 | ✓ | ✓ | n/a | ✓ 1.68 | ✓ one request |  | ✓ |  |
+| E10 · Sold out — waitlist | light | 539:22606 | 393x2540 | ✓ | ✓ | ✓ 1.63 | n/a | n/a | B5 10a | ✓ |  |
+| E10 · Sold out — waitlist | dark | 539:22843 | 393x2540 | ✓ | ✓ | n/a | ✓ 2.32 | n/a | B5 10a | ✓ |  |
+| E11 · Participant guidelines | light | 540:22936 | 393x917 | ✓ GuidelinesPage (agree step before sending; view from the event page's Need help? row) | ✓ guidelines text; agree flag + agrees_to_guidelines (B4#7, waits on deploy; older servers: no step) | ✓ 1.71 | n/a | ✓ one event | D10, G14; B4#7 (waits on deploy) | ✓ |  |
 | E11 · Participant guidelines | dark | 540:23042 | 393x917 | ✓ | ✓ guidelines text; agree flag + agrees_to_guidelines (B4#7, waits on deploy; older servers: no step) | n/a | ✓ 2.04 | ✓ one event | D10, G14; B4#7 (waits on deploy) | ✓ |  |
-| E12 · Past event — you attended | light | 539:23080 | 393x1813 | ✓ | ✓ (D9 recap waits) | ✓ 1.91 | n/a | n/a | D9, G13 | ✓ |  |
-| E12 · Past event — you attended | dark | 539:23349 | 393x1813 | ✓ | ✓ (D9 recap waits) | n/a | ✓ 2.49 | n/a | D9, G13 | ✓ |  |
-| E13 · Rate the event (sheet) | light | 540:23088 | 393x852 | ✓ | ✓ | ✓ 1.52 | n/a | n/a | D11 (chips) | ✓ |  |
-| E13 · Rate the event (sheet) | dark | 540:23212 | 393x852 | ✓ | ✓ | n/a | ✓ 1.68 | n/a | D11 (chips) | ✓ |  |
-| E14 · Speaker profile | light | 540:23256 | 393x1104 | ✓ | ✓ | ✓ 1.90 | n/a | n/a (server lists) |  | ✓ |  |
-| E14 · Speaker profile | dark | 540:23423 | 393x1104 | ✓ | ✓ | n/a | ✓ 2.49 | n/a (server lists) |  | ✓ |  |
-| E15 · Feedback — scale question | light | 600:23347 | 393x852 | ✓ | ✓ | ✓ 1.79 | n/a | n/a (one survey) | batch 8 (signed-in form) | ✓ |  |
-| E15 · Feedback — scale question | dark | 600:23441 | 393x852 | ✓ | ✓ | n/a | ✓ 2.07 | n/a (one survey) | batch 8 (signed-in form) | ✓ |  |
-| E16 · Feedback — choices | light | 600:23490 | 393x876 | ✓ | ~ (batch 8 choice kinds) | ✓ 1.64 | n/a | n/a (one survey) | batch 8 (single/multi kinds) |  |  |
-| E16 · Feedback — choices | dark | 600:23591 | 393x876 | ✓ | ~ (batch 8 choice kinds) | n/a | ✓ 2.07 | n/a (one survey) | batch 8 (single/multi kinds) |  |  |
-| E17 · Feedback — short answer | light | 600:23643 | 393x852 | ✓ | ✓ (switch: batch 8) | ✓ 1.98 | n/a | n/a (one survey) | batch 8 (anonymous, suggestions) | ✓ |  |
-| E17 · Feedback — short answer | dark | 600:23744 | 393x852 | ✓ | ✓ (switch: batch 8) | n/a | ✓ 2.23 | n/a (one survey) | batch 8 (anonymous, suggestions) | ✓ |  |
-| E18 · Feedback — thank you | light | 600:23778 | 393x852 | ✓ | ✓ | ✓ 1.27 | n/a | n/a |  | ✓ |  |
-| E18 · Feedback — thank you | dark | 600:23836 | 393x852 | ✓ | ✓ | n/a | ✓ 1.47 | n/a |  | ✓ |  |
+| E12 · Past event — you attended | light | 539:23080 | 393x1813 | ✓ | ✓ (recap: batch 8, waits on deploy) | ✓ 1.74 | n/a | n/a | batch 8 recap (waits on deploy), G13 | ✓ |  |
+| E12 · Past event — you attended | dark | 539:23349 | 393x1813 | ✓ | ✓ (recap: batch 8, waits on deploy) | n/a | ✓ 2.39 | n/a | batch 8 recap (waits on deploy), G13 | ✓ |  |
+| E13 · Rate the event (sheet) | light | 540:23088 | 393x852 | ✓ | ✓ (chips: batch 8, waits on deploy) | ✓ 1.51 | n/a | n/a | batch 8 rating_chips + tags (waits on deploy) | ✓ |  |
+| E13 · Rate the event (sheet) | dark | 540:23212 | 393x852 | ✓ | ✓ (chips: batch 8, waits on deploy) | n/a | ✓ 1.68 | n/a | batch 8 rating_chips + tags (waits on deploy) | ✓ |  |
+| E14 · Speaker profile | light | 540:23256 | 393x1104 | ✓ | ✓ (Message + Rating: batch 8, waits on deploy) | ✓ 1.76 | n/a | n/a (server lists) | batch 8 speaker message + rating (waits on deploy) | ✓ |  |
+| E14 · Speaker profile | dark | 540:23423 | 393x1104 | ✓ | ✓ (Message + Rating: batch 8, waits on deploy) | n/a | ✓ 2.42 | n/a (server lists) | batch 8 speaker message + rating (waits on deploy) | ✓ |  |
+| E15 · Feedback — scale question | light | 600:23347 | 393x852 | ✓ | ✓ (my-feedback: batch 8, waits on deploy) | ✓ 1.69 | n/a | n/a (one survey) | batch 8 my-feedback (waits on deploy); batch 9 certificate_after_feedback | ✓ |  |
+| E15 · Feedback — scale question | dark | 600:23441 | 393x852 | ✓ | ✓ (my-feedback: batch 8, waits on deploy) | n/a | ✓ 2.02 | n/a (one survey) | batch 8 my-feedback (waits on deploy); batch 9 certificate_after_feedback | ✓ |  |
+| E16 · Feedback — choices | light | 600:23490 | 393x876 | ✓ | ✓ (choice kind; show_name: batch 8) | ✓ 1.60 | n/a | n/a (one survey) | batch 8 my-feedback (waits on deploy) | ✓ |  |
+| E16 · Feedback — choices | dark | 600:23591 | 393x876 | ✓ | ✓ (choice kind; show_name: batch 8) | n/a | ✓ 2.04 | n/a (one survey) | batch 8 my-feedback (waits on deploy) | ✓ |  |
+| E17 · Feedback — short answer | light | 600:23643 | 393x852 | ✓ | ✓ (show_name: batch 8) | ✓ 1.88 | n/a | n/a (one survey) | batch 8 show_name (waits on deploy); batch 9 300 cap | ✓ |  |
+| E17 · Feedback — short answer | dark | 600:23744 | 393x852 | ✓ | ✓ (show_name: batch 8) | n/a | ✓ 2.17 | n/a (one survey) | batch 8 show_name (waits on deploy); batch 9 300 cap | ✓ |  |
+| E18 · Feedback — thank you | light | 600:23778 | 393x852 | ✓ | ✓ | ✓ 1.22 | n/a | n/a |  | ✓ |  |
+| E18 · Feedback — thank you | dark | 600:23836 | 393x852 | ✓ | ✓ | n/a | ✓ 1.42 | n/a |  | ✓ |  |
 
 ## 5 · Tickets
 
 | Frame | Theme | Node | Size | built | working | pixel light | pixel dark | scale | waits on backend | done in code | live |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| T1 · Tickets — upcoming | light | 546:23334 | 393x1093 | ✓ (view) | ~ (not on the route yet) | ✓ 1.85 | n/a |  |  |  |  |
-| T1 · Tickets — upcoming | dark | 546:23575 | 393x1093 | ✓ (view) | ~ (not on the route yet) | n/a | ✓ 1.89 |  |  |  |  |
+| T1 · Tickets — upcoming | light | 546:23334 | 393x1093 | ✓ (view) | ~ (not on the route yet) | ✓ 1.68 | n/a |  |  |  |  |
+| T1 · Tickets — upcoming | dark | 546:23575 | 393x1093 | ✓ (view) | ~ (not on the route yet) | n/a | ✓ 1.76 |  |  |  |  |
 | T2 · Tickets — empty | light | 546:23602 | 393x852 |  |  |  | n/a |  | D12, G15 |  |  |
 | T2 · Tickets — empty | dark | 546:23691 | 393x852 |  |  | n/a |  |  | D12, G15 |  |  |
 | T3 · Ticket — QR | light | 546:23706 | 393x852 |  |  |  | n/a |  |  |  |  |
@@ -296,10 +296,10 @@ H1A: Android status bar + gesture bar (system), next-event poster, post logo + p
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | H0A · Home — Discover (Android) | light | 570:20650 | 412x2251 |  |  |  | n/a |  |  |  |  |
 | H0A · Home — Discover (Android) | dark | 570:20819 | 412x2251 |  |  | n/a |  |  |  |  |  |
-| E1A · Event page (Android) | light | 570:20864 | 412x2323 | ✓ | ✓ | ✓ 1.77 | n/a | n/a |  | ✓ |  |
-| E1A · Event page (Android) | dark | 570:21069 | 412x2323 | ✓ | ✓ | n/a | ✓ 2.40 | n/a |  | ✓ |  |
-| E5A · Checkout — UPI first (Android) | light | 570:21197 | 412x915 | ✓ CheckoutPage on Android (MoaAppBar android: 64 px, arrow back, title 26 left) | ✓ as E5 | ✓ 1.35 | n/a | ✓ one order |  | ✓ |  |
-| E5A · Checkout — UPI first (Android) | dark | 570:21302 | 412x915 | ✓ | ✓ as E5 | n/a | ✓ 1.91 | ✓ one order |  | ✓ |  |
+| E1A · Event page (Android) | light | 570:20864 | 412x2323 | ✓ | ✓ | ✓ 1.62 | n/a | n/a |  | ✓ |  |
+| E1A · Event page (Android) | dark | 570:21069 | 412x2323 | ✓ | ✓ | n/a | ✓ 2.31 | n/a |  | ✓ |  |
+| E5A · Checkout — UPI first (Android) | light | 570:21197 | 412x915 | ✓ CheckoutPage on Android (MoaAppBar android: 64 px, arrow back, title 26 left) | ✓ as E5 | ✓ 1.22 | n/a | ✓ one order |  | ✓ |  |
+| E5A · Checkout — UPI first (Android) | dark | 570:21302 | 412x915 | ✓ | ✓ as E5 | n/a | ✓ 1.81 | ✓ one order |  | ✓ |  |
 | T3A · Ticket — QR (Android) | light | 570:21358 | 412x915 |  |  |  | n/a |  |  |  |  |
 | T3A · Ticket — QR (Android) | dark | 570:21475 | 412x915 |  |  | n/a |  |  |  |  |  |
 | L1A · Live room (Android) | light | 570:21519 | 412x1037 |  |  |  | n/a |  |  |  |  |

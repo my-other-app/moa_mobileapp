@@ -56,6 +56,8 @@ import 'package:finnet/features/speakers/domain/speaker.dart';
 import 'package:finnet/features/topics/domain/topic_rules.dart';
 import 'package:finnet/features/topics/presentation/providers/topics_provider.dart';
 import 'package:intl/intl.dart';
+import 'package:finnet/features/events/data/event_rating_repository.dart';
+import 'package:finnet/features/events/domain/event_recap.dart';
 import 'package:finnet/core/api/api_helper.dart';
 import 'package:finnet/core/resources/asset_resources.dart';
 import 'package:finnet/shared/widgets/error_view.dart';
@@ -357,6 +359,13 @@ class _IndividualEventPageState extends ConsumerState<IndividualEventPage>
   /// the server doesn't say.
   DateTime? _paidCancelUntil;
 
+  /// E12's recap (`recap`), E13's chips (`rating_chips`) and E15's
+  /// certificate line (`certificate_after_feedback`, batch 9): backend
+  /// batch 8, waits on deploy; absent, the page shows what it had before.
+  EventRecap? _recapInfo;
+  List<String> _ratingChips = const [];
+  bool _certificateAfterFeedback = false;
+
   EventTicketing? get _tickets =>
       _requiresApproval ? _ticketing?.withoutWaitlist() : _ticketing;
 
@@ -568,6 +577,9 @@ class _IndividualEventPageState extends ConsumerState<IndividualEventPage>
 
     // Parse the JSON response into an EventInfo model.
     EventInfo eventInfo = EventInfo.fromJson(raw);
+    _recapInfo = EventRecap.fromJson(raw['recap']);
+    _ratingChips = ratingChipsFrom(raw['rating_chips']);
+    _certificateAfterFeedback = raw['certificate_after_feedback'] == true;
     _paidCancelUntil = raw['paid_self_cancel'] == true
         ? DateTime.tryParse('${raw['paid_self_cancel_until'] ?? ''}')
         : null;
@@ -1365,7 +1377,12 @@ class _IndividualEventPageState extends ConsumerState<IndividualEventPage>
     if (route != null) {
       // E18 offers the certificate when there is one to open.
       final location = hasCertificate ? certificateLocationFor(certificateUrl) : null;
-      await context.push(route, extra: location == null ? null : {'certificate': location});
+      // Signed in: the page reads the guest's own form (my-feedback) first.
+      await context.push(route, extra: {
+        'mine': true,
+        if (location != null) 'certificate': location,
+        if (_certificateAfterFeedback) 'certificateAfterFeedback': true,
+      });
       return;
     }
     final uri = Uri.tryParse(link);
@@ -1817,21 +1834,15 @@ class _IndividualEventPageState extends ConsumerState<IndividualEventPage>
       subtitle: [if (name != null) name!, if (club != null) club].join(' · '),
       // Q15a: ratings are anonymous to clubs (backend batch 8).
       note: 'The club sees your rating, not your name.',
+      standouts: _ratingChips,
       send: _submitRating,
     );
   }
 
   /// Submit rating to API
-  Future<bool> _submitRating(int ratingValue, String? review) async {
+  Future<bool> _submitRating(int ratingValue, String? review, List<String> tags) async {
     try {
-      await APIService.instance.request(
-        '/events/rate/$_idOrZero',
-        DioMethod.post,
-        param: {
-          'rating': ratingValue,
-          if (review != null && review.isNotEmpty) 'review': review,
-        },
-      );
+      await ref.read(eventRatingRepositoryProvider).rate(_idOrZero, ratingValue, review: review, tags: tags);
 
       if (!mounted) return true;
       setState(() {
@@ -2855,12 +2866,20 @@ class _IndividualEventPageState extends ConsumerState<IndividualEventPage>
     final location = certificateLocationFor(certificateUrl);
     final open = hasCertificate && location != null;
     final revoked = certificateRevoked && !hasCertificate;
-    final place = userPosition;
+    final recap = _recapInfo;
+    final place = userPosition ?? recap?.position;
+    final at = recap?.checkedInAt;
+    final team = recap?.teamName;
     return MoaAttendedCard(
       key: const ValueKey('event-attended'),
-      subtitle: place != null && place > 0
-          ? 'Placed ${_getOrdinalPosition(place)}${positionLabel != null ? ' in $positionLabel' : ''}'
-          : 'Checked in',
+      subtitle: [
+        place != null && place > 0
+            ? 'Placed ${_getOrdinalPosition(place)}${positionLabel != null ? ' in $positionLabel' : ''}'
+            : at == null
+                ? 'Checked in'
+                : 'Checked in ${DateFormat('h:mm a').format(at)}',
+        if (team != null) team.toLowerCase().startsWith('team') ? team : 'Team $team',
+      ].join(' · '),
       certificateTitle: open ? 'Certificate of participation' : 'Certificate',
       certificateNote: open
           ? 'Verified by $clubName'
@@ -2883,13 +2902,19 @@ class _IndividualEventPageState extends ConsumerState<IndividualEventPage>
   /// winners wait on the backend, PARITY D9); null with nothing to show.
   Widget? _recap() {
     final r = rating;
-    if (r == null || r <= 0) return null;
-    return MoaRecapSection(
-      key: const ValueKey('event-recap'),
-      stats: [
-        ('⭐', totalRating == null ? 'Rating' : 'Rating · $totalRating', r.toStringAsFixed(1)),
-      ],
-    );
+    final recap = _recapInfo;
+    final shows = recap?.showUps;
+    final first = recap?.first;
+    final stats = [
+      if (shows != null && shows > 0) ('🧑‍💻', 'Showed up', '$shows'),
+      if (r != null && r > 0)
+        ('⭐', totalRating == null || shows != null ? 'Rating' : 'Rating · $totalRating', r.toStringAsFixed(1)),
+    ];
+    final winner = first?.team == null
+        ? null
+        : 'Winner: “${first!.team}”${first.track == null ? '' : ' — ${first.track}'}';
+    if (stats.isEmpty && winner == null) return null;
+    return MoaRecapSection(key: const ValueKey('event-recap'), stats: stats, winner: winner);
   }
 
   /// E10 "How the waitlist works", under the club: every ticket sold out,
