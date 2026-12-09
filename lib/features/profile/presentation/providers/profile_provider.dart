@@ -415,6 +415,13 @@ class ProfileNotifier extends StateNotifier<ProfileState> {
         error: state.error);
   }
 
+  /// The leaderboard switch the server kept.
+  void leaderboardHiddenSaved(bool hidden) {
+    final profile = state.profile;
+    if (profile == null) return;
+    state = state.copyWith(profile: profile.copyWith(leaderboardHidden: hidden), error: state.error);
+  }
+
   /// Clear profile (on logout).
   void clearProfile() {
     state = const ProfileState();

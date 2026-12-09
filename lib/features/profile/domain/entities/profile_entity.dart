@@ -29,6 +29,9 @@ class UserProfile extends Equatable {
   /// older server): then there is no switch to show.
   final bool? networkingVisible;
 
+  /// Off the leaderboards ("A guest"); null: a server without the switch.
+  final bool? leaderboardHidden;
+
   /// How the account signs in, as the server says (`provider`): `email`
   /// for an email and password, `google`, `apple`; null when it did not
   /// say.
@@ -48,6 +51,7 @@ class UserProfile extends Equatable {
     this.createdAt,
     this.emailVerified,
     this.networkingVisible,
+    this.leaderboardHidden,
     this.provider,
   });
 
@@ -81,6 +85,7 @@ class UserProfile extends Equatable {
         createdAt: createdAt,
         emailVerified: emailVerified,
         networkingVisible: networkingVisible,
+        leaderboardHidden: leaderboardHidden,
         provider: provider,
       );
 
@@ -98,6 +103,7 @@ class UserProfile extends Equatable {
     DateTime? createdAt,
     bool? emailVerified,
     bool? networkingVisible,
+    bool? leaderboardHidden,
     String? provider,
   }) {
     return UserProfile(
@@ -114,6 +120,7 @@ class UserProfile extends Equatable {
       createdAt: createdAt ?? this.createdAt,
       emailVerified: emailVerified ?? this.emailVerified,
       networkingVisible: networkingVisible ?? this.networkingVisible,
+      leaderboardHidden: leaderboardHidden ?? this.leaderboardHidden,
       provider: provider ?? this.provider,
     );
   }
@@ -133,6 +140,7 @@ class UserProfile extends Equatable {
         createdAt,
         emailVerified,
         networkingVisible,
+        leaderboardHidden,
         provider,
       ];
 }

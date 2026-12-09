@@ -377,6 +377,7 @@ void main() {
           'Announcements',
           'Usage Analytics',
           'Crash Reports',
+          'Download my data',
           'Show people’s photos in widgets',
           'Verify Email',
           'Volunteer Check-in',

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:finnet/features/events/presentation/widgets/networking/networking_visibility_switch.dart';
+import 'package:finnet/features/profile/presentation/pages/settings/account_data_section.dart';
 import 'package:finnet/features/profile/presentation/providers/privacy_choices_provider.dart';
 import 'package:finnet/shared/widgets/settings_row.dart';
 
@@ -49,6 +50,8 @@ class PrivacySwitchesSection extends ConsumerWidget {
         ),
         const SettingsDivider(),
         const NetworkingVisibilityRow(),
+        const LeaderboardNameRow(),
+        const DownloadMyDataRow(),
       ],
     );
   }

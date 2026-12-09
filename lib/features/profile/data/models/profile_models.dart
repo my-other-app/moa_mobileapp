@@ -18,6 +18,9 @@ class UserProfileModel {
   /// "Show me in People Like You"; null from a server without the switch.
   final bool? networkingVisible;
 
+  /// Leaderboard opt-out (batch 4 item 8); null from an older server.
+  final bool? leaderboardHidden;
+
   /// How the account signs in: `email` (a password), `google` or `apple`.
   final String? provider;
 
@@ -32,6 +35,7 @@ class UserProfileModel {
     this.interests,
     this.emailVerified,
     this.networkingVisible,
+    this.leaderboardHidden,
     this.provider,
   });
 
@@ -51,6 +55,7 @@ class UserProfileModel {
           : null,
       emailVerified: jsonBool(json['email_verified']),
       networkingVisible: jsonBool(json['networking_visible']),
+      leaderboardHidden: jsonBool(json['leaderboard_hidden']),
       provider: jsonString(json['provider']),
     );
   }
@@ -67,6 +72,7 @@ class UserProfileModel {
       'interests': interests?.map((e) => e.toJson()).toList(),
       if (emailVerified != null) 'email_verified': emailVerified,
       if (networkingVisible != null) 'networking_visible': networkingVisible,
+      if (leaderboardHidden != null) 'leaderboard_hidden': leaderboardHidden,
       if (provider != null) 'provider': provider,
     };
   }
@@ -87,6 +93,7 @@ class UserProfileModel {
       createdAt: null,
       emailVerified: emailVerified,
       networkingVisible: networkingVisible,
+      leaderboardHidden: leaderboardHidden,
       provider: provider,
     );
   }
