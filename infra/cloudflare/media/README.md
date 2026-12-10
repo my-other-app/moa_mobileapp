@@ -21,6 +21,7 @@ Until now, every one of these pictures reached a browser as a presigned S3 link 
   - `avatars/`
   - `events/{id}/merch/`
   - `events/live/` (a live room's logo, background and poll-option pictures)
+  - `events/games/heroes/` (Hero Cards art, games add-on)
 
   Anything else gets a 404 without S3 being asked. That covers tickets and certificates (`docs/`), template art and signatures (`templates/`), designer uploads (`…/layout/`), email pictures, event files, close-out reports, profile pictures, guests' poster photos (`guest_posters/`) and mailbox files. The list lives in three places that must agree: `media.js` here, `PUBLIC_FOLDERS` in the backend's `app/core/storage/media.py`, and the IAM policy below.
 - **Reading S3:** the bucket is private, so the Worker signs each `GetObject` itself with AWS Signature V4 (`sigv4.js`, using WebCrypto, no SDK). The key it signs with can read the public folders and nothing else.
@@ -100,7 +101,8 @@ Deploy the branch with `APP_MEDIA_CDN_URL` unset. Responses stay exactly as they
            "arn:aws:s3:::BUCKET/events/posters/*",
            "arn:aws:s3:::BUCKET/avatars/*",
            "arn:aws:s3:::BUCKET/events/*/merch/*",
-           "arn:aws:s3:::BUCKET/events/live/*"
+           "arn:aws:s3:::BUCKET/events/live/*",
+           "arn:aws:s3:::BUCKET/events/games/heroes/*"
          ]
        }
      ]

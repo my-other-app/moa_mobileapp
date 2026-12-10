@@ -29,6 +29,7 @@ export const PUBLIC_FOLDERS = [
   "avatars/", // the stock avatars people pick from
   "events/{id}/merch/", // store and merch photos
   "events/live/", // a live room's logo, background and poll-option pictures
+  "events/games/heroes/", // Hero Cards art (games add-on)
 ];
 
 /** Extension → Content-Type. Never SVG: a picture from our host must not carry a script. */
