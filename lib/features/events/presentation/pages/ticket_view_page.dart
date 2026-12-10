@@ -13,6 +13,8 @@ import 'package:finnet/core/design/moa_theme.dart';
 import 'package:finnet/core/design/widgets/moa_button.dart';
 import 'package:finnet/core/design/widgets/moa_icon.dart';
 import 'package:finnet/features/events/presentation/redesign/ticket_screen_view.dart';
+import 'package:finnet/features/events/presentation/redesign/online_join_card.dart';
+import 'package:finnet/features/events/domain/online_join.dart';
 import 'package:finnet/shared/widgets/event_poster_image.dart';
 import 'package:finnet/core/api/api_helper.dart';
 import 'package:finnet/core/cache/api_cache_interceptor.dart';
@@ -93,6 +95,21 @@ class TicketViewPage extends StatefulWidget {
   /// back; null hides it.
   final VoidCallback? onGiveBack;
 
+  /// Why "Cancel my ticket" is greyed out in the ⋮ menu (batch 10
+  /// `cancel_refusal`, e.g. a transferred paid ticket: "The organiser can
+  /// cancel it for you"); null hides the row when [onGiveBack] is null.
+  final String? giveBackBlocked;
+
+  /// "Transfer ticket" in the ⋮ menu (batch 14); null hides it.
+  final VoidCallback? onTransfer;
+
+  /// An online event's join link for the holder (batch 17), from 15
+  /// minutes before the start.
+  final OnlineJoin? onlineJoin;
+
+  /// Read the ticket again (its join link opens at [OnlineJoin.opensAt]).
+  final VoidCallback? onJoinDue;
+
   /// "Early bird": [ticketType] under the club's design, which may not
   /// print it.
   static const ticketTypeKey = ValueKey('ticket-type');
@@ -124,6 +141,8 @@ class TicketViewPage extends StatefulWidget {
   static const calendarKey = ValueKey('ticket-calendar');
   static const moreKey = ValueKey('ticket-more');
   static const giveBackKey = ValueKey('ticket-give-back');
+  static const transferKey = ValueKey('ticket-transfer');
+  static const joinKey = ValueKey('ticket-join-online');
 
   const TicketViewPage({
     super.key,
@@ -144,6 +163,10 @@ class TicketViewPage extends StatefulWidget {
     this.paid = false,
     this.answersNeeded,
     this.onGiveBack,
+    this.giveBackBlocked,
+    this.onTransfer,
+    this.onlineJoin,
+    this.onJoinDue,
   });
 
   @override
@@ -245,6 +268,7 @@ class _TicketViewPageState extends State<TicketViewPage>
     } else {
       _loadTicketImage();
     }
+    _scheduleJoin();
     // Started (or held still) in didChangeDependencies, which can ask
     // whether the phone wants less motion.
     _glowController = AnimationController(
@@ -258,9 +282,25 @@ class _TicketViewPageState extends State<TicketViewPage>
     );
   }
 
+  Timer? _joinTimer;
+
+  /// When the join link opens within the next day, read the ticket again
+  /// then, so the button shows without leaving the screen.
+  void _scheduleJoin() {
+    _joinTimer?.cancel();
+    final at = widget.onlineJoin?.opensAt;
+    if (widget.onJoinDue == null || widget.onlineJoin?.status != 'not_yet' || at == null) return;
+    final wait = at.difference(DateTime.now());
+    if (wait.isNegative || wait > const Duration(days: 1)) return;
+    _joinTimer = Timer(wait + const Duration(seconds: 2), () => widget.onJoinDue?.call());
+  }
+
   @override
   void didUpdateWidget(TicketViewPage old) {
     super.didUpdateWidget(old);
+    if (widget.onlineJoin?.status != old.onlineJoin?.status || widget.onlineJoin?.opensAt != old.onlineJoin?.opensAt) {
+      _scheduleJoin();
+    }
     // The screen was built before its ticket was known to be revoked -- the
     // details of a ticket opened from a link arrive after the first frame --
     // so the kept picture and PDF are dropped now, as initState would have.
@@ -290,6 +330,7 @@ class _TicketViewPageState extends State<TicketViewPage>
 
   @override
   void dispose() {
+    _joinTimer?.cancel();
     _glowController.dispose();
     _pulseController.dispose();
     _shine.dispose();
@@ -789,6 +830,15 @@ class _TicketViewPageState extends State<TicketViewPage>
                   secondary: secondary,
                   above: [
                     if (!_void && _offline) _buildOfflineNotice(),
+                    if (!_void && widget.onlineJoin != null && onlineJoinLine(widget.onlineJoin!) != null)
+                      OnlineJoinCard(
+                        join: widget.onlineJoin!,
+                        buttonKey: TicketViewPage.joinKey,
+                        onJoin: () {
+                          final url = Uri.tryParse(widget.onlineJoin!.joinUrl ?? '');
+                          if (url != null) unawaited(openExternally(url));
+                        },
+                      ),
                     if (!_void && widget.answersNeeded != null)
                       AnswersNeededNote(needed: widget.answersNeeded!),
                   ],
@@ -873,14 +923,18 @@ class _TicketViewPageState extends State<TicketViewPage>
   /// ticket can be (T6).
   Future<void> _showMore(BuildContext context) async {
     final c = context.moa;
-    Widget row(String label, MoaIcons icon, VoidCallback onTap, {Key? key}) => ListTile(
+    Widget row(String label, MoaIcons icon, VoidCallback? onTap, {Key? key, String? note}) => ListTile(
           key: key,
-          leading: MoaIcon(icon, size: 20, color: c.ink),
-          title: Text(label, style: MoaType.bodyStrong.copyWith(color: c.ink)),
-          onTap: () {
-            Navigator.of(context).pop();
-            onTap();
-          },
+          enabled: onTap != null,
+          leading: MoaIcon(icon, size: 20, color: onTap == null ? c.muted : c.ink),
+          title: Text(label, style: MoaType.bodyStrong.copyWith(color: onTap == null ? c.muted : c.ink)),
+          subtitle: note == null ? null : Text(note, style: MoaType.small.copyWith(color: c.muted)),
+          onTap: onTap == null
+              ? null
+              : () {
+                  Navigator.of(context).pop();
+                  onTap();
+                },
         );
     await showModalBottomSheet<void>(
       context: context,
@@ -890,8 +944,13 @@ class _TicketViewPageState extends State<TicketViewPage>
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             row('Add to calendar', MoaIcons.calendar, _addToCalendar),
             if (!_void) row('Share ticket', MoaIcons.share, _shareTicket),
+            if (!_void && widget.onTransfer != null)
+              row('Transfer ticket', MoaIcons.send, widget.onTransfer!, key: TicketViewPage.transferKey),
             if (!_void && widget.onGiveBack != null)
-              row('Cancel my ticket', MoaIcons.xCircle, widget.onGiveBack!, key: TicketViewPage.giveBackKey),
+              row('Cancel my ticket', MoaIcons.xCircle, widget.onGiveBack!, key: TicketViewPage.giveBackKey)
+            else if (!_void && widget.giveBackBlocked != null)
+              row('Cancel my ticket', MoaIcons.xCircle, null,
+                  key: TicketViewPage.giveBackKey, note: widget.giveBackBlocked),
           ]),
         ),
       ),

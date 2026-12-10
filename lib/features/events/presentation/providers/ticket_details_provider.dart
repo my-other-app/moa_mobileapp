@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:finnet/core/api/api_helper.dart';
 import 'package:finnet/core/utils/json_read.dart';
 import 'package:finnet/features/events/domain/missing_answers.dart';
+import 'package:finnet/features/events/domain/online_join.dart';
+import 'package:finnet/features/events/domain/ticket_transfer.dart';
 import 'package:finnet/features/events/domain/registration_status.dart';
 
 /// What the ticket's own endpoint says about one ticket.
@@ -15,7 +17,17 @@ import 'package:finnet/features/events/domain/registration_status.dart';
 /// organiser had taken back. That field is read here, under the name the
 /// list already uses for it, and the club's ask for missing details.
 class TicketDetails {
-  const TicketDetails({required this.revoked, this.answersNeeded, this.cancelToken});
+  const TicketDetails({
+    required this.revoked,
+    this.answersNeeded,
+    this.cancelToken,
+    this.canCancel,
+    this.cancelDeadline,
+    this.cancelRefusal,
+    this.transfer,
+    this.onlineJoin,
+    this.checkedIn = false,
+  });
 
   /// The organiser revoked it: the door refuses it, and so do its picture,
   /// its PDF and its Wallet pass.
@@ -31,6 +43,26 @@ class TicketDetails {
   /// ticket".
   final String? cancelToken;
 
+  /// The owner may give it back through `/tickets/cancel/mine/{code}`
+  /// (batch 10 `can_cancel`); null on an older server or for a non-owner.
+  final bool? canCancel;
+
+  /// The last moment to give it back (`cancel_deadline`).
+  final DateTime? cancelDeadline;
+
+  /// Why not (`cancel_refusal`): paid, started, checked_in,
+  /// already_cancelled, not_allowed, deadline, transferred_paid.
+  final String? cancelRefusal;
+
+  /// Batch 14's transfer state, for the holder only.
+  final TicketTransferState? transfer;
+
+  /// Batch 17's online join link (`online_join`), for the holder only.
+  final OnlineJoin? onlineJoin;
+
+  /// Used at the door (batch 14 `checked_in`).
+  final bool checkedIn;
+
   /// The endpoint's body; null when it carried nothing to read.
   static TicketDetails? of(Object? body) {
     final json = jsonObject(body);
@@ -40,6 +72,12 @@ class TicketDetails {
       answersNeeded: AnswersNeeded.fromJson(json['answers_needed']),
       cancelToken: jsonString(json['cancel_token']) ??
           Uri.tryParse(jsonString(json['cancel_url']) ?? '')?.queryParameters['t'],
+      canCancel: jsonBool(json['can_cancel']),
+      cancelDeadline: jsonDate(json['cancel_deadline'])?.toLocal(),
+      cancelRefusal: jsonString(json['cancel_refusal']),
+      transfer: TicketTransferState.fromJson(json['transfer']),
+      onlineJoin: OnlineJoin.fromJson(json['online_join']),
+      checkedIn: jsonBool(json['checked_in']) ?? false,
     );
   }
 }

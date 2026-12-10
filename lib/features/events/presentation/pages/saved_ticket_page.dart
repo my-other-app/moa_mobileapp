@@ -7,7 +7,9 @@ import 'package:intl/intl.dart';
 
 import 'package:finnet/features/events/domain/entities/saved_ticket.dart';
 import 'package:finnet/features/events/presentation/pages/ticket_view_page.dart';
+import 'package:finnet/features/events/data/ticket_cancel_repository.dart';
 import 'package:finnet/features/events/presentation/redesign/ticket_cancel_view.dart';
+import 'package:finnet/features/events/presentation/redesign/ticket_transfer_view.dart';
 import 'package:finnet/features/events/presentation/providers/event_cancellation_provider.dart';
 import 'package:finnet/features/events/presentation/providers/saved_tickets_provider.dart';
 import 'package:finnet/features/events/presentation/providers/ticket_details_provider.dart';
@@ -78,20 +80,53 @@ class SavedTicketPage extends ConsumerWidget {
       // The club's ask for details, by the ticket's own word (it is not
       // saved: it is only there while the ask is open).
       answersNeeded: details?.answersNeeded,
-      // Give the ticket back (T6), when the server hands the owner the
-      // ticket's cancel token.
-      onGiveBack: details?.cancelToken == null
-          ? null
-          : () async {
-              final gone = await showTicketCancel(context, details!.cancelToken!);
-              if (gone) {
-                unawaited(ref.read(savedTicketsProvider.notifier).refresh());
-              }
-            },
+      // Give the ticket back (T6): signed in through
+      // /tickets/cancel/mine/{code} when the ticket says `can_cancel`
+      // (batch 10), else by a cancel token when the server hands one.
+      onGiveBack: _giveBack(context, ref, details, code, ticket?.ticketType),
+      giveBackBlocked: details?.canCancel == false ? _blocked(details!.cancelRefusal) : null,
+      onTransfer: details?.transfer?.showInMenu ?? false
+          ? () async {
+              final changed = await showTicketTransfer(context, code,
+                  subtitle: [
+                    ticket?.eventName ?? 'Your ticket',
+                    if (ticket?.startsAt != null) DateFormat('EEE d MMM').format(ticket!.startsAt!),
+                  ].join(' · '));
+              if (changed) ref.invalidate(ticketDetailsProvider(code));
+            }
+          : null,
+      onlineJoin: details?.onlineJoin,
+      onJoinDue: () => ref.invalidate(ticketDetailsProvider(code)),
       ),
     );
   }
 }
+
+VoidCallback? _giveBack(BuildContext context, WidgetRef ref, TicketDetails? details, String code, String? ticketType) {
+  if (details == null) return null;
+  final Object? target = details.canCancel == true
+      ? TicketCancelRef.mine(code)
+      : details.cancelToken == null
+          ? null
+          : TicketCancelRef.token(details.cancelToken!);
+  if (target == null || code.isEmpty) return null;
+  return () async {
+    final gone = await showTicketCancel(context, target, ticketType: ticketType);
+    if (gone) {
+      unawaited(ref.read(savedTicketsProvider.notifier).refresh());
+    }
+  };
+}
+
+/// The ⋮ menu's note under a greyed-out "Cancel my ticket"; null hides the
+/// row (nothing the person can act on: started, used, given back).
+String? _blocked(String? refusal) => switch (refusal) {
+      'transferred_paid' => 'The organiser can cancel it for you',
+      'paid' => 'Paid tickets are cancelled by the organiser',
+      'deadline' => 'The last day to cancel has passed',
+      'not_allowed' => 'The organiser doesn’t take tickets back here',
+      _ => null,
+    };
 
 /// The tickets saved on the phone, for when the list of registrations
 /// cannot be loaded and there is no saved copy of it: with no signal at the

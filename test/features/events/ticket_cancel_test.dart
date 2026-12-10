@@ -82,14 +82,32 @@ void main() {
       child: const MaterialApp(home: TicketCancelLinkPage(token: 'tok.sig')),
     ));
     await tester.pumpAndSettle();
+    expect(find.text('₹500'), findsOneWidget);
     expect(find.text('₹488.20'), findsOneWidget);
-    expect(find.text('₹11.80'), findsOneWidget);
+    expect(find.text('₹11.80 · gateway fee'), findsOneWidget);
     expect(find.textContaining('Refundable until'), findsOneWidget);
 
+    await tester.tap(find.text('Exam clash'));
+    await tester.pump();
     await tester.tap(find.byKey(TicketCancelSheetView.confirmKey));
     await tester.pumpAndSettle();
-    expect(find.text('Ticket cancelled'), findsOneWidget);
-    expect(s.requests.where((r) => r.method == 'POST'), hasLength(1));
+    expect(find.text('Ticket cancelled'), findsNWidgets(2)); // title + first refund step
+    expect(find.textContaining('₹488.20 is on its way back'), findsOneWidget);
+    final post = s.requests.where((r) => r.method == 'POST');
+    expect(post, hasLength(1));
+    expect(post.single.data, {'reason': 'Exam clash'});
+  });
+
+  test('signed in, the owner cancels by the ticket code (batch 10); a transferred paid ticket is refused', () async {
+    final s = _Server(preview: {..._paid, 'refund': {'paid': 500, 'fee': 11.8, 'refund': 488.2, 'note': 'Fee kept.'}});
+    final p = await _repo(s).preview(const TicketCancelRef.mine('MOA-7F3K'));
+    expect(s.requests.single.path, '/tickets/cancel/mine/MOA-7F3K');
+    expect(p.refund!.note, 'Fee kept.');
+
+    final moved = _Server(preview: _paid, postStatus: 409, postBody: {'message': 'x', 'error_code': 'TRANSFERRED_PAID'});
+    await expectLater(_repo(moved).cancel(const TicketCancelRef.mine('MOA-7F3K')),
+        throwsA(isA<TicketCancelRefused>().having((e) => e.reason, 'reason', 'transferred_paid')));
+    expect(ticketCancelRefusal('transferred_paid'), contains('The organiser can cancel it for you'));
   });
 
   testWidgets('a ticket that cannot be given back says why, with no cancel button', (tester) async {

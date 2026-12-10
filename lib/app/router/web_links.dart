@@ -125,7 +125,8 @@ String? webLocation(Uri uri) {
       // cannot leave the path out of its App Links, so it reaches the app;
       // the router opens T6 for it ([ticketCancelPath],
       // TicketCancelLinkPage).
-      if (rest.isNotEmpty && rest.first.toLowerCase() == 'cancel') {
+      // So is a transfer's invite (/tickets/transfer?t=..., batch 14).
+      if (rest.isNotEmpty && const {'cancel', 'transfer'}.contains(rest.first.toLowerCase())) {
         return null;
       }
       return rest.length == 1 ? at('/$head/${one(rest.first)}') : null;

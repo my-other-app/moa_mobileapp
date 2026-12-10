@@ -7,7 +7,7 @@ Columns follow MASTER_PLAN.md's definition of done: **built** in the new design 
 
 Mark: ✓ done · ~ partly · blank = not yet. Frame IDs are the Figma node IDs (light / dark).
 
-Progress: 62 / 236 rows done in code (H0–H7, H1A, E1–E5, E5A, E7–E9, E11 light + dark, E6 as Razorpay's screen + our confirming page, Q13, E10, E12–E18, E1A, T1, T3). Means re-measured 14 Dec with DM Sans at opsz = size.
+Progress: 66 / 236 rows done in code (H0–H7, H1A, E1–E5, E5A, E7–E9, E11 light + dark, E6 as Razorpay's screen + our confirming page, Q13, E10, E12–E18, E1A, T1, T3, T6, T7). Means re-measured 14 Dec with DM Sans at opsz = size.
 
 Masks (approved differences, `test/figma_refs/masks.txt`): the iOS status bar (system) and pictures (club logos, posters, which are data). The club post's 🔥 has no emoji font in flutter_test (a device draws it).
 H0: topic tiles masked whole (the art fills the tile; topic art is data), club card logos masked; the club cards' topic emoji (🚀 💡 🧑‍💻 🤖) are not masked and count in the mean.
@@ -154,10 +154,10 @@ T3: status bar, gesture bar, poster strip, QR (made from the ticket code; Figma'
 | T4 · Ticket — offline | dark | 546:24410 | 393x915 |  |  | n/a |  |  |  |  |  |
 | T5 · Tickets — past | light | 548:24982 | 393x966 |  |  |  | n/a |  |  |  |  |
 | T5 · Tickets — past | dark | 548:25196 | 393x966 |  |  | n/a |  |  |  |  |  |
-| T6 · Cancel ticket (sheet) | light | 548:25217 | 393x852 | ✓ (DS sheet; no Figma ref exported yet) | ✓ (email link /tickets/cancel?t=; in-app needs `cancel_token` on the ticket, Q5) |  | n/a |  | D13, G17 |  |  |
-| T6 · Cancel ticket (sheet) | dark | 548:25337 | 393x852 | ✓ (DS sheet; no Figma ref exported yet) | ✓ (email link /tickets/cancel?t=; in-app needs `cancel_token` on the ticket, Q5) | n/a |  |  | D13, G17 |  |  |
-| T7 · Ticket cancelled | light | 548:25375 | 393x852 | ✓ (DS result; no Figma ref exported yet) | ✓ (refund line from the POST) |  | n/a |  | D13 |  |  |
-| T7 · Ticket cancelled | dark | 548:25461 | 393x852 | ✓ (DS result; no Figma ref exported yet) | ✓ (refund line from the POST) | n/a |  |  | D13 |  |  |
+| T6 · Cancel ticket (sheet) | light | 548:25217 | 393x852 | ✓ TicketCancelSheetView (refund box, note, reason chips, Keep / Cancel) | ✓ /tickets/cancel/mine/{code} signed in (batch 10 can_cancel) or the email link; transferred_paid → "The organiser can cancel it for you" | ✓ 1.17 | n/a | n/a (one ticket) | batch 10/14 (waits on deploy) | ✓ |  |
+| T6 · Cancel ticket (sheet) | dark | 548:25337 | 393x852 | ✓ | ✓ (as light) | n/a | ✓ 1.46 | n/a (one ticket) | batch 10/14 (waits on deploy) | ✓ |  |
+| T7 · Ticket cancelled | light | 548:25375 | 393x852 | ✓ TicketCancelledView (refund steps, Back to my tickets / Need help) | ✓ refund from the POST; help mails the organiser | ✓ 1.08 | n/a | n/a | D13 | ✓ |  |
+| T7 · Ticket cancelled | dark | 548:25461 | 393x852 | ✓ | ✓ | n/a | ✓ 1.34 | n/a | D13 | ✓ |  |
 | T8 · Certificates | light | 548:25495 | 393x852 |  |  |  | n/a |  |  |  |  |
 | T8 · Certificates | dark | 548:25698 | 393x852 |  |  | n/a |  |  |  |  |  |
 | T9 · Certificate | light | 548:25754 | 393x1025 |  |  |  | n/a |  |  |  |  |

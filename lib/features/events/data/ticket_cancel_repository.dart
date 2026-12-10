@@ -7,11 +7,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 /// What comes back for a paid ticket given back: the amount paid, the
 /// gateway's fee kept, and the refund (rupees).
 class TicketRefundQuote {
-  const TicketRefundQuote({required this.paid, required this.fee, required this.refund});
+  const TicketRefundQuote({required this.paid, required this.fee, required this.refund, this.note});
 
   final double paid;
   final double fee;
   final double refund;
+
+  /// The server's "gateway fee kept" line (batch 10 `refund.note`).
+  final String? note;
 
   static TicketRefundQuote? fromJson(Object? json) {
     final o = jsonObject(json);
@@ -21,6 +24,7 @@ class TicketRefundQuote {
       paid: jsonDouble(o['paid']) ?? refund,
       fee: jsonDouble(o['fee']) ?? 0,
       refund: refund,
+      note: jsonString(o['note']),
     );
   }
 }
@@ -41,12 +45,13 @@ class TicketCancelPreview {
     this.refund,
     this.paidCancelUntil,
     this.organiserEmail,
+    this.cancelDeadline,
   });
 
   final bool cancellable;
 
   /// Why not: paid, started, checked_in, already_cancelled, not_allowed,
-  /// invalid, deadline.
+  /// invalid, deadline, transferred_paid (batch 14).
   final String? reason;
   final int? eventId;
   final String? eventName;
@@ -58,6 +63,10 @@ class TicketCancelPreview {
   final TicketRefundQuote? refund;
   final DateTime? paidCancelUntil;
   final String? organiserEmail;
+
+  /// The last moment to give it back (batch 10 `cancel_deadline`: the paid
+  /// deadline, else the event's start).
+  final DateTime? cancelDeadline;
 
   bool get paid => refund != null;
 
@@ -77,6 +86,7 @@ class TicketCancelPreview {
       refund: TicketRefundQuote.fromJson(o['refund']),
       paidCancelUntil: jsonDate(o['paid_cancel_until'])?.toLocal(),
       organiserEmail: jsonString(o['organiser_email']),
+      cancelDeadline: jsonDate(o['cancel_deadline'])?.toLocal(),
     );
   }
 }
@@ -98,8 +108,27 @@ class TicketCancelRefused implements Exception {
   static const refundFailed = 'refund_failed';
 }
 
-/// The guest's "Give my ticket back" (`GET/POST /tickets/cancel/{token}`,
-/// public, by the token in the ticket email's link).
+/// Which ticket to give back: by the email link's token
+/// (`/tickets/cancel/{token}`, public) or, signed in, by the ticket's own
+/// code (`/tickets/cancel/mine/{code}`, batch 10; the owner only).
+class TicketCancelRef {
+  const TicketCancelRef.token(String token)
+      : value = token,
+        mine = false;
+  const TicketCancelRef.mine(String code)
+      : value = code,
+        mine = true;
+
+  final String value;
+  final bool mine;
+
+  String get path => mine
+      ? '/tickets/cancel/mine/${Uri.encodeComponent(value)}'
+      : '/tickets/cancel/${Uri.encodeComponent(value)}';
+}
+
+/// "Give my ticket back": the email link's token route, or the signed-in
+/// owner's route by ticket code ([TicketCancelRef]).
 class TicketCancelRepository {
   TicketCancelRepository(this._dio);
 
@@ -107,15 +136,18 @@ class TicketCancelRepository {
 
   static const reasonMax = 300;
 
-  Future<TicketCancelPreview> preview(String token) async {
-    final res = await _dio.get<dynamic>('/tickets/cancel/${Uri.encodeComponent(token)}');
+  /// [token] is a [TicketCancelRef] or the email link's token.
+  Future<TicketCancelPreview> preview(Object token) async {
+    final res = await _dio.get<dynamic>(_ref(token).path);
     return TicketCancelPreview.fromJson(res.data);
   }
 
-  Future<TicketCancelResult> cancel(String token, {String? reason}) async {
+  static TicketCancelRef _ref(Object t) => t is TicketCancelRef ? t : TicketCancelRef.token('$t');
+
+  Future<TicketCancelResult> cancel(Object token, {String? reason}) async {
     final note = reason?.trim() ?? '';
     try {
-      final res = await _dio.post<dynamic>('/tickets/cancel/${Uri.encodeComponent(token)}',
+      final res = await _dio.post<dynamic>(_ref(token).path,
           data: {if (note.isNotEmpty) 'reason': note.length > reasonMax ? note.substring(0, reasonMax) : note});
       return TicketCancelResult(refund: TicketRefundQuote.fromJson(jsonObject(res.data)?['refund']));
     } catch (e) {
@@ -124,7 +156,7 @@ class TicketCancelRepository {
         throw const TicketCancelRefused(TicketCancelRefused.refundFailed);
       }
       if (status == 409) {
-        throw TicketCancelRefused(errorCodeOf(e) ?? 'not_allowed');
+        throw TicketCancelRefused((errorCodeOf(e) ?? 'not_allowed').toLowerCase());
       }
       rethrow;
     }

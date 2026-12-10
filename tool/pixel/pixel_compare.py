@@ -2,7 +2,7 @@
 dashboard's apps/clubs/e2e/tools/pixel_compare.py, same bar).
 
 Usage: python3 -I pixel_compare.py REF.png CAP.png [--mask x0,y0,x1,y1 ...]
-       [--bg RRGGBB] [--json]
+       [--bg RRGGBB] [--json] [--edges [--run N]]
 
 Transparent pixels (Figma exports of components) are laid on --bg, default
 the page colour for the theme in the file name: #151918 for *-dark.png, else
@@ -17,6 +17,9 @@ the reference). Reports:
   region the worst 64x64 tile's mean difference and where it is
   offset the shift (dx, dy in -3..3) that best aligns each 128x128 tile with
          content; any tile whose best shift is beyond +-1px is listed
+  edges  (--edges) ref box edges -- straight runs of >= 48 px (--run N) across
+         which the colour steps -- with no capture edge within +-1 px (the
+         club dashboard's check; text rarely makes such runs)
 Masks cover owner-approved differences (noted in SCREENS.md) and are drawn grey
 on both images before comparing. Exit code 0 = pass, 1 = fail.
 """
@@ -37,6 +40,43 @@ def load(p, size=None):
 
 def mean(a, b):
     return sum(ImageStat.Stat(ImageChops.difference(a, b)).mean) / 3
+
+RUN, STEP = 48, 14
+
+def edge_runs(im):
+    """Horizontal and vertical edge segments: (axis, pos, a, b) where the colour
+    steps along a straight run of >= RUN px (the club dashboard's --edges)."""
+    import numpy as np
+    a = np.asarray(im.convert("L"), dtype=np.int16)
+    out = []
+    for axis, d in (("h", np.abs(a[1:, :] - a[:-1, :])), ("v", np.abs(a[:, 1:] - a[:, :-1]).T)):
+        on = d > STEP
+        for pos in range(on.shape[0]):
+            row = on[pos]
+            if row.sum() < RUN: continue
+            x = 0; n = row.shape[0]
+            while x < n:
+                if row[x]:
+                    y = x
+                    while y < n and row[y]: y += 1
+                    if y - x >= RUN: out.append((axis, pos + 1, x, y))
+                    x = y
+                else: x += 1
+    return out
+
+def unmatched_edges(ref, cap):
+    """Reference box edges with no capture edge within +-1 px."""
+    cr = {}
+    for ax, pos, a, b in edge_runs(cap): cr.setdefault((ax, pos), []).append((a, b))
+    miss = []
+    for ax, pos, a, b in edge_runs(ref):
+        ok = False
+        for p in (pos - 1, pos, pos + 1):
+            for c0, c1 in cr.get((ax, p), []):
+                if min(b, c1) - max(a, c0) >= 0.6 * (b - a): ok = True; break
+            if ok: break
+        if not ok: miss.append({"axis": ax, "at": pos, "from": a, "to": b})
+    return miss
 
 def main(argv):
     global BG
@@ -74,10 +114,13 @@ def main(argv):
     near = lambda c: any(abs(c[0] - d[0]) <= 1 and abs(c[1] - d[1]) <= 1 and abs(c[2] - d[2]) <= 1 for d in capset)
     missing = ["#%02x%02x%02x" % c for c in main_cols if c not in capset and not near(c)]
     bar = 2.5 if ref_p.split('/')[-1].startswith('screen-') and ref_p.endswith('-dark.png') else THRESH
-    ok = m <= bar and not offsets and not missing
-    out = {"mean": round(m, 2), "worst_tile": {"mean": round(worst[0], 1), "x": worst[1], "y": worst[2]}, "offsets": offsets[:12], "missing_colours": missing, "pass": ok}
+    global RUN
+    if "--run" in argv: RUN = int(argv[argv.index("--run") + 1])
+    edges = unmatched_edges(ref, cap) if "--edges" in argv else []
+    ok = m <= bar and not offsets and not missing and not edges
+    out = {"edges_unmatched": len(edges), "edges": edges[:6], "mean": round(m, 2), "worst_tile": {"mean": round(worst[0], 1), "x": worst[1], "y": worst[2]}, "offsets": offsets[:12], "missing_colours": missing, "pass": ok}
     if "--json" in argv: print(json.dumps(out))
-    else: print(f"{'PASS' if ok else 'FAIL'} mean {out['mean']} worst {out['worst_tile']} offsets {len(offsets)} {offsets[:4]} missing {missing}")
+    else: print(f"{'PASS' if ok else 'FAIL'} mean {out['mean']} worst {out['worst_tile']} offsets {len(offsets)} {offsets[:4]} missing {missing}" + (f" edges-off {len(edges)} {edges[:4]}" if "--edges" in argv else ""))
     return 0 if ok else 1
 
 if __name__ == "__main__":

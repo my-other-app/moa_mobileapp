@@ -24,6 +24,7 @@ import 'package:finnet/features/events/presentation/pages/events_page.dart';
 import 'package:finnet/features/events/presentation/pages/explore_events_page.dart';
 import 'package:finnet/features/events/presentation/pages/saved_ticket_page.dart';
 import 'package:finnet/features/events/presentation/redesign/ticket_cancel_view.dart';
+import 'package:finnet/features/events/presentation/redesign/ticket_transfer_view.dart';
 import 'package:finnet/features/events/presentation/events_routes.dart';
 import 'package:finnet/features/live/live_routes.dart';
 import 'package:finnet/features/quests/quest_routes.dart';
@@ -578,6 +579,14 @@ final routerProvider = Provider<GoRouter>((ref) {
                     name: 'ticketCancelLink',
                     parentNavigatorKey: rootKey,
                     builder: (context, state) => TicketCancelLinkPage(
+                        token: state.uri.queryParameters['t'] ?? '')),
+                // A ticket offered by its holder (batch 14; the invite
+                // email's /tickets/transfer?t=): take it in the app.
+                GoRoute(
+                    path: 'tickets/transfer',
+                    name: 'ticketTransferLink',
+                    parentNavigatorKey: rootKey,
+                    builder: (context, state) => TransferAcceptPage(
                         token: state.uri.queryParameters['t'] ?? '')),
                 // A ticket, from what the phone has saved: opens with no
                 // network, and from its link with no account (its QR is

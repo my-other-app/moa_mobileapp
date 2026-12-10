@@ -81,3 +81,9 @@ screen-T1-tickets-upcoming-dark.png 0,0,393,54 17,241,376,411 16,618,104,706 16,
 # T3: status bar, gesture handle (system), poster strip (data), QR (data: drawn from the code).
 screen-T3-ticket-light.png 0,0,393,54 128,837,266,846 16,106,377,194 98,476,296,674
 screen-T3-ticket-dark.png 0,0,393,54 128,837,266,846 16,106,377,194 98,476,296,674
+# T6: the ticket screen behind the sheet (another screen: T3), the gesture bar (system), and "Cancel ticket": the REST export draws the instance's stale raw paint (#808080, label "Button"; componentProperties say Danger, CANCEL TICKET).
+screen-T6-cancel-ticket-light.png 0,0,393,262 0,818,393,852 202,766,378,810
+screen-T6-cancel-ticket-dark.png 0,0,393,262 0,818,393,852 202,766,378,810
+# T7: status bar, gesture bar (system).
+screen-T7-ticket-cancelled-light.png 0,0,393,54 0,818,393,852
+screen-T7-ticket-cancelled-dark.png 0,0,393,54 0,818,393,852
