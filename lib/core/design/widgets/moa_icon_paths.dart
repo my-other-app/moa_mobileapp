@@ -250,4 +250,8 @@ const Map<String, List<String>> moaIconPaths = {
     'M21.9999 8.8204C20.4746 7.45622 18.6864 6.41855 16.7451 5.77123C14.8039 5.12392 12.7507 4.88065 10.7119 5.0564',
     'M2 2L22 22',
   ],
+  // Lucide sliders-horizontal (component 153:11834): T8's sort.
+  'slidersHorizontal': [
+    'M21 4H14', 'M10 4H3', 'M21 12H12', 'M8 12H3', 'M21 20H16', 'M12 20H3', 'M14 2V6', 'M8 10V14', 'M16 18V22',
+  ],
 };

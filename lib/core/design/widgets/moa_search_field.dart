@@ -12,6 +12,7 @@ class MoaSearchField extends StatefulWidget {
     this.hint = 'Search events, clubs',
     this.controller,
     this.onSubmitted,
+    this.onChanged,
     this.actionLabel,
     this.onAction,
     this.readOnly = false,
@@ -22,6 +23,9 @@ class MoaSearchField extends StatefulWidget {
   final String hint;
   final TextEditingController? controller;
   final ValueChanged<String>? onSubmitted;
+
+  /// Each keystroke (a list filtered as you type).
+  final ValueChanged<String>? onChanged;
   final String? actionLabel;
   final VoidCallback? onAction;
 
@@ -72,6 +76,7 @@ class _MoaSearchFieldState extends State<MoaSearchField> {
               readOnly: widget.readOnly,
               onTap: widget.onTap,
               onSubmitted: widget.onSubmitted,
+              onChanged: widget.onChanged,
               textInputAction: TextInputAction.search,
               style: MoaType.fieldValue.copyWith(color: c.ink),
               cursorColor: c.ink,

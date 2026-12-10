@@ -1,104 +1,151 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
-import 'package:finnet/features/profile/presentation/pages/certificates/all_certificate_page.dart';
-import 'package:finnet/features/profile/presentation/pages/certificates/pinned_certificate_page.dart';
+import 'package:finnet/core/design/moa_theme.dart';
+import 'package:finnet/core/design/widgets/moa_empty.dart';
+import 'package:finnet/core/design/widgets/moa_sheet.dart';
+import 'package:finnet/features/profile/domain/entities/certificate.dart';
+import 'package:finnet/features/profile/presentation/pages/certificates/certificate_list_view.dart';
 import 'package:finnet/features/profile/presentation/providers/certificates_provider.dart';
-import 'package:finnet/shared/widgets/certificate_tab_header.dart';
+import 'package:finnet/features/profile/presentation/redesign/certificates_view.dart';
+import 'package:finnet/shared/widgets/app_refresh.dart';
+import 'package:finnet/shared/widgets/app_spinner.dart';
 
-class CertificatePage extends ConsumerWidget {
+/// My certificates (Figma T8; empty T10): search, PINNED / ALL
+/// CERTIFICATES, the rows, and a floating sort.
+class CertificatePage extends ConsumerStatefulWidget {
   const CertificatePage({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    return Stack(
-      children: [
-        CertificateTabHeader(
-          tabTitles: const ['PINNED', 'ALL CERTIFICATES'],
-          tabPages: const [PinnedCertificatePage(), AllCertificatePage()],
-          searchDelegate: CertificateSearchDelegate(ref),
-        ),
-        // Floating, as in the design. Positioned rather than a
-        // floatingActionButton because the tab header owns the Scaffold.
-        Positioned(
-          left: 0,
-          right: 0,
-          bottom: 24,
-          child: Center(child: _SortButton()),
-        ),
-      ],
-    );
-  }
+  ConsumerState<CertificatePage> createState() => _CertificatePageState();
 }
 
-class _SortButton extends ConsumerWidget {
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final current = ref.watch(certificateSortProvider);
+class _CertificatePageState extends ConsumerState<CertificatePage> {
+  /// ALL CERTIFICATES first, as Figma.
+  int _tab = 1;
+  late final _search = TextEditingController(text: ref.read(certificateSearchProvider));
 
-    return Material(
-      color: const Color(0xFF2C333D),
-      borderRadius: BorderRadius.circular(10),
-      elevation: 4,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(10),
-        onTap: () async {
-          final chosen = await showModalBottomSheet<CertificateSort>(
-            context: context,
-            backgroundColor: Colors.white,
-            shape: const RoundedRectangleBorder(
-              borderRadius:
-                  BorderRadius.vertical(top: Radius.circular(16)),
-            ),
-            builder: (context) => SafeArea(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const SizedBox(height: 12),
-                  const Text(
-                    'SORT BY',
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontFamily: 'BebasNeue',
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  for (final option in CertificateSort.values)
-                    ListTile(
-                      title: Text(option.label),
-                      trailing: option == current
-                          ? const Icon(Icons.check, color: Colors.green)
-                          : null,
-                      onTap: () => Navigator.of(context).pop(option),
-                    ),
-                  const SizedBox(height: 8),
-                ],
-              ),
-            ),
-          );
-          if (chosen != null) {
-            ref.read(certificateSortProvider.notifier).state = chosen;
-          }
-        },
-        child: const Padding(
-          padding: EdgeInsets.symmetric(horizontal: 28, vertical: 14),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(Icons.swap_vert, color: Colors.white, size: 20),
-              SizedBox(width: 8),
-              Text(
-                'SORT',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 16,
-                  fontFamily: 'BebasNeue',
-                  fontWeight: FontWeight.bold,
-                  letterSpacing: 0.5,
-                ),
-              ),
-            ],
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  void _query(String q) => ref.read(certificateSearchProvider.notifier).state = q;
+
+  Future<void> _sort() async {
+    final current = ref.read(certificateSortProvider);
+    final chosen = await showModalBottomSheet<CertificateSort>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (context) => CertificateSortSheet(current: current),
+    );
+    if (chosen != null) ref.read(certificateSortProvider.notifier).state = chosen;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.moa;
+    final pinnedOnly = _tab == 0;
+    // Each listed certificate's render and PDF, kept in the background.
+    ref.watch(certificatesKeptProvider);
+    final paged = ref.watch(certificatesPagedProvider.select((s) => (
+          loading: s.isLoading,
+          error: s.error,
+          more: s.hasMore,
+          loadingMore: s.isLoadingMore,
+          any: s.items.isNotEmpty,
+        )));
+    final notifier = ref.read(certificatesPagedProvider.notifier);
+    final query = ref.watch(certificateSearchProvider);
+    final sort = ref.watch(certificateSortProvider);
+    final needAll = certificatesNeedAll(query: query, sort: sort, pinnedOnly: pinnedOnly);
+    final shown = ref.watch(shownCertificatesProvider(pinnedOnly));
+
+    if (needAll && paged.more) {
+      // A search or another order is over the whole list: read the rest,
+      // after this frame.
+      Future.microtask(notifier.loadAll);
+    }
+
+    Widget spinner() => const Padding(padding: EdgeInsets.all(32), child: Center(child: AppSpinner()));
+    final content = <Widget>[];
+    Widget? below;
+    if (paged.loading) {
+      content.add(spinner());
+    } else if (paged.error != null) {
+      content.add(MoaEmptyState(
+        title: 'COULDN’T LOAD CERTIFICATES',
+        body: 'Check your connection and try again.',
+        actionLabel: 'TRY AGAIN',
+        onAction: notifier.load,
+      ));
+    } else if (shown.isEmpty) {
+      if (paged.more || paged.loadingMore) {
+        content.add(spinner());
+      } else if (query.trim().isNotEmpty) {
+        // Three different nothings: your search matched none, you have
+        // pinned none, or you have none.
+        content.add(MoaEmptyState(
+          title: 'NOTHING MATCHES',
+          body: 'Nothing matches “${query.trim()}”. Try a different event, club or type.',
+        ));
+      } else if (pinnedOnly && paged.any) {
+        content.add(const MoaEmptyState(
+          title: 'NO PINNED CERTIFICATES',
+          body: 'Open a certificate and tap Pin it to keep it here.',
+        ));
+      } else {
+        content.add(MoaEmptyState(
+          title: 'NO CERTIFICATES YET',
+          body: 'Attend an event and your certificate lands here as soon as the organiser issues it.',
+          actionLabel: 'EXPLORE EVENTS',
+          actionKey: const ValueKey('certificates-explore'),
+          onAction: () => context.go('/explore'),
+        ));
+      }
+    } else {
+      for (final certificate in shown) {
+        content.add(MoaCertificateRow(
+          key: ValueKey('certificate-${certificate.ticketId}'),
+          // The club's render as kept on the phone, never the app's drawing.
+          thumb: CertificateThumbnail(ticketId: certificate.ticketId),
+          // Figma: the event's name alone.
+          title: certificate.eventName,
+          meta: certificateRowMeta(certificate),
+          date: certificateRowDate(certificate.issuedOn),
+          onTap: () => context.push(
+            '/profile/certificates/${certificate.ticketId}',
+            extra: {'certificate': certificate},
+          ),
+        ));
+      }
+      if (paged.more) {
+        // The end of what is read: the next page, once.
+        Future.microtask(notifier.loadMore);
+        below = spinner();
+      }
+    }
+
+    return Scaffold(
+      backgroundColor: c.bg,
+      body: SafeArea(
+        bottom: false,
+        child: AppRefresh(
+          onRefresh: notifier.refresh,
+          child: CertificatesView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            tab: _tab,
+            onTab: (t) => setState(() => _tab = t),
+            showSearch: paged.any,
+            search: _search,
+            onSearch: _query,
+            onSearchChanged: _query,
+            sortLabel: shown.length > 1 ? 'SORT · ${certificateSortShort(sort)}' : null,
+            onSort: _sort,
+            content: content,
+            below: below,
           ),
         ),
       ),
@@ -106,51 +153,58 @@ class _SortButton extends ConsumerWidget {
   }
 }
 
-/// Search over the certificate list.
-///
-/// Writes the query to [certificateSearchProvider] so both tabs filter
-/// together, rather than each keeping its own idea of what was typed.
-class CertificateSearchDelegate extends SearchDelegate<void> {
-  final WidgetRef _ref;
+/// "Club · Type", either alone when the other is missing.
+String? certificateRowMeta(Certificate c) {
+  final parts = [
+    for (final p in [c.clubName, c.eventType])
+      if (p != null && p.trim().isNotEmpty) p.trim(),
+  ];
+  return parts.isEmpty ? null : parts.join(' · ');
+}
 
-  CertificateSearchDelegate(this._ref)
-      : super(searchFieldLabel: 'Search for Certificates');
+const _months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
-  void _apply() => _ref.read(certificateSearchProvider.notifier).state = query;
+/// "14 Nov 2026", as the design shows it.
+String certificateRowDate(DateTime date) => '${date.day} ${_months[date.month - 1]} ${date.year}';
+
+/// The sort button's word: "NEWEST", "OLDEST", "NAME A–Z", "CLUB A–Z".
+String certificateSortShort(CertificateSort sort) => switch (sort) {
+      CertificateSort.newest => 'NEWEST',
+      CertificateSort.oldest => 'OLDEST',
+      CertificateSort.nameAZ => 'NAME A–Z',
+      CertificateSort.clubAZ => 'CLUB A–Z',
+    };
+
+/// Sort by: one radio card per order.
+class CertificateSortSheet extends StatelessWidget {
+  const CertificateSortSheet({super.key, required this.current});
+
+  final CertificateSort current;
 
   @override
-  List<Widget> buildActions(BuildContext context) => [
-        if (query.isNotEmpty)
-          IconButton(
-            icon: const Icon(Icons.clear),
-            onPressed: () {
-              query = '';
-              _apply();
-            },
+  Widget build(BuildContext context) {
+    return MoaSheetFrame(
+      child: SafeArea(
+        top: false,
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          const MoaSheetHeader(title: 'Sort by'),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(MoaSpace.s16, MoaSpace.s8, MoaSpace.s16, MoaSpace.s16),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              for (final (i, option) in CertificateSort.values.indexed) ...[
+                if (i > 0) const SizedBox(height: MoaSpace.s8),
+                MoaRadioCard(
+                  key: ValueKey('sort-${option.name}'),
+                  title: option.label,
+                  selected: option == current,
+                  onTap: () => Navigator.of(context).pop(option),
+                ),
+              ],
+            ]),
           ),
-      ];
-
-  @override
-  Widget buildLeading(BuildContext context) => IconButton(
-        icon: const Icon(Icons.arrow_back),
-        onPressed: () {
-          // The query stays applied on the way out, so the list behind
-          // reflects what was searched for.
-          _apply();
-          close(context, null);
-        },
-      );
-
-  @override
-  Widget buildResults(BuildContext context) {
-    _apply();
-    close(context, null);
-    return const SizedBox.shrink();
-  }
-
-  @override
-  Widget buildSuggestions(BuildContext context) {
-    _apply();
-    return const AllCertificatePage();
+        ]),
+      ),
+    );
   }
 }
+
