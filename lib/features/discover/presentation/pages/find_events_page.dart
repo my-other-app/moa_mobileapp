@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:finnet/core/design/moa_theme.dart';
+import 'package:finnet/core/design/widgets/moa_app_bar.dart';
 import 'package:finnet/core/design/widgets/moa_chip.dart';
 import 'package:finnet/core/design/widgets/moa_discover.dart';
 import 'package:finnet/core/design/widgets/moa_feed.dart';
@@ -32,7 +33,6 @@ import 'package:finnet/shared/widgets/error_view.dart';
 import 'package:finnet/shared/widgets/fade_switch.dart';
 import 'package:finnet/shared/widgets/app_refresh.dart';
 
-
 /// Find events: search, the filters (when, price, online or in person,
 /// topic and interest, type, distance) and the order, as a list or a
 /// month's calendar -- the website's `/events`, natively.
@@ -51,8 +51,7 @@ class FindEventsPage extends ConsumerStatefulWidget {
   });
 
   /// From the route's parameters.
-  factory FindEventsPage.fromParams(Map<String, String> params, {Key? key}) =>
-      FindEventsPage(
+  factory FindEventsPage.fromParams(Map<String, String> params, {Key? key}) => FindEventsPage(
         key: key,
         initialFilters: EventFilters.fromParams(params),
         calendar: params['view'] == 'calendar',
@@ -75,11 +74,9 @@ class FindEventsPage extends ConsumerStatefulWidget {
 class _FindEventsPageState extends ConsumerState<FindEventsPage> {
   late EventFilters _filters = widget.initialFilters.normalized();
   late final bool _calendar = widget.calendar;
-  late String _month =
-      widget.month ?? monthOf(_filters.days?.from ?? widget.today ?? istDay());
+  late String _month = widget.month ?? monthOf(_filters.days?.from ?? widget.today ?? istDay());
   String? _day;
-  late final TextEditingController _search =
-      TextEditingController(text: _filters.q);
+  late final TextEditingController _search = TextEditingController(text: _filters.q);
 
   @override
   void dispose() {
@@ -125,14 +122,11 @@ class _FindEventsPageState extends ConsumerState<FindEventsPage> {
     final meta = state.meta;
     // The place the answer is about; while it is on its way, the place the
     // app keeps, which it is being asked about.
-    final where = meta?.where ??
-        ref.watch(discoverPlaceProvider).place ??
-        DiscoverWhere.unknown;
+    final where = meta?.where ?? ref.watch(discoverPlaceProvider).place ?? DiscoverWhere.unknown;
     // Without a place the server drops the radius: near is everything, and
     // the chip says so.
     final unplaced = meta != null && !meta.where.isPlaced;
-    final names =
-        FilterNames(topics: topics, categories: meta?.categories ?? const []);
+    final names = FilterNames(topics: topics, categories: meta?.categories ?? const []);
     final q = _filters.q;
     // The words' matches in the other two lists, counted (X3's toggle).
     final clubs = q.isEmpty ? null : ref.watch(clubSearchProvider(ClubFilters(q: q)));
@@ -149,47 +143,34 @@ class _FindEventsPageState extends ConsumerState<FindEventsPage> {
           body: SafeArea(
             bottom: false,
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              if (_calendar)
+                MoaAppBar(
+                  title: 'Calendar',
+                  action: MoaIcons.slidersHorizontal,
+                  actionLabel: _filters.activeCount > 0 ? 'Filters, some on' : 'Filters',
+                  actionKey: const ValueKey('discover-filters'),
+                  onAction: () => _openSheet(names, where),
+                ),
               const SizedBox(height: MoaSpace.s8),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: MoaSpace.s16),
-                child: _calendar
-                    ? SizedBox(
-                        height: 44,
-                        child: Row(children: [
-                          MoaSquareIconButton(
-                              icon: MoaIcons.chevronLeft,
-                              onTap: () => Navigator.of(context).maybePop(),
-                              semanticLabel: 'Back'),
-                          Expanded(
-                            child: Center(
-                              child: Text('CALENDAR', style: MoaType.buttonMd.copyWith(color: c.ink)),
-                            ),
-                          ),
-                          MoaSquareIconButton(
-                            key: const ValueKey('discover-filters'),
-                            icon: MoaIcons.slidersHorizontal,
-                            onTap: () => _openSheet(names, where),
-                            semanticLabel: 'Filters',
-                            badge: _filters.activeCount > 0,
-                          ),
-                        ]),
-                      )
-                    : FindEventsSearchRow(
-                        backKey: const ValueKey('discover-back'),
-                        filtersKey: const ValueKey('discover-filters'),
-                        onBack: () => Navigator.of(context).maybePop(),
-                        onFilters: () => _openSheet(names, where),
-                        filtersOn: _filters.activeCount > 0,
-                        search: MoaSearchField(
-                          key: const ValueKey('discover-search'),
-                          controller: _search,
-                          autofocus: widget.focusSearch,
-                          maxLength: maxSearchLength,
-                          hint: 'Search events, clubs, people…',
-                          onSubmitted: (q) => _apply(_filters.copyWith(q: q)),
-                        ),
-                      ),
-              ),
+              if (!_calendar)
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: MoaSpace.s16),
+                  child: FindEventsSearchRow(
+                    backKey: const ValueKey('discover-back'),
+                    filtersKey: const ValueKey('discover-filters'),
+                    onBack: () => Navigator.of(context).maybePop(),
+                    onFilters: () => _openSheet(names, where),
+                    filtersOn: _filters.activeCount > 0,
+                    search: MoaSearchField(
+                      key: const ValueKey('discover-search'),
+                      controller: _search,
+                      autofocus: widget.focusSearch,
+                      maxLength: maxSearchLength,
+                      hint: 'Search events, clubs, people…',
+                      onSubmitted: (q) => _apply(_filters.copyWith(q: q)),
+                    ),
+                  ),
+                ),
               if (!_calendar) ...[
                 const SizedBox(height: MoaSpace.s16),
                 Padding(
@@ -238,7 +219,7 @@ class _FindEventsPageState extends ConsumerState<FindEventsPage> {
                 interest: _filters.interest,
                 onChanged: (id) => _apply(_filters.copyWith(interest: id)),
               ),
-              const SizedBox(height: MoaSpace.s16),
+              if (!_calendar || near || keys.isNotEmpty) const SizedBox(height: MoaSpace.s16),
               Expanded(
                 child: _calendar
                     ? DiscoverCalendarView(
@@ -380,8 +361,7 @@ class _Results extends ConsumerWidget {
                 message: 'Clubs add new events all the time. See what is on '
                     'everywhere, online events included.',
                 actionLabel: 'Show everywhere',
-                onAction: () =>
-                    onChanged(filters.withPlace(DiscoverPlace.everywhere)),
+                onAction: () => onChanged(filters.withPlace(DiscoverPlace.everywhere)),
               )
             else
               DiscoverEmpty(
@@ -390,11 +370,8 @@ class _Results extends ConsumerWidget {
                 message: narrowed
                     ? 'Try another day, a wider distance or fewer filters.'
                     : 'Nothing is listed here yet. Clubs add new events all the time.',
-                actionLabel:
-                    narrowed ? 'Clear search and filters' : 'Browse clubs',
-                onAction: narrowed
-                    ? onClear
-                    : () => context.push(clubsDirectoryLocation()),
+                actionLabel: narrowed ? 'Clear search and filters' : 'Browse clubs',
+                onAction: narrowed ? onClear : () => context.push(clubsDirectoryLocation()),
               ),
           ],
         ),

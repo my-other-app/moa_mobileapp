@@ -1,3 +1,4 @@
+import 'package:finnet/core/design/widgets/moa_app_bar.dart';
 import 'package:finnet/core/error/either.dart';
 import 'package:finnet/features/auth/presentation/providers/auth_provider.dart';
 import 'package:finnet/features/discover/data/models/discover_models.dart';
@@ -360,12 +361,12 @@ void main() {
       expect(find.text('NOTHING ON IN NOVEMBER'), findsOneWidget);
     });
 
-    testWidgets('view=calendar opens the calendar, titled CALENDAR',
+    testWidgets('view=calendar opens the calendar, titled Calendar',
         (tester) async {
       final h = await _pump(tester,
           repo: busy(), location: '/discover/events?view=calendar');
       expect(find.byKey(const ValueKey('discover-calendar')), findsOneWidget);
-      expect(find.text('CALENDAR'), findsOneWidget);
+      expect(tester.widget<MoaAppBar>(find.byType(MoaAppBar)).title, 'Calendar');
       expect(h.repo.calendarCalls, isNotEmpty);
     });
   });
