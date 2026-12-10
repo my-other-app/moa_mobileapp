@@ -169,7 +169,10 @@ void main() {
     final sent = api.requests.single;
     expect(sent.method, 'DELETE');
     expect(sent.path, '/user/delete');
-    expect(sent.uri.path, endsWith('/api/v1/user/delete'));
+    // Under the client's own base, whatever it is (a test build's base
+    // has no /api/v1), and never with the base twice.
+    expect(sent.path, '/user/delete');
+    expect(sent.uri.path, endsWith('/user/delete'));
     expect(sent.uri.path, isNot(contains('/api/v1/api/v1/')));
     // As the signed-in person: the token goes with it.
     expect(sent.extra['skipAuth'], isFalse);
@@ -220,5 +223,20 @@ void main() {
     expect(storage.values['access_token'], 'access-1');
     expect(revoker.revoked, isEmpty);
     expect(container.read(navigationIndexProvider), 3);
+  });
+
+  testWidgets('an admin (batch 11, 409 ADMIN_MUST_BE_REMOVED_FIRST): the note, still signed in',
+      (tester) async {
+    api.on('DELETE', '/user/delete',
+        {'message': 'x', 'error_code': 'ADMIN_MUST_BE_REMOVED_FIRST'},
+        status: 409);
+    await pump(tester);
+
+    await askToDelete(tester);
+    await tester.tap(find.text('DELETE'));
+    await settle(tester);
+
+    expect(find.textContaining('You’re an admin. Ask another owner to remove you'), findsOneWidget);
+    expect(container.read(isAuthenticatedProvider), isTrue);
   });
 }

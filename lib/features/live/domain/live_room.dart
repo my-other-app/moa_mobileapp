@@ -41,7 +41,7 @@ class LiveUpdate {
   final String id;
   final String text;
 
-  /// `schedule`, `room` or `general`.
+  /// `schedule`, `room`, `food` (batch 13, "Food & breaks") or `general`.
   final String kind;
   final DateTime? sentAt;
 
@@ -49,6 +49,7 @@ class LiveUpdate {
   String get kindLabel => switch (kind) {
         'schedule' => 'Schedule change',
         'room' => 'Room change',
+        'food' => 'Food & breaks',
         _ => 'Update',
       };
 

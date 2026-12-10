@@ -219,6 +219,12 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     }
   }
 
+  /// Batch 11: `DELETE /user/delete` answers 409 with this code for an
+  /// admin's account.
+  static const adminMustBeRemovedFirst = 'ADMIN_MUST_BE_REMOVED_FIRST';
+  static const adminDeleteNote =
+      'You’re an admin. Ask another owner to remove you as an admin first, then delete your account.';
+
   void _showDeleteAccountDialog(BuildContext context, WidgetRef ref) {
     ConfirmationDialog.showDeleteAccount(
       context: context,
@@ -252,10 +258,16 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
           }
         } catch (e) {
           if (context.mounted) {
+            // An admin's account can't delete itself (batch 11): a note,
+            // not an error; still signed in, the account still works.
+            final admin = statusCodeOf(e) == 409 &&
+                errorCodeOf(e) == adminMustBeRemovedFirst;
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
-                  content: Text(extractErrorMessage(e,
-                      defaultMessage: 'Failed to delete account'))),
+                  content: Text(admin
+                      ? adminDeleteNote
+                      : extractErrorMessage(e,
+                          defaultMessage: 'Failed to delete account'))),
             );
           }
         }

@@ -479,6 +479,7 @@ class LiveWaiting extends StatelessWidget {
 IconData _updateIcon(String kind) => switch (kind) {
       'schedule' => Icons.schedule_rounded,
       'room' => Icons.place_outlined,
+      'food' => Icons.restaurant_outlined,
       _ => Icons.campaign_outlined,
     };
 
