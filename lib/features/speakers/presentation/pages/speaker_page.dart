@@ -18,6 +18,7 @@ import 'package:finnet/features/auth/presentation/sign_in_gate.dart';
 import 'package:finnet/features/speakers/data/speakers_api.dart';
 import 'package:finnet/features/speakers/domain/speaker.dart';
 import 'package:finnet/shared/utils/external_links.dart';
+import 'package:finnet/shared/utils/share_origin.dart';
 import 'package:finnet/shared/widgets/app_network_image.dart';
 import 'package:finnet/shared/widgets/detail_sheet.dart' show personLinkIcon;
 import 'package:finnet/shared/widgets/error_view.dart';
@@ -180,7 +181,11 @@ class _SpeakerPageState extends ConsumerState<SpeakerPage> {
 
   Future<void> _share(BuildContext context, SpeakerProfile profile) async {
     final link = '${AppConfig.publicSiteUrl}/speakers/${profile.slug}';
-    await Share.share('${profile.name}\n$link');
+    // iPad and iOS 26 need somewhere to point the sheet.
+    final box = context.findRenderObject() as RenderBox?;
+    await Share.share('${profile.name}\n$link',
+        sharePositionOrigin: anchoredShareOrigin(
+            box == null || !box.hasSize ? null : box.localToGlobal(Offset.zero) & box.size));
   }
 
   /// E14 (Figma 540:23256): photo, name, role · city, Follow, stats, About
