@@ -175,12 +175,19 @@ class MoaTopicTile extends StatelessWidget {
     required this.onTap,
     this.art,
     this.tint,
+    this.width = 150,
+    this.height = 200,
   });
 
   final String title;
   final String? subtitle;
   final VoidCallback? onTap;
   final ImageProvider? art;
+
+  /// H0's rail tile is 150x200; X1's grid tile 174x232 (width infinite to
+  /// fill a grid cell).
+  final double width;
+  final double height;
 
   /// The tile's wash when there is no art (the topic's colour).
   final Color? tint;
@@ -197,8 +204,8 @@ class MoaTopicTile extends StatelessWidget {
         child: ClipRRect(
           borderRadius: BorderRadius.circular(MoaRadius.xl),
           child: Container(
-            width: 150,
-            height: 200,
+            width: width,
+            height: height,
             color: tint ?? c.topicTile,
             child: Stack(fit: StackFit.expand, children: [
               if (art != null) Image(image: art!, fit: BoxFit.cover),
@@ -327,4 +334,69 @@ class MoaRail extends StatelessWidget {
           itemBuilder: (_, i) => children[i],
         ),
       );
+}
+
+/// Figma "Day Cell" (X1 week strip): 44x68, 8 radius, ink border; the
+/// weekday (DM Sans 11 bold, 8% tracking) over the day (Bebas 28), and a
+/// 5 px dot under them when the day has events. Today is lime.
+class MoaDayCell extends StatelessWidget {
+  const MoaDayCell({
+    super.key,
+    required this.weekday,
+    required this.day,
+    this.selected = false,
+    this.dot = false,
+    this.onTap,
+    this.semanticLabel,
+  });
+
+  final String weekday;
+  final String day;
+  final bool selected;
+  final bool dot;
+  final VoidCallback? onTap;
+  final String? semanticLabel;
+
+  static final _weekdayStyle = MoaType.caption.copyWith(
+    fontSize: 11,
+    height: 1,
+    fontWeight: FontWeight.w700,
+    fontVariations: const [FontVariation('wght', 700)],
+    letterSpacing: 0.88,
+  ).opsz;
+  static final _dayStyle = MoaType.displayL.copyWith(fontSize: 28, height: 0.9, letterSpacing: 0);
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.moa;
+    final fg = selected ? c.onAccent : c.ink;
+    return Semantics(
+      button: onTap != null,
+      selected: selected,
+      label: semanticLabel ?? '$weekday $day',
+      excludeSemantics: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: Container(
+          width: 44,
+          height: 68,
+          decoration: BoxDecoration(
+            color: selected ? c.accent : c.bg,
+            border: Border.all(color: c.ink),
+            borderRadius: BorderRadius.circular(MoaRadius.md),
+          ),
+          child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+            Text(weekday, maxLines: 1, style: _weekdayStyle.copyWith(color: selected ? c.onAccent : c.muted)),
+            const SizedBox(height: MoaSpace.s2),
+            Text(day, maxLines: 1, style: _dayStyle.copyWith(color: fg)),
+            if (dot) ...[
+              const SizedBox(height: MoaSpace.s2),
+              Container(width: 5, height: 5, decoration: BoxDecoration(color: fg, shape: BoxShape.circle)),
+            ],
+          ]),
+        ),
+      ),
+    );
+  }
 }

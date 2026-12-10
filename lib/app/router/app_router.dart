@@ -22,6 +22,7 @@ import 'package:finnet/features/auth/presentation/providers/auth_provider.dart';
 import 'package:finnet/features/home/presentation/pages/home_page.dart';
 import 'package:finnet/features/events/presentation/pages/events_page.dart';
 import 'package:finnet/features/events/presentation/pages/explore_events_page.dart';
+import 'package:finnet/features/discover/presentation/pages/explore_page.dart';
 import 'package:finnet/features/events/presentation/pages/saved_ticket_page.dart';
 import 'package:finnet/features/events/presentation/redesign/ticket_cancel_view.dart';
 import 'package:finnet/features/events/presentation/redesign/ticket_transfer_view.dart';
@@ -339,11 +340,18 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(
               path: '/explore',
               name: 'exploreTab',
-              builder: (context, state) => ExploreEventsPage(
-                    initialTopic: state.uri.queryParameters['topic'],
-                    initialInterestId:
-                        int.tryParse(state.uri.queryParameters['interest'] ?? ''),
-                  )),
+              // Figma X1; an old link naming a topic or an interest keeps
+              // the filtered list.
+              builder: (context, state) {
+                final q = state.uri.queryParameters;
+                if ((q['topic'] ?? '').isEmpty && (q['interest'] ?? '').isEmpty) {
+                  return const ExplorePage();
+                }
+                return ExploreEventsPage(
+                  initialTopic: q['topic'],
+                  initialInterestId: int.tryParse(q['interest'] ?? ''),
+                );
+              }),
           // The Tickets tab: registrations and tickets. Signed in only.
           GoRoute(
               path: '/events',

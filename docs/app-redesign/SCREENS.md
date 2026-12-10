@@ -7,7 +7,7 @@ Columns follow MASTER_PLAN.md's definition of done: **built** in the new design 
 
 Mark: ✓ done · ~ partly · blank = not yet. Frame IDs are the Figma node IDs (light / dark).
 
-Progress: 78 / 236 rows done in code (H0–H7, H1A, E1–E5, E5A, E7–E9, E11 light + dark, E6 as Razorpay's screen + our confirming page, Q13, E10, E12–E18, E1A, T1–T4, T6, T7). Means re-measured 14 Dec with DM Sans at opsz = size.
+Progress: 80 / 236 rows done in code (H0–H7, H1A, E1–E5, E5A, E7–E9, E11 light + dark, E6 as Razorpay's screen + our confirming page, Q13, E10, E12–E18, E1A, T1–T4, T6, T7). Means re-measured 14 Dec with DM Sans at opsz = size.
 
 Masks (approved differences, `test/figma_refs/masks.txt`): the iOS status bar (system) and pictures (club logos, posters, which are data). The club post's 🔥 has no emoji font in flutter_test (a device draws it).
 H0: topic tiles masked whole (the art fills the tile; topic art is data), club card logos masked; the club cards' topic emoji (🚀 💡 🧑‍💻 🤖) are not masked and count in the mean.
@@ -22,6 +22,7 @@ E13: the page behind the scrim, gesture bar, the five face emoji (Q6).
 E14: status bar, gesture bar, stat emoji, the event poster.
 H1A: Android status bar + gesture bar (system), next-event poster, post logo + poster.
 T3: status bar, gesture bar, poster strip, QR (made from the ticket code; Figma's is sample art).
+X1: status bar, the five event posters, the six topic tiles whole (the art fills each tile; topic art is data, as H0).
 
 
 ## 1 · Onboarding
@@ -80,8 +81,8 @@ T3: status bar, gesture bar, poster strip, QR (made from the ticket code; Figma'
 
 | Frame | Theme | Node | Size | built | working | pixel light | pixel dark | scale | waits on backend | done in code | live |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| X1 · Explore | light | 512:19052 | 393x2202 |  |  |  | n/a |  |  |  |  |
-| X1 · Explore | dark | 512:19370 | 393x2202 |  |  | n/a |  |  |  |  |  |
+| X1 · Explore | light | 512:19052 | 393x2202 | ✓ ExplorePage on /explore (head, week strip, type chips, this week rows, topic grid) | ✓ /discover/events when=this_week near + /discover/calendar dots + topics; saved ids | ✓ 1.29 | n/a | ✓ 5 rows + See all → paged Find events |  | ✓ |  |
+| X1 · Explore | dark | 512:19370 | 393x2202 | ✓ | ✓ | n/a | ✓ 1.49 | ✓ |  | ✓ |  |
 | X2 · Search — typing | light | 522:19612 | 393x852 |  |  |  | n/a |  | G9 |  |  |
 | X2 · Search — typing | dark | 522:19748 | 393x852 |  |  | n/a |  |  | G9 |  |  |
 | X3 · Search results | light | 522:19789 | 393x1114 |  |  |  | n/a |  |  |  |  |
