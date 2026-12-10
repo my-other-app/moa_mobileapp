@@ -12,7 +12,7 @@ void main() {
   setUp(() => pending = PendingNotificationRoute(NotificationService.routeFor));
 
   const threadPush = {'type': 'club_thread', 'thread_id': 'abc', 'club_id': '5'};
-  const eventPush = {'type': 'event_reminder', 'event_id': '12'};
+  const eventPush = {'type': 'event_started', 'event_id': '12'};
 
   test('a launch tap is held and handed over exactly once', () {
     pending.hold(threadPush);

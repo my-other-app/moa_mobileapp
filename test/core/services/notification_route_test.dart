@@ -56,10 +56,21 @@ void main() {
     test('event pushes still open their event', () {
       expect(
         NotificationService.routeFor(const {
-          'type': 'event_reminder',
+          'type': 'event_started',
           'event_id': '12',
         }),
         '/events/12',
+      );
+    });
+
+    test('the reminder before an online event opens its ticket (batch 18)', () {
+      expect(
+        NotificationService.routeFor(const {
+          'type': 'event_reminder',
+          'event_id': '12',
+          'notification_id': 'n1',
+        }),
+        '/events/12/ticket',
       );
     });
 

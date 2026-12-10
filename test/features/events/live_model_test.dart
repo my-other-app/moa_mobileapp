@@ -109,7 +109,7 @@ void main() {
   group('a tapped notification', () {
     test('a live update opens the event\'s live room', () {
       expect(NotificationService.routeFor({'type': 'event_live_update', 'event_id': '68'}), '/events/68/live');
-      expect(NotificationService.routeFor({'type': 'event_reminder', 'event_id': 7}), '/events/7');
+      expect(NotificationService.routeFor({'type': 'event_reminder', 'event_id': 7}), '/events/7/ticket');
     });
 
     test('anything else opens nothing', () {

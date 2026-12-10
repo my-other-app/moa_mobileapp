@@ -342,6 +342,16 @@ class _IndividualEventPageState extends ConsumerState<IndividualEventPage>
   /// (`requires_approval`).
   bool _infoRequiresApproval = false;
 
+  /// Batch 15, for the "Needs approval" note: when the club decides, the
+  /// competition's team size, and how many questions the form asks.
+  DateTime? _decideBy;
+
+  /// Batch 17 `online_platform`: "Google Meet", "Zoom", "Microsoft Teams",
+  /// "YouTube"; null for anything else or an older server.
+  String? _onlinePlatform;
+  int? _teamMax;
+  int? _questionsCount;
+
   /// The club reviews every registration ("Review registrations"): the
   /// button says how, and the form sends one for review (the API's
   /// request). By the event's word, its ticket types' or the website
@@ -664,6 +674,10 @@ class _IndividualEventPageState extends ConsumerState<IndividualEventPage>
       feedbackUrl = eventInfo.feedbackUrl;
       _infoCancellation = EventCancellation.of(raw);
       _infoRequiresApproval = jsonBool(raw['requires_approval']) ?? false;
+      _decideBy = jsonDate(raw['decide_by']);
+      _onlinePlatform = jsonString(raw['online_platform']);
+      _teamMax = jsonInt(raw['team_max']);
+      _questionsCount = jsonInt(raw['questions_count']);
       // An older server sends no `ticketing`: the page is as it was. The
       // hidden type a link named stays until the types are read again.
       final ticketing = EventTicketing.fromJson(raw['ticketing']);
@@ -1971,10 +1985,13 @@ class _IndividualEventPageState extends ConsumerState<IndividualEventPage>
     final venue = online
         ? 'Online event'
         : (locationName ?? _page?.locationName ?? 'Venue to be announced');
+    // Batch 17 names the meeting's app ("Google Meet") from its link; the
+    // link itself is no longer public, only on the holder's ticket.
+    final linkWord = _onlinePlatform == null ? 'Link' : '$_onlinePlatform link';
     final venueDetail = online
         ? (hasFee == true
-            ? 'Link appears in your ticket after payment'
-            : 'Link appears in your ticket after you register')
+            ? '$linkWord appears in your ticket after payment'
+            : '$linkWord appears in your ticket after you register')
         : (_lat != null && _lng != null ? 'Pinned on the map' : null);
     return MoaThemeScope(
       child: Builder(builder: (context) {
@@ -3000,7 +3017,8 @@ class _IndividualEventPageState extends ConsumerState<IndividualEventPage>
                 '${by == null ? '' : ' by ${requestMoment(by)}'} to get your '
                 'ticket.'
             : '$who reviews every registration. If yours is confirmed, your '
-                'ticket will come by email.',
+                'ticket will come by email.'
+                '${_decideBy == null ? '' : ' ${approvalFactsLine(decideBy: _decideBy)}.'}',
         quote: null,
         onPressed: route == null ? null : () => _openRequest(route, mine),
         request: mine,
@@ -3036,8 +3054,9 @@ class _IndividualEventPageState extends ConsumerState<IndividualEventPage>
       );
     }
     if (!registering) return null;
+    final facts = approvalFactsLine(decideBy: _decideBy, teamMax: _teamMax, questionsCount: _questionsCount);
     return (
-      title: null,
+      title: facts,
       label: null,
       note: reviewsEveryRegistrationNote(clubName),
       quote: null,

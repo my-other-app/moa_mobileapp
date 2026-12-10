@@ -79,7 +79,7 @@ void main() {
           'type': 'event_reminder',
           'event_id': '12',
         }),
-        '/events/12',
+        '/events/12/ticket',
       );
       expect(
         NotificationService.routeFor(const {

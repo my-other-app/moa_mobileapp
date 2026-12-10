@@ -1,3 +1,4 @@
+import 'package:finnet/features/events/domain/event_page_rules.dart';
 import 'package:finnet/features/auth/presentation/providers/auth_provider.dart';
 import 'package:finnet/features/events/domain/registration_request.dart';
 import 'package:finnet/features/events/presentation/pages/individual_event_page.dart';
@@ -114,6 +115,25 @@ void main() {
     expect(find.byKey(IndividualEventPage.approvalTitleKey), findsNothing);
     expect(find.text(_note), findsOneWidget);
     expect(find.textContaining('confirms each place'), findsNothing);
+  });
+
+  testWidgets('batch 15: when the club decides, the team size and the questions, over the note',
+      (tester) async {
+    api.on('GET', _info, {
+      ..._event(requiresApproval: true),
+      'decide_by': '2030-01-25T12:00:00Z',
+      'team_max': 4,
+      'questions_count': 3,
+    });
+    await _pump(tester);
+    expect(find.text(_note), findsOneWidget);
+    expect(find.byKey(IndividualEventPage.approvalTitleKey), findsOneWidget);
+    expect(find.text('You’ll hear by Fri 25 Jan · Teams of up to 4 · 3 short questions'), findsOneWidget);
+  });
+
+  test('approvalFactsLine: only what the server sends', () {
+    expect(approvalFactsLine(), isNull);
+    expect(approvalFactsLine(teamMax: 1, questionsCount: 1), '1 short question');
   });
 
   testWidgets('said by the ticket types instead', (tester) async {

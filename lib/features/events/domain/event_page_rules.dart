@@ -213,6 +213,19 @@ String reviewsEveryRegistrationNote(String? clubName) =>
     '${confirmsEachPlaceLine(clubName)} and emails tickets to the people it '
     'confirms.';
 
+/// The "Needs approval" card's facts (backend batch 15, all optional):
+/// "You’ll hear by Mon 25 Jan · Teams of up to 4 · 3 short questions".
+/// Null when the server sends none of them.
+String? approvalFactsLine({DateTime? decideBy, int? teamMax, int? questionsCount}) {
+  final parts = [
+    if (decideBy != null) 'You’ll hear by ${DateFormat('EEE d MMM').format(decideBy.toLocal())}',
+    if (teamMax != null && teamMax > 1) 'Teams of up to $teamMax',
+    if (questionsCount != null && questionsCount > 0)
+      questionsCount == 1 ? '1 short question' : '$questionsCount short questions',
+  ];
+  return parts.isEmpty ? null : parts.join(' · ');
+}
+
 /// What the event page says, by its register button, of the viewer's
 /// earlier registration for an event whose club reviews every
 /// registration, once it is no longer open (the event's

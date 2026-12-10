@@ -17,7 +17,9 @@
 /// | `club_announcement` (to registrants) | the event                    |
 /// | `speaker_event` (a followed          | the event                    |
 /// | speaker's new talk)                  |                              |
-/// | `event_reminder`, `event_started`,   | the event                    |
+/// | `event_reminder` (1 hour before an   | the ticket (by the event;    |
+/// | online event, batch 18)              | else the event's page)       |
+/// | `event_started`,                     | the event                    |
 /// | `event_checkin`, `event_registered`, |                              |
 /// | `event_invited`                      |                              |
 /// | `volunteer_assigned` (push) /        | the event's door scanner     |
@@ -73,7 +75,6 @@ const liveRoomTypes = {
 
 /// The pushes (and inbox lines) that open their event's page.
 const eventPageTypes = {
-  'event_reminder',
   'event_started',
   'event_checkin',
   'event_registered',
@@ -233,5 +234,13 @@ String? notificationRoute(
   }
   if (volunteerTypes.contains(type)) return '/volunteer/scanner/$eventId';
   if (eventPageTypes.contains(type)) return '/events/$eventId';
+  // "Starts in 1 hour" (batch 18, online events): the ticket, where the
+  // join link shows from 15 minutes before; the event's page when the phone
+  // has no ticket for it (EventTicketPage).
+  if (type == eventReminderType) return '/events/$eventId/ticket';
   return null;
 }
+
+/// The reminder push before an event (batch 18: 1 hour before an online
+/// event), `{type, event_id, notification_id}`.
+const eventReminderType = 'event_reminder';
