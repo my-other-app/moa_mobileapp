@@ -9,7 +9,7 @@ import 'package:finnet/features/events/presentation/utils/saved_feed.dart';
 import 'package:finnet/shared/widgets/event_card.dart';
 import 'package:finnet/shared/widgets/error_view.dart';
 import 'package:finnet/shared/widgets/shimmer_widgets.dart';
-import 'package:finnet/features/events/presentation/pages/no_registered_event_page.dart';
+import 'package:finnet/features/events/data/saved_events_repository.dart';
 import 'package:finnet/features/events/presentation/pages/saved_ticket_page.dart';
 import 'package:finnet/features/events/presentation/providers/event_cancellation_provider.dart';
 import 'package:finnet/features/events/presentation/providers/registration_requests_provider.dart';
@@ -22,7 +22,10 @@ import 'package:finnet/features/events/presentation/redesign/ticket_rows.dart';
 import 'package:finnet/features/events/presentation/redesign/tickets_view.dart';
 
 class UpcomingEventsPage extends ConsumerStatefulWidget {
-  const UpcomingEventsPage({super.key});
+  const UpcomingEventsPage({super.key, this.onShowSaved});
+
+  /// T2's "See N saved events": the Saved tab.
+  final VoidCallback? onShowSaved;
 
   @override
   ConsumerState<UpcomingEventsPage> createState() =>
@@ -130,7 +133,24 @@ class _UpcomingEventsPageState extends ConsumerState<UpcomingEventsPage>
     }
 
     if (events.isEmpty) {
-      if (waiting.isEmpty && declined.isEmpty) return NoRegisteredEventPage();
+      if (waiting.isEmpty && declined.isEmpty) {
+        // T2: no tickets yet.
+        return AppRefresh(
+          onRefresh: _refreshAll,
+          child: ListView(
+            primary: true,
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(MoaSpace.s16, 0, MoaSpace.s16, 116),
+            children: [
+              TicketsEmptyView(
+                savedCount: ref.watch(savedEventsCountProvider).valueOrNull,
+                onExplore: () => context.go('/explore'),
+                onSaved: widget.onShowSaved,
+              ),
+            ],
+          ),
+        );
+      }
       // No tickets yet, but registrations under review (or not confirmed):
       // those.
       return Container(

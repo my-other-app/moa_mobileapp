@@ -173,3 +173,17 @@ final eventSavedProvider = FutureProvider.autoDispose.family<bool?, int>((ref, e
     return null;
   }
 });
+
+/// How many events are saved, for T2's "See N saved events": the count when
+/// the first page holds them all; null when there are more (or the server
+/// has no saved events, or it failed): "See your saved events". 0 hides it.
+final savedEventsCountProvider = FutureProvider.autoDispose<int?>((ref) async {
+  try {
+    final page = await ref.watch(savedEventsRepositoryProvider).page();
+    return page.next == null ? page.items.length : null;
+  } on SavedEventsUnsupported {
+    return 0;
+  } catch (_) {
+    return null;
+  }
+});

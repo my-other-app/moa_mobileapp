@@ -49,7 +49,7 @@ class _EventsPageState extends State<EventsPage> {
                 child: switch (_tab) {
                   1 => PastEventsPage(key: EventsPage.tabKeys[1]),
                   2 => SavedEventsTab(key: EventsPage.tabKeys[2]),
-                  _ => UpcomingEventsPage(key: EventsPage.tabKeys[0]),
+                  _ => UpcomingEventsPage(key: EventsPage.tabKeys[0], onShowSaved: () => setState(() => _tab = 2)),
                 },
               ),
             ]),

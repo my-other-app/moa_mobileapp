@@ -8,7 +8,7 @@ import 'package:finnet/features/events/data/repositories/saved_tickets_repositor
 import 'package:finnet/features/events/data/ticket_images.dart';
 import 'package:finnet/features/events/domain/entities/saved_ticket.dart';
 import 'package:finnet/features/events/domain/registration_request.dart';
-import 'package:finnet/features/events/presentation/pages/no_registered_event_page.dart';
+import 'package:finnet/features/events/presentation/redesign/tickets_view.dart';
 import 'package:finnet/features/events/presentation/pages/upcoming_events_page.dart';
 import 'package:finnet/features/events/presentation/providers/registration_requests_provider.dart';
 import 'package:finnet/features/events/presentation/widgets/approval/waiting_requests_section.dart';
@@ -225,7 +225,7 @@ void main() {
       await _pump(tester);
 
       expect(find.byKey(WaitingRequestsSection.sectionKey), findsOneWidget);
-      expect(find.byType(NoRegisteredEventPage), findsNothing);
+      expect(find.byType(TicketsEmptyView), findsNothing);
     });
 
     testWidgets('an older server (404): nothing of it, the list as it was',
@@ -245,7 +245,7 @@ void main() {
         (tester) async {
       useFakeApi().on('GET', _list, {'items': []});
       await _pump(tester);
-      expect(find.byType(NoRegisteredEventPage), findsOneWidget);
+      expect(find.byType(TicketsEmptyView), findsOneWidget);
     });
 
     testWidgets('nothing open nor declined: no section', (tester) async {
@@ -275,7 +275,7 @@ void main() {
         });
       await _pump(tester);
 
-      expect(find.byType(NoRegisteredEventPage), findsNothing);
+      expect(find.byType(TicketsEmptyView), findsNothing);
       expect(find.text('UNDER REVIEW'), findsNothing);
       expect(find.text('NOT CONFIRMED'), findsOneWidget);
       expect(find.text('Not confirmed'), findsOneWidget);

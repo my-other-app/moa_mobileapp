@@ -7,6 +7,7 @@ import 'package:finnet/core/design/widgets/moa_button.dart';
 import 'package:finnet/core/design/widgets/moa_feed.dart';
 import 'package:finnet/core/design/widgets/moa_icon.dart';
 import 'package:finnet/core/design/widgets/moa_search_field.dart';
+import 'package:finnet/core/design/widgets/moa_empty.dart';
 import 'package:flutter/material.dart';
 
 /// T1's "next up" card: the poster (170 tall) with a countdown pill, the
@@ -234,5 +235,39 @@ class TicketsGroup extends StatelessWidget {
       Text(label.toUpperCase(), style: MoaType.cardKicker.copyWith(color: c.muted, height: 16 / 12)),
       for (final r in rows) ...[const SizedBox(height: MoaSpace.s4), r],
     ]);
+  }
+}
+
+/// T2 (Figma 546:23602): "No tickets yet", Explore events, and "See N saved
+/// events" when there are any ([savedCount] null: some, count unknown; 0:
+/// none, no link).
+class TicketsEmptyView extends StatelessWidget {
+  const TicketsEmptyView({super.key, this.savedCount, required this.onExplore, this.onSaved});
+
+  static const exploreKey = ValueKey('tickets-empty-explore');
+  static const savedKey = ValueKey('tickets-empty-saved');
+
+  final int? savedCount;
+  final VoidCallback onExplore;
+  final VoidCallback? onSaved;
+
+  @override
+  Widget build(BuildContext context) {
+    final n = savedCount;
+    return MoaEmptyState(
+      title: 'No tickets yet',
+      body: 'Events you register for show up here, with a QR ready for the door — even offline.',
+      actionLabel: 'Explore events',
+      actionKey: exploreKey,
+      onAction: onExplore,
+      linkLabel: onSaved == null || n == 0
+          ? null
+          : n == null
+              ? 'See your saved events'
+              : 'See $n saved event${n == 1 ? '' : 's'}',
+      linkIcon: MoaIcons.bookmark,
+      linkKey: savedKey,
+      onLink: onSaved,
+    );
   }
 }

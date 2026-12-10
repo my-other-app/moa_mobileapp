@@ -7,7 +7,7 @@ Columns follow MASTER_PLAN.md's definition of done: **built** in the new design 
 
 Mark: ✓ done · ~ partly · blank = not yet. Frame IDs are the Figma node IDs (light / dark).
 
-Progress: 66 / 236 rows done in code (H0–H7, H1A, E1–E5, E5A, E7–E9, E11 light + dark, E6 as Razorpay's screen + our confirming page, Q13, E10, E12–E18, E1A, T1, T3, T6, T7). Means re-measured 14 Dec with DM Sans at opsz = size.
+Progress: 68 / 236 rows done in code (H0–H7, H1A, E1–E5, E5A, E7–E9, E11 light + dark, E6 as Razorpay's screen + our confirming page, Q13, E10, E12–E18, E1A, T1, T2, T3, T6, T7). Means re-measured 14 Dec with DM Sans at opsz = size.
 
 Masks (approved differences, `test/figma_refs/masks.txt`): the iOS status bar (system) and pictures (club logos, posters, which are data). The club post's 🔥 has no emoji font in flutter_test (a device draws it).
 H0: topic tiles masked whole (the art fills the tile; topic art is data), club card logos masked; the club cards' topic emoji (🚀 💡 🧑‍💻 🤖) are not masked and count in the mean.
@@ -146,8 +146,8 @@ T3: status bar, gesture bar, poster strip, QR (made from the ticket code; Figma'
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | T1 · Tickets — upcoming | light | 546:23334 | 393x1093 | ✓ | ✓ ('₹199 paid' / 'Student pass' from batch 9 `paid_amount` + `ticket_type_name`, optional; older servers: 'Paid'/'Free') | ✓ 1.68 | n/a | ✓ (offset feed, page on scroll; Saved keyset) | batch 9 item 9 (deploy) | ✓ |  |
 | T1 · Tickets — upcoming | dark | 546:23575 | 393x1093 | ✓ | ✓ ('₹199 paid' / 'Student pass' from batch 9 `paid_amount` + `ticket_type_name`, optional; older servers: 'Paid'/'Free') | n/a | ✓ 1.76 | ✓ (offset feed, page on scroll; Saved keyset) | batch 9 item 9 (deploy) | ✓ |  |
-| T2 · Tickets — empty | light | 546:23602 | 393x852 |  |  |  | n/a |  | D12, G15 |  |  |
-| T2 · Tickets — empty | dark | 546:23691 | 393x852 |  |  | n/a |  |  | D12, G15 |  |  |
+| T2 · Tickets — empty | light | 546:23602 | 393x852 | ✓ TicketsEmptyView on the Upcoming tab (MoaEmptyState; Explore events; See N saved events → Saved) | ✓ /events/list empty + saved events first page for the count | ✓ 1.49 | n/a | n/a | D12, G15 | ✓ |  |
+| T2 · Tickets — empty | dark | 546:23691 | 393x852 | ✓ | ✓ | n/a | ✓ 1.45 | n/a | D12, G15 | ✓ |  |
 | T3 · Ticket — QR | light | 546:23706 | 393x852 | ✓ | ✓ (saved ticket + details; club's rendered design takes the card's place when it exists, Q4) | ✓ 1.53 | n/a | n/a (one ticket) |  | ✓ |  |
 | T3 · Ticket — QR | dark | 546:24031 | 393x852 | ✓ | ✓ (as light) | n/a | ✓ 1.91 | n/a (one ticket) |  | ✓ |  |
 | T4 · Ticket — offline | light | 546:24075 | 393x915 |  |  |  | n/a |  |  |  |  |
