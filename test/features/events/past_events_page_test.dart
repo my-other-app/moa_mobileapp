@@ -77,6 +77,7 @@ Future<List<(String, Object?)>> _pump(WidgetTester tester, Widget page) async {
     GoRoute(path: '/', builder: (_, __) => Scaffold(body: page)),
     GoRoute(path: '/events/:id', builder: (_, s) => stub(s)),
     GoRoute(path: '/certificates/:id', builder: (_, s) => stub(s)),
+    GoRoute(path: '/profile/certificates', builder: (_, s) => stub(s)),
     GoRoute(path: '/profile/certificates/:id', builder: (_, s) => stub(s)),
   ]);
   await tester.pumpWidget(ProviderScope(
@@ -101,8 +102,9 @@ void main() {
 
   group('the Past tab', () {
     testWidgets(
-        'asks for the registrations that have ended; an attended one offers '
-        'its certificate, a missed one its event', (tester) async {
+        'asks for the registrations that have ended (T5): the certificates '
+        'ready, an attended one with its certificate, a missed one',
+        (tester) async {
       api.on('GET', _past, {
         'items': [
           _event(1,
@@ -118,15 +120,20 @@ void main() {
       expect(api.sent('GET', _past), hasLength(1));
       expect(find.text('Hack Night'), findsOneWidget);
       expect(find.text('Design Jam'), findsOneWidget);
-      expect(find.text('Attended'), findsOneWidget);
-      expect(find.text('Not Attended'), findsOneWidget);
-      expect(find.text('VIEW CERTIFICATE'), findsOneWidget);
-      expect(find.text('VIEW EVENT'), findsOneWidget);
+      expect(find.text('1 certificate ready'), findsOneWidget);
+      expect(find.text('From Hack Night'), findsOneWidget);
+      expect(find.text('Tue 1 Dec · Attended'), findsOneWidget);
+      expect(find.text('Tue 1 Dec · Missed'), findsOneWidget);
+      expect(find.text('Certificate'), findsOneWidget);
+      expect(find.text('Didn’t check in'), findsOneWidget);
+      expect(find.text('DECEMBER 2020'), findsOneWidget);
+      expect(find.byKey(const ValueKey('past-certificate-1')), findsOneWidget);
+      expect(find.byKey(const ValueKey('past-certificate-2')), findsNothing);
       // A past event is not shared from here.
       expect(find.byKey(const ValueKey('event-share')), findsNothing);
     });
 
-    testWidgets('VIEW CERTIFICATE opens the certificate inside the app',
+    testWidgets('the award mark opens the certificate inside the app',
         (tester) async {
       api.on('GET', _past, {
         'items': [
@@ -138,7 +145,7 @@ void main() {
       });
       final went = await _pump(tester, const PastEventsPage());
 
-      await tester.tap(find.text('VIEW CERTIFICATE'));
+      await tester.tap(find.byKey(const ValueKey('past-certificate-1')));
       await _settle(tester);
 
       expect(went.single.$1, '/certificates/$_publicId');
@@ -157,23 +164,24 @@ void main() {
       });
       final went = await _pump(tester, const PastEventsPage());
 
-      await tester.tap(find.text('VIEW CERTIFICATE'));
+      await tester.tap(find.byKey(const ValueKey('past-certificate-1')));
       await _settle(tester);
 
       expect(went.single.$1, '/profile/certificates/MOA-1');
     });
 
-    testWidgets('VIEW EVENT opens the event, saying it was missed',
+    testWidgets('the row opens the event, saying it was missed',
         (tester) async {
       api.on('GET', _past, {
         'items': [_event(2)],
       });
       final went = await _pump(tester, const PastEventsPage());
 
-      await tester.tap(find.text('VIEW EVENT'));
+      await tester.tap(find.text('Event 2'));
       await _settle(tester);
 
-      expect(went.single.$1, '/events/2');
+      // By its slug, as every T1/T5 row.
+      expect(went.single.$1, '/events/event-2');
       expect((went.single.$2 as Map)['status'], 'notAttended');
     });
 
@@ -189,8 +197,44 @@ void main() {
       });
       await _pump(tester, const PastEventsPage());
 
-      expect(find.text('VIEW CERTIFICATE'), findsOneWidget);
-      expect(find.text('Attended'), findsOneWidget);
+      expect(find.byKey(const ValueKey('past-certificate-3')), findsOneWidget);
+      expect(find.text('Certificate'), findsOneWidget);
+      expect(find.text('Tue 1 Dec · Attended'), findsOneWidget);
+    });
+
+    testWidgets('a server that sends the rating: Rate it, or Rated N',
+        (tester) async {
+      api.on('GET', _past, {
+        'items': [
+          {..._event(4, attended: true), 'user_rating': null},
+          {..._event(5, attended: true), 'user_rating': 4},
+          {
+            ..._event(6, attended: true, hasCertificate: true, certificateUrl: _certificateUrl),
+            'user_rating': null,
+          },
+        ],
+      });
+      await _pump(tester, const PastEventsPage());
+
+      expect(find.text('Rate it ★'), findsNWidgets(2));
+      expect(find.text('Rated 4★'), findsOneWidget);
+    });
+
+    testWidgets('the certificates card opens My certificates', (tester) async {
+      api.on('GET', _past, {
+        'items': [
+          _event(1, name: 'A', attended: true, hasCertificate: true, certificateUrl: _certificateUrl),
+          _event(2, name: 'B', attended: true, hasCertificate: true, certificateUrl: _certificateUrl),
+          _event(3, name: 'C', attended: true, hasCertificate: true, certificateUrl: _certificateUrl),
+        ],
+      });
+      final went = await _pump(tester, const PastEventsPage());
+
+      expect(find.text('3 certificates ready'), findsOneWidget);
+      expect(find.text('From A, B and 1 more'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('certificates-ready')));
+      await _settle(tester);
+      expect(went.single.$1, '/profile/certificates');
     });
 
     testWidgets('with none, says there are no completed events',

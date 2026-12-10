@@ -183,15 +183,14 @@ void main() {
   });
 
   group('the Past tab, an attended event', () {
-    testWidgets('whose club issued nothing: Attended, with a line about the '
-        'certificate and no button to one', (tester) async {
+    testWidgets('whose club issued nothing: Attended, and no mark to a '
+        'certificate', (tester) async {
       api.on('GET', _past, {'items': [_row(1)]});
       await _pump(tester, const PastEventsPage());
 
       expect(find.text('Attended'), findsOneWidget);
-      expect(find.text(EventCard.pendingCertificateNote), findsOneWidget);
-      expect(find.text('VIEW CERTIFICATE'), findsNothing);
-      expect(find.text('VIEW EVENT'), findsOneWidget);
+      expect(find.byKey(const ValueKey('past-certificate-1')), findsNothing);
+      expect(find.byKey(const ValueKey('certificates-ready')), findsNothing);
     });
 
     testWidgets('whose organiser issued one: VIEW CERTIFICATE, which opens it',
@@ -201,8 +200,8 @@ void main() {
       });
       final went = await _pump(tester, const PastEventsPage());
 
-      expect(find.text(EventCard.pendingCertificateNote), findsNothing);
-      await tester.tap(find.text('VIEW CERTIFICATE'));
+      expect(find.text('Certificate'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('past-certificate-1')));
       await _settle(tester);
 
       expect(went, ['/certificates/$_publicId']);
@@ -215,10 +214,8 @@ void main() {
       });
       await _pump(tester, const PastEventsPage());
 
-      expect(find.text('Attended'), findsOneWidget);
-      expect(find.text(EventCard.revokedCertificateNote), findsOneWidget);
-      expect(find.text(EventCard.pendingCertificateNote), findsNothing);
-      expect(find.text('VIEW CERTIFICATE'), findsNothing);
+      expect(find.text('Certificate withdrawn'), findsOneWidget);
+      expect(find.byKey(const ValueKey('past-certificate-1')), findsNothing);
     });
 
     testWidgets('a certificate without a check-in (a speaker) still offers it',
@@ -228,8 +225,8 @@ void main() {
       });
       await _pump(tester, const PastEventsPage());
 
-      expect(find.text('Attended'), findsOneWidget);
-      expect(find.text('VIEW CERTIFICATE'), findsOneWidget);
+      expect(find.text('Tue 1 Dec · Attended'), findsOneWidget);
+      expect(find.byKey(const ValueKey('past-certificate-1')), findsOneWidget);
     });
   });
 

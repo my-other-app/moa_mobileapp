@@ -1,14 +1,17 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:finnet/core/api/api_helper.dart';
-import 'package:finnet/features/events/presentation/utils/event_feed.dart';
+import 'package:finnet/core/design/moa_theme.dart';
+import 'package:finnet/features/events/presentation/redesign/ticket_rows.dart';
 import 'package:finnet/features/events/presentation/utils/saved_feed.dart';
-import 'package:finnet/shared/widgets/event_card.dart';
 import 'package:finnet/shared/widgets/error_view.dart';
 import 'package:finnet/shared/widgets/shimmer_widgets.dart';
 import 'package:finnet/features/events/presentation/pages/no_past_events_page.dart';
 import 'package:finnet/shared/widgets/app_spinner.dart';
 import 'package:finnet/shared/widgets/app_refresh.dart';
 
+/// My tickets → Past (Figma T5 548:24982): the certificates ready, then the
+/// ended registrations by month as rows.
 class PastEventsPage extends StatefulWidget {
   const PastEventsPage({super.key});
 
@@ -43,79 +46,46 @@ class _PastEventsPageState extends State<PastEventsPage>
     super.build(context);
 
     if (isLoading) {
-      return Container(
-        color: Colors.white,
-        child: const SingleChildScrollView(
-          padding: EdgeInsets.all(16),
-          child: Column(
-            children: [
-              ShimmerEventCard(),
-              SizedBox(height: 32),
-              ShimmerEventCard(),
-              SizedBox(height: 32),
-              ShimmerEventCard(),
-            ],
-          ),
+      return const SingleChildScrollView(
+        padding: EdgeInsets.all(16),
+        child: Column(
+          children: [
+            ShimmerEventCard(),
+            SizedBox(height: 32),
+            ShimmerEventCard(),
+          ],
         ),
       );
     }
 
     if (errorMessage != null) {
-      return Container(
-        color: Colors.white,
-        child: ErrorView(
-          message: errorMessage,
-          onRetry: fetchFirstPage,
-        ),
-      );
+      return ErrorView(message: errorMessage, onRetry: fetchFirstPage);
     }
 
     if (events.isEmpty) {
       return NoPastEventsPage();
     }
 
+    final rows = [
+      for (final raw in events) Map<String, dynamic>.from(raw as Map? ?? const <String, dynamic>{}),
+    ];
+    final entries = pastTicketEntries(rows, onCertificates: () => context.push('/profile/certificates'));
+    if (hasMore) {
+      entries.add((MoaSpace.s16, const Center(child: Padding(padding: EdgeInsets.all(16.0), child: AppSpinner()))));
+    }
+
     return NotificationListener<ScrollNotification>(
       onNotification: onFeedScroll,
       child: AppRefresh(
         onRefresh: fetchFirstPage,
-        child: ListView.separated(
+        child: ListView.builder(
           primary: true,
-          padding: const EdgeInsets.all(16),
-          itemCount: events.length + (hasMore ? 1 : 0),
-          separatorBuilder: (context, index) => const Padding(
-            padding: EdgeInsets.symmetric(vertical: 20.0),
-            child: Divider(
-              thickness: 1,
-              color: Colors.black,
-              indent: 50,
-              endIndent: 50,
-            ),
-          ),
-          itemBuilder: (context, index) {
-            if (index == events.length) {
-              return const Center(
-                child: Padding(
-                  padding: EdgeInsets.all(16.0),
-                  child: AppSpinner(),
-                ),
-              );
-            }
-
-            final event = Map<String, dynamic>.from(
-                events[index] as Map? ?? const <String, dynamic>{});
-            return eventCardFromJson(
-              event,
-              // VIEW CERTIFICATE only where the organiser issued one
-              // ([endedCardStatus]). A check-in is "Attended" and a line
-              // about the certificate -- never a button to one that was
-              // never issued.
-              status: endedCardStatus(event),
-              certificateUrl: event['certificate_url'] is String
-                  ? event['certificate_url'] as String
-                  : null,
-              showShareIcon: false,
-            );
-          },
+          physics: const AlwaysScrollableScrollPhysics(),
+          // Room for the floating tab bar.
+          padding: const EdgeInsets.fromLTRB(MoaSpace.s16, 0, MoaSpace.s16, 116),
+          itemCount: entries.length,
+          itemBuilder: (context, i) =>
+              Padding(padding: EdgeInsets.only(top: entries[i].$1), child: entries[i].$2),
         ),
       ),
     );

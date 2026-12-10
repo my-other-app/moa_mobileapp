@@ -7,7 +7,7 @@ Columns follow MASTER_PLAN.md's definition of done: **built** in the new design 
 
 Mark: ✓ done · ~ partly · blank = not yet. Frame IDs are the Figma node IDs (light / dark).
 
-Progress: 70 / 236 rows done in code (H0–H7, H1A, E1–E5, E5A, E7–E9, E11 light + dark, E6 as Razorpay's screen + our confirming page, Q13, E10, E12–E18, E1A, T1–T4, T6, T7). Means re-measured 14 Dec with DM Sans at opsz = size.
+Progress: 72 / 236 rows done in code (H0–H7, H1A, E1–E5, E5A, E7–E9, E11 light + dark, E6 as Razorpay's screen + our confirming page, Q13, E10, E12–E18, E1A, T1–T4, T6, T7). Means re-measured 14 Dec with DM Sans at opsz = size.
 
 Masks (approved differences, `test/figma_refs/masks.txt`): the iOS status bar (system) and pictures (club logos, posters, which are data). The club post's 🔥 has no emoji font in flutter_test (a device draws it).
 H0: topic tiles masked whole (the art fills the tile; topic art is data), club card logos masked; the club cards' topic emoji (🚀 💡 🧑‍💻 🤖) are not masked and count in the mean.
@@ -152,8 +152,8 @@ T3: status bar, gesture bar, poster strip, QR (made from the ticket code; Figma'
 | T3 · Ticket — QR | dark | 546:24031 | 393x852 | ✓ | ✓ (as light) | n/a | ✓ 1.91 | n/a (one ticket) |  | ✓ |  |
 | T4 · Ticket — offline | light | 546:24075 | 393x915 | ✓ TicketViewPage offline: MoaOfflineNote over the saved ticket (QR from the code) | ✓ saved ticket + network status | ✓ 1.59 | n/a | n/a (one ticket) |  | ✓ |  |
 | T4 · Ticket — offline | dark | 546:24410 | 393x915 | ✓ | ✓ | n/a | ✓ 1.92 | n/a (one ticket) |  | ✓ |  |
-| T5 · Tickets — past | light | 548:24982 | 393x966 |  |  |  | n/a |  |  |  |  |
-| T5 · Tickets — past | dark | 548:25196 | 393x966 |  |  | n/a |  |  |  |  |  |
+| T5 · Tickets — past | light | 548:24982 | 393x966 | ✓ PastEventsPage: certificates-ready card, month labels, PastTicketRow (Attended/Missed, Rate it/Rated/Certificate/Didn’t check in, award to the certificate) | ✓ /events/list ended rows; user_rating read when sent | ✓ 1.91 | n/a | n/a (list grows) | user_rating on list rows (asked) | ✓ |  |
+| T5 · Tickets — past | dark | 548:25196 | 393x966 | ✓ | ✓ | n/a | ✓ 1.99 | n/a (list grows) | user_rating on list rows (asked) | ✓ |  |
 | T6 · Cancel ticket (sheet) | light | 548:25217 | 393x852 | ✓ TicketCancelSheetView (refund box, note, reason chips, Keep / Cancel) | ✓ /tickets/cancel/mine/{code} signed in (batch 10 can_cancel) or the email link; transferred_paid → "The organiser can cancel it for you" | ✓ 1.17 | n/a | n/a (one ticket) | batch 10/14 (waits on deploy) | ✓ |  |
 | T6 · Cancel ticket (sheet) | dark | 548:25337 | 393x852 | ✓ | ✓ (as light) | n/a | ✓ 1.46 | n/a (one ticket) | batch 10/14 (waits on deploy) | ✓ |  |
 | T7 · Ticket cancelled | light | 548:25375 | 393x852 | ✓ TicketCancelledView (refund steps, Back to my tickets / Need help) | ✓ refund from the POST; help mails the organiser | ✓ 1.08 | n/a | n/a | D13 | ✓ |  |

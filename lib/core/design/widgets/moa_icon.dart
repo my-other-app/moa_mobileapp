@@ -60,7 +60,7 @@ enum MoaIcons {
 }
 
 class MoaIcon extends StatelessWidget {
-  const MoaIcon(this.icon, {super.key, this.size = 24, this.color, this.strokeWidth = 2, this.filled = false});
+  const MoaIcon(this.icon, {super.key, this.size = 24, this.color, this.strokeWidth = 2, this.filled = false, this.lastColor});
 
   final MoaIcons icon;
   final double size;
@@ -74,9 +74,13 @@ class MoaIcon extends StatelessWidget {
   /// Paints the shape solid too (a saved bookmark).
   final bool filled;
 
-  static String svgFor(MoaIcons icon, {double size = 24, double strokeWidth = 2, bool filled = false}) {
+  /// Two-tone: the icon's last path in this colour (T5's award ribbon).
+  final Color? lastColor;
+
+  static String svgFor(MoaIcons icon,
+      {double size = 24, double strokeWidth = 2, bool filled = false, Iterable<String>? only}) {
     final w = (strokeWidth * 24 / size).toStringAsFixed(3);
-    final paths = moaIconPaths[icon.name]!
+    final paths = (only ?? moaIconPaths[icon.name]!)
         .map((d) => '<path d="$d" stroke-width="$w" stroke-linecap="round" '
             'stroke-linejoin="round" stroke="#000"${filled ? ' fill="#000"' : ''}/>')
         .join();
@@ -87,6 +91,20 @@ class MoaIcon extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = color ?? IconTheme.of(context).color ?? context.moa.ink;
+    final all = moaIconPaths[icon.name]!;
+    if (lastColor != null && all.length > 1) {
+      Widget part(Iterable<String> paths, Color colour) => SvgPicture.string(
+            svgFor(icon, size: size, strokeWidth: strokeWidth, filled: filled, only: paths),
+            width: size,
+            height: size,
+            colorFilter: ColorFilter.mode(colour, BlendMode.srcIn),
+          );
+      return SizedBox(
+        width: size,
+        height: size,
+        child: Stack(children: [part(all.take(all.length - 1), c), part([all.last], lastColor!)]),
+      );
+    }
     return SvgPicture.string(
       svgFor(icon, size: size, strokeWidth: strokeWidth, filled: filled),
       width: size,

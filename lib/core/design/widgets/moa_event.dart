@@ -839,6 +839,8 @@ class MoaEventRow extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: MoaSpace.s8, vertical: 2),
                 decoration: BoxDecoration(color: c.accent, borderRadius: BorderRadius.circular(4)),
                 child: Text(price!,
+                    // A fallback glyph ("Rate it ★") keeps the pill's 16 px line.
+                    strutStyle: const StrutStyle(fontSize: 12, height: 1.3, forceStrutHeight: true),
                     style: MoaType.caption.copyWith(
                         fontWeight: FontWeight.w600,
                         fontVariations: const [FontVariation('wght', 600)],

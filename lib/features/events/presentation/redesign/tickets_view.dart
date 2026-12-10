@@ -271,3 +271,89 @@ class TicketsEmptyView extends StatelessWidget {
     );
   }
 }
+
+/// T5's lime "2 certificates ready" card: a certificate thumb, the count and
+/// where they're from, a chevron; opens My certificates.
+class MoaCertificatesReadyCard extends StatelessWidget {
+  const MoaCertificatesReadyCard({super.key, required this.thumb, required this.title, this.subtitle, this.onTap});
+
+  static const cardKey = ValueKey('certificates-ready');
+
+  final Widget thumb;
+  final String title;
+  final String? subtitle;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.moa;
+    return Semantics(
+      button: true,
+      child: GestureDetector(
+        key: cardKey,
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.all(MoaSpace.s14),
+          decoration: BoxDecoration(color: c.accent, borderRadius: BorderRadius.circular(MoaRadius.xl)),
+          child: Row(children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(MoaRadius.sm),
+              child: SizedBox(width: 64, height: 46, child: thumb),
+            ),
+            const SizedBox(width: MoaSpace.s12),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                Text(title, style: MoaType.postTitle.copyWith(color: c.onAccent, height: 19 / 15)),
+                if (subtitle != null) ...[
+                  const SizedBox(height: MoaSpace.s2),
+                  Text(subtitle!,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: MoaType.postByline.copyWith(color: c.onAccent)),
+                ],
+              ]),
+            ),
+            const SizedBox(width: MoaSpace.s12),
+            MoaIcon(MoaIcons.chevronRight, size: 20, color: c.onAccent),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+/// "NOVEMBER" over a month's rows.
+class PastMonthLabel extends StatelessWidget {
+  const PastMonthLabel(this.label, {super.key});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) =>
+      Text(label.toUpperCase(), style: MoaType.cardKicker.copyWith(color: context.moa.muted, height: 16 / 12));
+}
+
+/// A small certificate stand-in for [MoaCertificatesReadyCard]'s thumb: cream
+/// paper, a dark pattern strip, a teal frame.
+class MoaCertificateThumb extends StatelessWidget {
+  const MoaCertificateThumb({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return ColoredBox(
+      color: const Color(0xFFFFFBEF),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        const SizedBox(width: 9, child: ColoredBox(color: Color(0xFF2C333D))),
+        Expanded(
+          child: Padding(
+            padding: const EdgeInsets.all(2),
+            child: DecoratedBox(
+              decoration: BoxDecoration(border: Border.all(color: const Color(0x441FA88A))),
+            ),
+          ),
+        ),
+      ]),
+    );
+  }
+}

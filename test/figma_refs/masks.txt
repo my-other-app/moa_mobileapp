@@ -93,3 +93,6 @@ screen-T2-tickets-empty-dark.png 0,0,393,54 128,836,266,845
 # T4: T3's masks 76 px lower (the offline note + 16): status bar, home indicator (system), poster strip, QR (data).
 screen-T4-ticket-offline-light.png 0,0,393,54 128,900,266,909 16,182,377,270 98,552,296,750
 screen-T4-ticket-offline-dark.png 0,0,393,54 128,900,266,909 16,182,377,270 98,552,296,750
+# T5: status bar, home indicator (system); certificate thumb (the club's design); posters (data).
+screen-T5-tickets-past-light.png 0,0,393,54 128,950,266,959 30,254,94,300 16,350,104,438 16,471,104,559 16,612,104,700 16,733,104,821
+screen-T5-tickets-past-dark.png 0,0,393,54 128,950,266,959 30,254,94,300 16,350,104,438 16,471,104,559 16,612,104,700 16,733,104,821
