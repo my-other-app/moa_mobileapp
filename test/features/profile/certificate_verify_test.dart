@@ -7,6 +7,7 @@ import 'package:finnet/features/profile/presentation/pages/certificates/certific
 import 'package:finnet/features/profile/presentation/pages/certificates/certificate_verify_page.dart';
 import 'package:finnet/features/profile/presentation/profile_routes.dart';
 import 'package:finnet/features/profile/presentation/utils/certificate_share.dart';
+import 'package:finnet/features/profile/presentation/redesign/certificate_detail_view.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -361,19 +362,19 @@ void main() {
       return shared;
     }
 
-    Finder numberLine() => find.byWidgetPredicate((w) =>
-        w is SelectableText &&
-        (w.data ?? '').startsWith('Certificate number:'));
+    Finder numberLine() => find.byKey(CertificateDetailView.copyKey);
+
+    Future<void> openMore(WidgetTester tester) async {
+      await tester.tap(find.byKey(CertificateDetailView.moreKey));
+      await tester.pumpAndSettle();
+    }
 
     testWidgets("shares the server's page, shows its number, and checks itself",
         (tester) async {
       final shared = await pumpPage(tester, _certificate);
 
-      expect(
-          find.byWidgetPredicate((w) =>
-              w is SelectableText &&
-              w.data == 'Certificate number: CERT-7K3QF-X9PWM'),
-          findsOneWidget);
+      expect(find.text('CERT-7K3QF-X9PWM'), findsOneWidget);
+      await openMore(tester);
       await tester.tap(find.byKey(const ValueKey('certificate-share')));
       await _settle(tester);
       expect(shared.single, contains(_page));
@@ -392,6 +393,7 @@ void main() {
     testWidgets('no certificate_url: no share action', (tester) async {
       await pumpPage(tester, _without(number: true));
 
+      await openMore(tester);
       expect(find.byKey(const ValueKey('certificate-share')), findsNothing);
       expect(find.byTooltip('Share certificate'), findsNothing);
       // The number the server sent is still shown.
@@ -404,7 +406,10 @@ void main() {
 
       expect(numberLine(), findsNothing);
       expect(find.textContaining('CERT-'), findsNothing);
+      await openMore(tester);
       expect(find.byKey(const ValueKey('certificate-share')), findsOneWidget);
+      await tester.tapAt(const Offset(10, 10));
+      await tester.pumpAndSettle();
 
       final verify = find.byKey(const ValueKey('certificate-verify'));
       await tester.ensureVisible(verify);
@@ -422,6 +427,7 @@ void main() {
         (tester) async {
       await pumpPage(tester, _without());
 
+      await openMore(tester);
       expect(find.byKey(const ValueKey('certificate-share')), findsNothing);
       expect(numberLine(), findsNothing);
       expect(find.byKey(const ValueKey('certificate-verify')), findsNothing);

@@ -14,6 +14,7 @@ class MoaAppBar extends StatelessWidget implements PreferredSizeWidget {
     this.action,
     this.onAction,
     this.actionLabel,
+    this.actionKey,
     this.actions = const [],
     this.inline = false,
     this.showBack = true,
@@ -45,6 +46,7 @@ class MoaAppBar extends StatelessWidget implements PreferredSizeWidget {
   final MoaIcons? action;
   final VoidCallback? onAction;
   final String? actionLabel;
+  final Key? actionKey;
 
   @override
   Size get preferredSize => Size.fromHeight(android ? 64 : 44);
@@ -114,7 +116,7 @@ class MoaAppBar extends StatelessWidget implements PreferredSizeWidget {
             if (inline)
               for (final a in actions) KeyedSubtree(key: a.key, child: slot(a.icon, a.label, a.onTap, filled: a.filled))
             else if (action != null)
-              slot(action!, actionLabel ?? '', onAction)
+              KeyedSubtree(key: actionKey, child: slot(action!, actionLabel ?? '', onAction))
             else
               const SizedBox(width: 44),
           ]),

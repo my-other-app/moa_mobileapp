@@ -24,6 +24,7 @@ import 'package:finnet/features/profile/domain/entities/certificate.dart';
 import 'package:finnet/features/profile/presentation/pages/certificates/certificate_detail_page.dart';
 import 'package:finnet/features/profile/presentation/pages/certificates/certificate_list_view.dart';
 import 'package:finnet/features/profile/presentation/pages/certificates/certificate_preview.dart';
+import 'package:finnet/features/profile/presentation/redesign/certificate_detail_view.dart';
 import 'package:finnet/features/profile/presentation/pages/certificates/certificate_render.dart';
 import 'package:finnet/features/profile/presentation/utils/certificate_share.dart';
 import 'package:finnet/shared/widgets/event_card.dart';
@@ -460,6 +461,9 @@ void main() {
         ),
       ));
       await tester.pump();
+      // Share is in the ⋯ menu.
+      await tester.tap(find.byKey(CertificateDetailView.moreKey));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('certificate-share')));
       for (var i = 0; i < 4; i++) {
         await tester.pump(const Duration(milliseconds: 50));

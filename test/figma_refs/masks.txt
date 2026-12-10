@@ -102,3 +102,6 @@ screen-T8-certificates-dark.png 0,0,393,54 128,836,266,845 29,253,101,304 29,356
 # T10: status bar, gesture bar (system).
 screen-T10-certificates-empty-light.png 0,0,393,54 128,836,266,845
 screen-T10-certificates-empty-dark.png 0,0,393,54 128,836,266,845
+# T9: status bar, gesture bar (system); the certificate render (the club's design); the 4 emoji (no colour emoji font in tests).
+screen-T9-certificate-light.png 0,0,393,54 128,1009,266,1018 46,120,346,332 29,552,61,584 214,552,246,584 29,678,61,710 214,678,246,710
+screen-T9-certificate-dark.png 0,0,393,54 128,1009,266,1018 46,120,346,332 29,552,61,584 214,552,246,584 29,678,61,710 214,678,246,710

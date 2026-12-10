@@ -191,18 +191,21 @@ class MoaInfoTile extends StatelessWidget {
 
 /// The facts grid: two tiles a row, 12 apart.
 class MoaInfoGrid extends StatelessWidget {
-  const MoaInfoGrid({super.key, required this.tiles});
+  const MoaInfoGrid({super.key, required this.tiles, this.gap = MoaSpace.s12});
 
   final List<Widget> tiles;
+
+  /// Between tiles both ways (T9: 9).
+  final double gap;
 
   @override
   Widget build(BuildContext context) {
     final rows = <Widget>[];
     for (var i = 0; i < tiles.length; i += 2) {
-      if (rows.isNotEmpty) rows.add(const SizedBox(height: MoaSpace.s12));
+      if (rows.isNotEmpty) rows.add(SizedBox(height: gap));
       rows.add(Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Expanded(child: tiles[i]),
-        const SizedBox(width: MoaSpace.s12),
+        SizedBox(width: gap),
         Expanded(child: i + 1 < tiles.length ? tiles[i + 1] : const SizedBox.shrink()),
       ]));
     }

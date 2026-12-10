@@ -7,7 +7,7 @@ Columns follow MASTER_PLAN.md's definition of done: **built** in the new design 
 
 Mark: ✓ done · ~ partly · blank = not yet. Frame IDs are the Figma node IDs (light / dark).
 
-Progress: 76 / 236 rows done in code (H0–H7, H1A, E1–E5, E5A, E7–E9, E11 light + dark, E6 as Razorpay's screen + our confirming page, Q13, E10, E12–E18, E1A, T1–T4, T6, T7). Means re-measured 14 Dec with DM Sans at opsz = size.
+Progress: 78 / 236 rows done in code (H0–H7, H1A, E1–E5, E5A, E7–E9, E11 light + dark, E6 as Razorpay's screen + our confirming page, Q13, E10, E12–E18, E1A, T1–T4, T6, T7). Means re-measured 14 Dec with DM Sans at opsz = size.
 
 Masks (approved differences, `test/figma_refs/masks.txt`): the iOS status bar (system) and pictures (club logos, posters, which are data). The club post's 🔥 has no emoji font in flutter_test (a device draws it).
 H0: topic tiles masked whole (the art fills the tile; topic art is data), club card logos masked; the club cards' topic emoji (🚀 💡 🧑‍💻 🤖) are not masked and count in the mean.
@@ -160,8 +160,8 @@ T3: status bar, gesture bar, poster strip, QR (made from the ticket code; Figma'
 | T7 · Ticket cancelled | dark | 548:25461 | 393x852 | ✓ | ✓ | n/a | ✓ 1.34 | n/a | D13 | ✓ |  |
 | T8 · Certificates | light | 548:25495 | 393x852 | ✓ CertificatePage on CertificatesView: search as you type, PINNED / ALL, MoaCertificateRow, floating SORT · NEWEST + sort sheet | ✓ paged certificates, pins, sort, search | ✓ 1.71 | n/a | n/a (list) |  | ✓ |  |
 | T8 · Certificates | dark | 548:25698 | 393x852 | ✓ | ✓ | n/a | ✓ 1.87 | n/a (list) |  | ✓ |  |
-| T9 · Certificate | light | 548:25754 | 393x1025 |  |  |  | n/a |  |  |  |  |
-| T9 · Certificate | dark | 548:25879 | 393x1025 |  |  | n/a |  |  |  |  |  |
+| T9 · Certificate | light | 548:25754 | 393x1025 | ✓ CertificateDetailPage on CertificateDetailView: render on lime, ID to copy, club, 4 facts (pin tile), verify line, status + DOWNLOAD PDF / LINKEDIN, ⋯ share + PDF | ✓ kept render/PDF, pin, verify, LinkedIn add-certification link | ✓ 1.88 | n/a | n/a (one certificate) |  | ✓ |  |
+| T9 · Certificate | dark | 548:25879 | 393x1025 | ✓ | ✓ | n/a | ✓ 2.17 | n/a (one certificate) |  | ✓ |  |
 | T10 · Certificates — empty | light | 589:22845 | 393x852 | ✓ MoaEmptyState under the toggle; no search or sort when there are none | ✓ EXPLORE EVENTS to /explore | ✓ 1.36 | n/a | n/a |  | ✓ |  |
 | T10 · Certificates — empty | dark | 589:22940 | 393x852 | ✓ | ✓ | n/a | ✓ 1.42 | n/a |  | ✓ |  |
 

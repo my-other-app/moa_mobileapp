@@ -6,6 +6,7 @@ import 'package:finnet/features/profile/data/datasources/certificate_remote_data
 import 'package:finnet/features/profile/domain/entities/certificate.dart';
 import 'package:finnet/features/profile/domain/entities/certificate_style.dart';
 import 'package:finnet/features/profile/domain/entities/certificate_verification.dart';
+import 'package:finnet/features/profile/presentation/pages/certificates/certificate_detail_page.dart';
 import 'package:finnet/features/profile/presentation/pages/certificates/certificate_page.dart' as page;
 import 'package:finnet/features/profile/presentation/providers/certificates_provider.dart';
 import 'package:finnet/features/profile/presentation/redesign/certificates_view.dart';
@@ -144,5 +145,28 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('certificates-explore')));
     await tester.pumpAndSettle();
     expect(went, ['/explore']);
+  });
+
+  test("LINKEDIN fills in LinkedIn's add-a-certification form", () {
+    final uri = CertificateDetailPage.linkedInAddUrl(Certificate(
+      ticketId: 'MOA-9',
+      eventId: 9,
+      eventName: 'Oasis Hackathon 5.0 — Winner',
+      issuedOn: DateTime(2026, 9, 12),
+      clubName: 'Tinkerhub CET',
+      number: 'MOA-CRT-8K21-0912',
+      shareUrl: 'https://myotherapp.in/certificates/abc',
+    ));
+    expect(uri.host, 'www.linkedin.com');
+    expect(uri.path, '/profile/add');
+    expect(uri.queryParameters, {
+      'startTask': 'CERTIFICATION_NAME',
+      'name': 'Oasis Hackathon 5.0 — Winner',
+      'organizationName': 'Tinkerhub CET',
+      'issueYear': '2026',
+      'issueMonth': '9',
+      'certUrl': 'https://myotherapp.in/certificates/abc',
+      'certId': 'MOA-CRT-8K21-0912',
+    });
   });
 }

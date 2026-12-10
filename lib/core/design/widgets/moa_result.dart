@@ -25,6 +25,7 @@ class MoaStickyActions extends StatelessWidget {
     this.onBack,
     this.secondaryIcon,
     this.sideBySide = false,
+    this.secondaryHug = false,
     this.solidInDark = false,
   });
 
@@ -35,6 +36,9 @@ class MoaStickyActions extends StatelessWidget {
   /// wallet | Download), each half the width.
   final MoaIcons? secondaryIcon;
   final bool sideBySide;
+
+  /// Side by side, the secondary at its own width (T9's LINKEDIN).
+  final bool secondaryHug;
 
   /// T3 dark draws the foot solid over the teal page (light stays 90%).
   final bool solidInDark;
@@ -79,15 +83,23 @@ class MoaStickyActions extends StatelessWidget {
                       onPressed: onPrimary),
                 ),
                 const SizedBox(width: MoaSpace.s8),
-                Expanded(
-                  child: MoaButton(
+                if (secondaryHug)
+                  MoaButton(
                       key: secondaryKey,
                       label: secondaryLabel!,
                       icon: secondaryIcon,
                       variant: MoaButtonVariant.ghost,
-                      expand: true,
-                      onPressed: onSecondary),
-                ),
+                      onPressed: onSecondary)
+                else
+                  Expanded(
+                    child: MoaButton(
+                        key: secondaryKey,
+                        label: secondaryLabel!,
+                        icon: secondaryIcon,
+                        variant: MoaButtonVariant.ghost,
+                        expand: true,
+                        onPressed: onSecondary),
+                  ),
               ])
             else if (backLabel != null)
               Row(children: [

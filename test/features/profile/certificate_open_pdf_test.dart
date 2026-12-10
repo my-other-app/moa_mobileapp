@@ -1,4 +1,4 @@
-// A certificate's DOWNLOAD CERTIFICATE (and the toolbar's Open the PDF):
+// A certificate's DOWNLOAD PDF (and the ⋯ menu's Open the PDF):
 // the PDF kept on the phone, fetched signed in, opened in the phone's own
 // viewer -- which can save and share it -- offline from the kept copy; the
 // browser only when there is no viewer or no PDF, at the PDF's public
@@ -16,6 +16,7 @@ import 'package:finnet/features/profile/data/certificate_documents.dart';
 import 'package:finnet/features/profile/data/repositories/profile_repository_impl.dart';
 import 'package:finnet/features/profile/domain/entities/certificate.dart';
 import 'package:finnet/features/profile/presentation/pages/certificates/certificate_detail_page.dart';
+import 'package:finnet/features/profile/presentation/redesign/certificate_detail_view.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -134,12 +135,12 @@ Future<void> _tap(WidgetTester tester, Finder button) async {
   }
 }
 
-final _download = find.text('DOWNLOAD CERTIFICATE');
+final _download = find.text('DOWNLOAD PDF');
 
 void main() {
   setUp(useFakeApi);
 
-  testWidgets("DOWNLOAD CERTIFICATE opens the kept PDF in the phone's viewer",
+  testWidgets("DOWNLOAD PDF opens the kept PDF in the phone's viewer",
       (tester) async {
     final documents = _Documents(_kept);
     final browser = _browserCalls(tester);
@@ -153,11 +154,13 @@ void main() {
     expect(find.byType(SnackBar), findsNothing);
   });
 
-  testWidgets("the toolbar's Open the PDF does the same", (tester) async {
+  testWidgets("the ⋯ menu's Open the PDF does the same", (tester) async {
     final documents = _Documents(_kept);
     final opened = await _pump(tester, documents);
 
-    await _tap(tester, find.byTooltip('Open the PDF'));
+    await tester.tap(find.byKey(CertificateDetailView.moreKey));
+    await tester.pumpAndSettle();
+    await _tap(tester, find.text('Open the PDF'));
 
     expect(opened, [_keptPath]);
   });
