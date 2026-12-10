@@ -56,6 +56,7 @@ enum MoaIcons {
   sun,
   moreVertical,
   checkCircle,
+  wifiOff,
 }
 
 class MoaIcon extends StatelessWidget {

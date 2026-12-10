@@ -131,7 +131,7 @@ class TicketViewPage extends StatefulWidget {
 
   /// The note shown while offline.
   static const offlineNoticeKey = ValueKey('ticket-offline-notice');
-  static const offlineNotice = 'Offline — showing your saved ticket';
+  static const offlineNotice = MoaOfflineNote.defaultText;
 
   /// "Your team and submission", for an event with a competition.
   static const teamKey = ValueKey('ticket-your-team');
@@ -1059,35 +1059,8 @@ class _TicketViewPageState extends State<TicketViewPage>
     );
   }
 
-  Widget _buildOfflineNotice() {
-    return Container(
-      key: TicketViewPage.offlineNoticeKey,
-      margin: const EdgeInsets.only(bottom: 14),
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-      decoration: BoxDecoration(
-        color: Colors.white.withAlpha(14),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: _accentYellow.withAlpha(60)),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(Icons.cloud_off, size: 16, color: _accentYellow),
-          const SizedBox(width: 8),
-          const Flexible(
-            child: Text(
-              TicketViewPage.offlineNotice,
-              style: TextStyle(
-                fontFamily: 'DMSans',
-                fontSize: 13,
-                color: Colors.white,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+  /// T4: the ink note over the ticket while offline.
+  Widget _buildOfflineNotice() => const MoaOfflineNote(key: TicketViewPage.offlineNoticeKey);
 
   Widget _buildTicketCard() {
     final image = _ticketImage;

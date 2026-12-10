@@ -237,3 +237,28 @@ class TicketScreenView extends StatelessWidget {
     );
   }
 }
+
+/// T4 (Figma 546:24075): the ink note over the ticket when the phone is
+/// offline — the ticket still works at the door.
+class MoaOfflineNote extends StatelessWidget {
+  const MoaOfflineNote({super.key, this.text = defaultText});
+
+  static const defaultText = 'You’re offline. This ticket still works at the door.';
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.moa;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: MoaSpace.s14, vertical: MoaSpace.s10),
+      decoration: BoxDecoration(color: c.inkSurface, borderRadius: BorderRadius.circular(MoaRadius.md)),
+      child: Row(children: [
+        MoaIcon(MoaIcons.wifiOff, size: 18, color: c.onInk),
+        const SizedBox(width: MoaSpace.s10),
+        // Figma rounds the 14/1.4 line to 20.
+        Expanded(child: Text(text, style: MoaType.bodyStrong.copyWith(color: c.onInk, height: 20 / 14))),
+      ]),
+    );
+  }
+}
