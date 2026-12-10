@@ -383,6 +383,21 @@ void main() {
           await resolve(tester, router,
               'https://myotherapp.in/tickets/cancel?t=tok.sig'),
           '/tickets/cancel?t=tok.sig');
+      // Find events, the clubs and the topics (which draw the tab bar now)
+      // open as before, over Home, signed out.
+      for (final at in [
+        '/discover/events?when=this_week',
+        '/discover/events?view=calendar&month=2026-12',
+        '/discover/clubs?q=ieee',
+        '/topics',
+        '/topics/development?interest=12',
+      ]) {
+        expect(await resolve(tester, router, at), at);
+      }
+      expect(namesAt(router, '/discover/events'), ['home', 'findEvents']);
+      expect(namesAt(router, '/discover/clubs'), ['home', 'clubsDirectory']);
+      expect(
+          namesAt(router, '/topics/development'), ['home', 'topics', 'topic']);
       expect(await resolve(tester, router, '/profile/notifications'),
           signInLocation('/profile/notifications'));
       // The whole URL from the platform is read first, then asked about.

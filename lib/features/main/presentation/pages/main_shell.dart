@@ -120,13 +120,45 @@ class _MainShellState extends ConsumerState<MainShell> {
     );
   }
 
-  void _onItemTapped(BuildContext context, WidgetRef ref, int index) {
-    // Choosing another tab is felt; tapping the one already open is not.
-    if (index != ref.read(navigationIndexProvider)) Haptics.selection();
+  void _onItemTapped(BuildContext context, WidgetRef ref, int index) =>
+      goToTab(context, ref, index);
+}
 
-    // Update the navigation index
-    ref.read(navigationIndexProvider.notifier).state = index;
+/// Open tab [index], as a tap on the bar does.
+void goToTab(BuildContext context, WidgetRef ref, int index) {
+  // Choosing another tab is felt; tapping the one already open is not.
+  if (index != ref.read(navigationIndexProvider)) Haptics.selection();
+  ref.read(navigationIndexProvider.notifier).state = index;
+  context.go(tabPaths[index]);
+}
 
-    context.go(tabPaths[index]);
+/// The tab bar under a page that opens over the tabs (on the root
+/// navigator) but that Figma draws with the bar: Find events, the clubs
+/// directory and the topics (X3, X5-X8), with [tab] lit.
+///
+/// Why not put those routes in the shell: go_router (14.8) shows a shell
+/// route pushed from a page over the tabs -- Find events from an event's
+/// page, say -- under that page, out of sight. Over the tabs, with their
+/// own bar, they open on top from anywhere, and links and signed-out
+/// access stay exactly as they were. A tap on the bar goes to that tab, as
+/// the shell's does.
+class TabBarFrame extends ConsumerWidget {
+  const TabBarFrame({super.key, required this.child, this.tab = MoaTab.explore});
+
+  final Widget child;
+  final MoaTab tab;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return Scaffold(
+      backgroundColor: context.moa.bg,
+      extendBody: true,
+      // The page ends above the bar, as the shell's pages do.
+      body: SafeArea(top: false, child: child),
+      bottomNavigationBar: MoaTabBar(
+        current: tab,
+        onSelect: (t) => goToTab(context, ref, t.index),
+      ),
+    );
   }
 }

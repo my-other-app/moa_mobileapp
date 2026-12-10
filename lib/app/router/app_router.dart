@@ -129,19 +129,27 @@ bool _isLaunchLink(String location) {
 ///
 /// Only [GoRoute]s: a feature's own shell route goes in the top-level list.
 @visibleForTesting
+///
+/// Routes named in [withTabBar] draw the tab bar under them (TabBarFrame,
+/// Explore lit), as Figma does for Find events, the clubs and the topics.
 List<RouteBase> overHome(
   GlobalKey<NavigatorState> rootKey,
-  List<RouteBase> routes,
-) {
+  List<RouteBase> routes, {
+  Set<String> withTabBar = const {},
+}) {
   GoRoute onRoot(RouteBase route) {
     if (route is! GoRoute) {
       throw ArgumentError.value(route, 'routes',
           'overHome takes GoRoutes; put a ShellRoute in the top-level list');
     }
+    final builder = route.builder;
+    final framed = builder != null && withTabBar.contains(route.name);
     return GoRoute(
       path: route.path.startsWith('/') ? route.path.substring(1) : route.path,
       name: route.name,
-      builder: route.builder,
+      builder: framed
+          ? (context, state) => TabBarFrame(child: builder(context, state))
+          : builder,
       pageBuilder: route.pageBuilder,
       redirect: route.redirect,
       onExit: route.onExit,
@@ -479,7 +487,8 @@ final routerProvider = Provider<GoRouter>((ref) {
                 // followed clubs and checking a certificate (C). Before the
                 // event's page, so `/events/{ref}/compete` is the
                 // competition.
-                ...overHome(rootKey, discoverRoutes),
+                ...overHome(rootKey, discoverRoutes,
+                    withTabBar: discoverRoutesWithTabBar),
                 ...overHome(rootKey, eventsRoutes),
                 // An event's quest, in full (`/events/{ref}/quest`): what
                 // an unlock push opens.

@@ -58,6 +58,11 @@ List<RouteBase> get discoverRoutes => [
       ),
     ];
 
+/// The routes above that Figma draws with the tab bar (Explore lit): Find
+/// events (X3, X5, X6), the clubs (X8) and the topics (X7). The posts feed
+/// has no frame of its own and opens as before.
+const discoverRoutesWithTabBar = {'findEvents', 'clubsDirectory', 'topics', 'topic'};
+
 /// The addresses above that need no account, for the router's signed-out
 /// rule (batch D): every one of them.
 bool isDiscoverLocation(String location) {
