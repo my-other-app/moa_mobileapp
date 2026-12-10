@@ -75,9 +75,8 @@ void main() {
     expect(
         tester
             .widget<Text>(find.byKey(const ValueKey('discover-events-count')))
-            .textSpan!
-            .toPlainText(),
-        '2 events');
+            .data,
+        '2 results');
     // Everywhere, from the first page.
     expect(h.repo.eventCalls.single.$1, EventFilters.none);
     expect(h.repo.eventCalls.single.$2, const PageRequest.first());
@@ -103,9 +102,7 @@ void main() {
     expect(
         find.byKey(const ValueKey('discover-interest-chips')), findsOneWidget);
 
-    await tester.tap(find.descendant(
-        of: find.byKey(const ValueKey('filter-chip-price')),
-        matching: find.byIcon(Icons.close)));
+    await tester.tap(find.byKey(const ValueKey('filter-chip-price')));
     await settle(tester);
 
     final next = _last(h.repo);
@@ -114,9 +111,7 @@ void main() {
     expect(find.byKey(const ValueKey('filter-chip-price')), findsNothing);
 
     // Removing the topic takes its interest with it.
-    await tester.tap(find.descendant(
-        of: find.byKey(const ValueKey('filter-chip-topic')),
-        matching: find.byIcon(Icons.close)));
+    await tester.tap(find.byKey(const ValueKey('filter-chip-topic')));
     await settle(tester);
     expect([_last(h.repo).topic, _last(h.repo).interest], [null, null]);
   });
@@ -140,7 +135,8 @@ void main() {
     final f = _last(h.repo);
     expect([f.price, f.format, f.when],
         [EventPrice.free, EventFormat.online, EventWhen.thisWeekend]);
-    expect(find.text('Filters (3)'), findsOneWidget);
+    // The filters button carries a dot.
+    expect(find.bySemanticsLabel('Filters, some on'), findsOneWidget);
     expect(find.byKey(const ValueKey('filter-chip-format')), findsOneWidget);
   });
 
@@ -197,19 +193,29 @@ void main() {
   testWidgets('near is by connection: the server names the city',
       (tester) async {
     final h = await _pump(tester);
-    expect(find.text('Everywhere'), findsOneWidget);
+    // Everywhere: no place chip (X3).
+    expect(find.byKey(const ValueKey('discover-where')), findsNothing);
 
-    await tester.tap(find.byKey(const ValueKey('discover-where')));
+    await tester.tap(find.byKey(const ValueKey('discover-filters')));
     await settle(tester);
-    expect(find.text('We guessed Thiruvananthapuram from your connection.'),
-        findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey('discover-where-near')));
+    await tapVisible(tester, find.byKey(const ValueKey('sheet-go-near')),
+        scrollable: find.byWidgetPredicate((w) => w is Scrollable && w.axisDirection == AxisDirection.down).last);
     await settle(tester);
+    final apply = find.byKey(const ValueKey('sheet-apply'));
+    if (apply.evaluate().isNotEmpty) {
+      await tester.tap(apply);
+      await settle(tester);
+    }
 
     final f = _last(h.repo);
     expect(f.place, DiscoverPlace.near);
     expect(f.eventsQuery().containsKey('radius_km'), isFalse);
     expect(find.text('Near Thiruvananthapuram'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('discover-where')));
+    await settle(tester);
+    expect(find.text('We guessed Thiruvananthapuram from your connection.'),
+        findsOneWidget);
   });
 
   testWidgets("near, but the server couldn't place anyone: not called near",
@@ -225,11 +231,10 @@ void main() {
     expect(
         tester
             .widget<Text>(find.byKey(const ValueKey('discover-events-count')))
-            .textSpan!
-            .toPlainText(),
-        '2 events');
+            .data,
+        '2 results');
     expect(find.text('Near you'), findsNothing);
-    expect(find.text('Everywhere'), findsOneWidget);
+    expect(find.byKey(const ValueKey('discover-where')), findsNothing);
   });
 
   testWidgets('nothing near the place: says where, and offers everywhere',
@@ -253,8 +258,8 @@ void main() {
 
   testWidgets('a city picked in Find events: the list is near it',
       (tester) async {
-    final h = await _pump(tester);
-    expect(find.text('Everywhere'), findsOneWidget);
+    final h = await _pump(tester, location: '/discover/events?near=1');
+    expect(find.text('Near Thiruvananthapuram'), findsOneWidget);
 
     await tester.tap(find.byKey(const ValueKey('discover-where')));
     await settle(tester);
@@ -355,15 +360,12 @@ void main() {
       expect(find.text('NOTHING ON IN NOVEMBER'), findsOneWidget);
     });
 
-    testWidgets('the toggle switches between list and calendar',
+    testWidgets('view=calendar opens the calendar, titled CALENDAR',
         (tester) async {
-      final h = await _pump(tester, repo: busy());
-      expect(
-          find.byKey(const ValueKey('discover-events-list')), findsOneWidget);
-
-      await tester.tap(find.byKey(const ValueKey('discover-view-toggle')));
-      await settle(tester);
+      final h = await _pump(tester,
+          repo: busy(), location: '/discover/events?view=calendar');
       expect(find.byKey(const ValueKey('discover-calendar')), findsOneWidget);
+      expect(find.text('CALENDAR'), findsOneWidget);
       expect(h.repo.calendarCalls, isNotEmpty);
     });
   });

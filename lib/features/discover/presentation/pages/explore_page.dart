@@ -2,28 +2,24 @@ import 'package:finnet/core/design/moa_theme.dart';
 import 'package:finnet/core/design/widgets/moa_chip.dart';
 import 'package:finnet/core/design/widgets/moa_discover.dart';
 import 'package:finnet/core/design/widgets/moa_empty.dart';
-import 'package:finnet/core/design/widgets/moa_event.dart';
-import 'package:finnet/core/design/widgets/moa_icon.dart';
 import 'package:finnet/features/auth/presentation/providers/auth_provider.dart';
 import 'package:finnet/features/auth/presentation/sign_in_gate.dart';
 import 'package:finnet/features/discover/domain/discover_days.dart';
-import 'package:finnet/features/discover/domain/entities/discover_event.dart';
 import 'package:finnet/features/discover/domain/entities/discover_results.dart';
 import 'package:finnet/features/discover/domain/entities/discover_where.dart';
 import 'package:finnet/features/discover/domain/event_filters.dart';
 import 'package:finnet/features/discover/presentation/discover_navigation.dart';
 import 'package:finnet/features/discover/presentation/providers/discover_place_provider.dart';
 import 'package:finnet/features/discover/presentation/providers/discover_providers.dart';
+import 'package:finnet/features/discover/presentation/redesign/discover_event_row.dart';
 import 'package:finnet/features/discover/presentation/redesign/explore_view.dart';
 import 'package:finnet/features/discover/presentation/widgets/discover_format.dart';
 import 'package:finnet/features/discover/presentation/widgets/filter_widgets.dart';
-import 'package:finnet/features/events/data/saved_events_repository.dart';
 import 'package:finnet/features/topics/domain/entities/topic.dart';
 import 'package:finnet/features/topics/presentation/providers/topics_provider.dart';
 import 'package:finnet/shared/utils/image_url.dart';
 import 'package:finnet/shared/widgets/app_spinner.dart';
 import 'package:finnet/shared/widgets/error_view.dart';
-import 'package:finnet/shared/widgets/event_poster_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -56,12 +52,6 @@ class _ExplorePageState extends ConsumerState<ExplorePage> {
   /// while one is picked.
   List<CategoryCount> _categories = const [];
 
-  /// Which shown events are saved; null while unknown or on a server
-  /// without saved events (`_savingSupported` false hides the bookmark).
-  final Map<int, bool> _saved = {};
-  bool _savingSupported = true;
-  String _savedAskedFor = '';
-
   EventFilters get _filters =>
       EventFilters(when: EventWhen.thisWeek, category: _category, place: DiscoverPlace.near).normalized();
 
@@ -89,51 +79,6 @@ class _ExplorePageState extends ConsumerState<ExplorePage> {
         } else {
           startSignIn(context, ref);
         }
-    }
-  }
-
-  void _askSaved(List<DiscoverEvent> shown) {
-    if (!_savingSupported || !ref.read(isAuthenticatedProvider)) return;
-    final key = shown.map((e) => e.id).join(',');
-    if (key.isEmpty || key == _savedAskedFor) return;
-    _savedAskedFor = key;
-    Future(() async {
-      try {
-        final saved = await ref.read(savedEventsRepositoryProvider).savedAmong(shown.map((e) => e.id));
-        if (!mounted) return;
-        setState(() {
-          if (saved == null) {
-            _savingSupported = false;
-          } else {
-            for (final e in shown) {
-              _saved[e.id] = saved.contains(e.id);
-            }
-          }
-        });
-      } catch (_) {
-        // The bookmarks stay unknown (hidden) until the next list.
-      }
-    });
-  }
-
-  Future<void> _toggleSave(DiscoverEvent e) async {
-    if (!ref.read(isAuthenticatedProvider)) {
-      startSignIn(context, ref);
-      return;
-    }
-    final was = _saved[e.id] ?? false;
-    setState(() => _saved[e.id] = !was);
-    final repository = ref.read(savedEventsRepositoryProvider);
-    try {
-      final ok = was ? await repository.unsave(e.id) : await repository.save(e.id);
-      if (!mounted) return;
-      if (!ok) setState(() => _savingSupported = false);
-      ref.invalidate(eventSavedProvider(e.id));
-    } catch (_) {
-      if (!mounted) return;
-      setState(() => _saved[e.id] = was);
-      ScaffoldMessenger.maybeOf(context)
-          ?.showSnackBar(SnackBar(content: Text(was ? "Couldn't unsave it. Try again." : "Couldn't save it. Try again.")));
     }
   }
 
@@ -174,9 +119,8 @@ class _ExplorePageState extends ConsumerState<ExplorePage> {
     if (_category == null && (meta?.categories.isNotEmpty ?? false) && _categories != meta!.categories) {
       _categories = meta.categories;
     }
-    final signedIn = ref.watch(isAuthenticatedProvider);
     final shown = state.items.take(ExplorePage.rowsShown).toList();
-    _askSaved(shown);
+    askSavedMarks(ref, shown);
     final topics = ref.watch(topicDirectoryProvider).valueOrNull ?? const <Topic>[];
     final today = widget.today ?? istDay();
     final total = state.total;
@@ -208,20 +152,7 @@ class _ExplorePageState extends ConsumerState<ExplorePage> {
     } else {
       events = [
         for (final e in shown)
-          MoaEventRow(
-            key: ValueKey('explore-event-${e.id}'),
-            thumb: EventPosterImage(
-                poster: e.poster, eventId: e.id, startsAt: e.startsAt, isOnline: e.isOnline, width: 88, height: 88),
-            club: e.club?.name,
-            title: e.name,
-            date: e.startsAt == null ? null : DateFormat('EEE d MMM · HH:mm').format(e.startsAt!.toLocal()),
-            place: e.isOnline ? 'Online' : e.locationName,
-            placeIcon: e.isOnline ? MoaIcons.video : MoaIcons.mapPin,
-            price: cardPrice(e)?.toUpperCase(),
-            saved: !_savingSupported ? null : (signedIn ? _saved[e.id] : false),
-            onSave: () => _toggleSave(e),
-            onTap: () => openDiscoverEvent(context, e.id),
-          ),
+          DiscoverEventRow(key: ValueKey('explore-event-${e.id}'), event: e),
       ];
     }
 

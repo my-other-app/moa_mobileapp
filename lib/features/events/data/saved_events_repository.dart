@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:finnet/core/network/dio_client.dart';
 import 'package:finnet/core/utils/error_utils.dart';
 import 'package:finnet/core/utils/json_read.dart';
+import 'package:finnet/features/auth/presentation/providers/auth_provider.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// One saved event as `GET /user/saved-events` lists it.
@@ -187,3 +188,66 @@ final savedEventsCountProvider = FutureProvider.autoDispose<int?>((ref) async {
     return null;
   }
 });
+
+/// What the lists know about which events are saved: [known] by id, and
+/// whether the server has saved events at all ([supported]).
+class SavedIdsState {
+  const SavedIdsState({this.known = const {}, this.supported = true});
+
+  final Map<int, bool> known;
+  final bool supported;
+
+  SavedIdsState copyWith({Map<int, bool>? known, bool? supported}) =>
+      SavedIdsState(known: known ?? this.known, supported: supported ?? this.supported);
+}
+
+/// The saved marks for event rows (Explore, Find events): unknown ids are
+/// asked for in one call per batch (`/user/saved-events/ids`); a toggle
+/// shows at once and goes back if the server refuses.
+class SavedIdsNotifier extends StateNotifier<SavedIdsState> {
+  SavedIdsNotifier(this._repository, {required this.signedIn}) : super(const SavedIdsState());
+
+  final SavedEventsRepository _repository;
+  final bool signedIn;
+  final _asking = <int>{};
+
+  Future<void> ensure(Iterable<int> ids) async {
+    if (!signedIn || !state.supported) return;
+    final want = [
+      for (final id in ids.toSet())
+        if (!state.known.containsKey(id) && !_asking.contains(id)) id,
+    ];
+    if (want.isEmpty) return;
+    _asking.addAll(want);
+    try {
+      final saved = await _repository.savedAmong(want);
+      if (!mounted) return;
+      if (saved == null) {
+        state = state.copyWith(supported: false);
+      } else {
+        state = state.copyWith(known: {...state.known, for (final id in want) id: saved.contains(id)});
+      }
+    } catch (_) {
+      // Unknown stays unknown: the bookmark shows unsaved.
+    } finally {
+      _asking.removeAll(want);
+    }
+  }
+
+  /// Saves or unsaves [id]. Throws when the server refuses (the mark goes
+  /// back first).
+  Future<void> toggle(int id) async {
+    final was = state.known[id] ?? false;
+    state = state.copyWith(known: {...state.known, id: !was});
+    try {
+      final ok = was ? await _repository.unsave(id) : await _repository.save(id);
+      if (!ok && mounted) state = state.copyWith(supported: false);
+    } catch (_) {
+      if (mounted) state = state.copyWith(known: {...state.known, id: was});
+      rethrow;
+    }
+  }
+}
+
+final savedEventIdsProvider = StateNotifierProvider.autoDispose<SavedIdsNotifier, SavedIdsState>((ref) =>
+    SavedIdsNotifier(ref.watch(savedEventsRepositoryProvider), signedIn: ref.watch(isAuthenticatedProvider)));

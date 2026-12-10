@@ -93,10 +93,16 @@ class MoaToggleTabs extends StatelessWidget {
                     border: Border.all(color: i == selected ? c.inkSurface : c.ink),
                     borderRadius: BorderRadius.circular(MoaRadius.md),
                   ),
-                  child: Text(
-                    labels[i].toUpperCase(),
-                    maxLines: 1,
-                    style: MoaType.cardTitle.copyWith(color: i == selected ? c.onAccent : c.muted),
+                  // Figma fits "EVENTS · 14" to the last letter (its
+                  // tracking after it doesn't count): never wrap.
+                  child: OverflowBox(
+                    maxWidth: double.infinity,
+                    child: Text(
+                      labels[i].toUpperCase(),
+                      maxLines: 1,
+                      softWrap: false,
+                      style: MoaType.cardTitle.copyWith(color: i == selected ? c.onAccent : c.muted),
+                    ),
                   ),
                 ),
               ),

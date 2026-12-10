@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:finnet/core/design/widgets/moa_chip.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:finnet/core/themes/app_colors.dart';
 import 'package:finnet/features/discover/domain/discover_cities.dart';
@@ -41,17 +42,49 @@ class WherePill extends ConsumerWidget {
     required this.where,
     required this.place,
     required this.onChanged,
+    this.moa = false,
   });
 
   final DiscoverWhere where;
   final DiscoverPlace place;
   final ValueChanged<DiscoverPlace> onChanged;
 
+  /// The redesign's look (X3): a chip, lime with a check when near.
+  final bool moa;
+
   String get _label =>
       place == DiscoverPlace.near ? nearLabel(where) : 'Everywhere';
 
+  Future<void> _open(BuildContext context, WidgetRef ref) async {
+    final picked = await showWhereSheet(context, where: where, place: place);
+    final places = ref.read(discoverPlaceProvider.notifier);
+    switch (picked) {
+      case null:
+        return;
+      case PlacePick(:final place):
+        if (place != this.place) onChanged(place);
+      case CityPick(:final city):
+        places.pick(city);
+        onChanged(DiscoverPlace.near);
+      case GuessAgainPick():
+        places.guessAgain();
+        onChanged(DiscoverPlace.near);
+    }
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    if (moa) {
+      return Semantics(
+        button: true,
+        label: 'Where: $_label. Change',
+        excludeSemantics: true,
+        child: KeyedSubtree(
+          key: const ValueKey('discover-where'),
+          child: MoaChip(label: _label, selected: place == DiscoverPlace.near, onTap: () => _open(context, ref)),
+        ),
+      );
+    }
     return Semantics(
       button: true,
       label: 'Where: $_label. Change',
@@ -59,23 +92,7 @@ class WherePill extends ConsumerWidget {
       child: InkWell(
         key: const ValueKey('discover-where'),
         borderRadius: BorderRadius.circular(20),
-        onTap: () async {
-          final picked =
-              await showWhereSheet(context, where: where, place: place);
-          final places = ref.read(discoverPlaceProvider.notifier);
-          switch (picked) {
-            case null:
-              return;
-            case PlacePick(:final place):
-              if (place != this.place) onChanged(place);
-            case CityPick(:final city):
-              places.pick(city);
-              onChanged(DiscoverPlace.near);
-            case GuessAgainPick():
-              places.guessAgain();
-              onChanged(DiscoverPlace.near);
-          }
-        },
+        onTap: () => _open(context, ref),
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
           decoration: BoxDecoration(
@@ -278,8 +295,29 @@ class EventFilterChips extends StatelessWidget {
   final FilterNames names;
   final ValueChanged<EventFilters> onChanged;
 
-  String _label(EventFilterKey key) {
-    final f = filters;
+  String _label(EventFilterKey key) => eventFilterLabel(filters, names, key);
+
+  @override
+  Widget build(BuildContext context) {
+    final keys = filters.activeKeys;
+    if (keys.isEmpty) return const SizedBox.shrink();
+    return _ChipRow(
+      chips: [
+        for (final key in keys)
+          _RemovableChip(
+            key: ValueKey('filter-chip-${key.name}'),
+            label: _label(key),
+            onRemove: () => onChanged(filters.without(key)),
+          ),
+        if (keys.length > 1)
+          _ClearChip(onTap: () => onChanged(filters.cleared())),
+      ],
+    );
+  }
+}
+
+/// What the chip for an active filter says ("This week", "Free", a topic).
+String eventFilterLabel(EventFilters f, FilterNames names, EventFilterKey key) {
     switch (key) {
       case EventFilterKey.when:
         return f.when!.label;
@@ -299,25 +337,6 @@ class EventFilterChips extends StatelessWidget {
       case EventFilterKey.radius:
         return 'Within ${f.radiusKm} km';
     }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final keys = filters.activeKeys;
-    if (keys.isEmpty) return const SizedBox.shrink();
-    return _ChipRow(
-      chips: [
-        for (final key in keys)
-          _RemovableChip(
-            key: ValueKey('filter-chip-${key.name}'),
-            label: _label(key),
-            onRemove: () => onChanged(filters.without(key)),
-          ),
-        if (keys.length > 1)
-          _ClearChip(onTap: () => onChanged(filters.cleared())),
-      ],
-    );
-  }
 }
 
 class ClubFilterChips extends StatelessWidget {
@@ -882,10 +901,13 @@ class _ClubFilterSheetState extends State<_ClubFilterSheet> {
 /// "Sort: Date ▾", offering what makes sense now.
 class EventSortMenu extends StatelessWidget {
   const EventSortMenu(
-      {super.key, required this.filters, required this.onChanged});
+      {super.key, required this.filters, required this.onChanged, this.child});
 
   final EventFilters filters;
   final ValueChanged<EventFilters> onChanged;
+
+  /// The trigger, in place of "Sort: Date" (X3's "Soonest first ⌄").
+  final Widget? child;
 
   EventSort get _current =>
       filters.sort ??
@@ -909,7 +931,7 @@ class EventSortMenu extends StatelessWidget {
             subtitle: enabled ? null : 'Show what is near you first',
           ),
       ],
-      child: Padding(
+      child: child ?? Padding(
         padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 7),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -924,6 +946,15 @@ class EventSortMenu extends StatelessWidget {
     );
   }
 }
+
+/// The order a list is in, as X3's trigger says it ("Soonest first").
+String eventSortPhrase(EventFilters filters) =>
+    switch (filters.sort ?? (filters.q.isNotEmpty ? EventSort.relevance : EventSort.date)) {
+      EventSort.relevance => 'Best match',
+      EventSort.date => 'Soonest first',
+      EventSort.distance => 'Nearest first',
+      EventSort.popular => 'Most popular',
+    };
 
 /// "Filters (2)".
 class FiltersButton extends StatelessWidget {

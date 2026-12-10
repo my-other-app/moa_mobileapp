@@ -112,7 +112,10 @@ def main(argv):
     main_cols = [c for n, c in counts[:6] if n >= max(20, W * H // 200)]
     # +-1 per channel: alpha-blend rounding (shadows over the page colour).
     near = lambda c: any(abs(c[0] - d[0]) <= 1 and abs(c[1] - d[1]) <= 1 and abs(c[2] - d[2]) <= 1 for d in capset)
-    missing = ["#%02x%02x%02x" % c for c in main_cols if c not in capset and not near(c)]
+    # Owner-approved swaps (PROGRESS.md Q3, 8 Dec): Figma's muted #636b78 is
+    # #6b7280 in the app.
+    swaps = {(0x63, 0x6b, 0x78): (0x6b, 0x72, 0x80)}
+    missing = ["#%02x%02x%02x" % c for c in main_cols if c not in capset and not near(c) and swaps.get(c) not in capset]
     bar = 2.5 if ref_p.split('/')[-1].startswith('screen-') and ref_p.endswith('-dark.png') else THRESH
     global RUN
     if "--run" in argv: RUN = int(argv[argv.index("--run") + 1])

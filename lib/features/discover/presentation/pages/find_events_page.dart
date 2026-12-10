@@ -1,15 +1,26 @@
 import 'package:flutter/material.dart';
+import 'package:finnet/core/design/moa_theme.dart';
+import 'package:finnet/core/design/widgets/moa_chip.dart';
+import 'package:finnet/core/design/widgets/moa_discover.dart';
+import 'package:finnet/core/design/widgets/moa_feed.dart';
+import 'package:finnet/core/design/widgets/moa_icon.dart';
+import 'package:finnet/core/design/widgets/moa_search_field.dart';
+import 'package:finnet/features/auth/presentation/providers/auth_provider.dart';
+import 'package:finnet/features/auth/presentation/sign_in_gate.dart';
+import 'package:finnet/features/discover/presentation/redesign/discover_event_row.dart';
+import 'package:finnet/features/discover/presentation/redesign/find_events_view.dart';
+import 'package:finnet/features/network/data/network_api.dart';
+import 'package:finnet/features/network/domain/network.dart';
+import 'package:finnet/features/network/domain/network_links.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:finnet/features/discover/domain/discover_days.dart';
-import 'package:finnet/features/discover/domain/entities/discover_results.dart';
 import 'package:finnet/features/discover/domain/entities/discover_where.dart';
 import 'package:finnet/features/discover/domain/event_filters.dart';
 import 'package:finnet/features/discover/presentation/discover_navigation.dart';
 import 'package:finnet/features/discover/presentation/providers/discover_place_provider.dart';
 import 'package:finnet/features/discover/presentation/providers/discover_providers.dart';
 import 'package:finnet/features/discover/presentation/widgets/discover_calendar.dart';
-import 'package:finnet/features/discover/presentation/widgets/discover_event_card.dart';
 import 'package:finnet/features/discover/presentation/widgets/discover_format.dart';
 import 'package:finnet/features/discover/presentation/widgets/discover_sections.dart';
 import 'package:finnet/features/discover/presentation/widgets/filter_widgets.dart';
@@ -18,12 +29,9 @@ import 'package:finnet/features/topics/domain/topic_emoji.dart';
 import 'package:finnet/features/topics/presentation/providers/topics_provider.dart';
 import 'package:finnet/features/topics/presentation/widgets/topic_chips.dart';
 import 'package:finnet/shared/widgets/error_view.dart';
-import 'package:finnet/shared/widgets/entrance.dart';
 import 'package:finnet/shared/widgets/fade_switch.dart';
 import 'package:finnet/shared/widgets/app_refresh.dart';
-import 'package:finnet/shared/widgets/app_chip.dart';
 
-const _ink = Color(0xFF1E1E1E);
 
 /// Find events: search, the filters (when, price, online or in person,
 /// topic and interest, type, distance) and the order, as a list or a
@@ -66,7 +74,7 @@ class FindEventsPage extends ConsumerStatefulWidget {
 
 class _FindEventsPageState extends ConsumerState<FindEventsPage> {
   late EventFilters _filters = widget.initialFilters.normalized();
-  late bool _calendar = widget.calendar;
+  late final bool _calendar = widget.calendar;
   late String _month =
       widget.month ?? monthOf(_filters.days?.from ?? widget.today ?? istDay());
   String? _day;
@@ -97,6 +105,19 @@ class _FindEventsPageState extends ConsumerState<FindEventsPage> {
     if (picked != null && mounted) _apply(picked);
   }
 
+  void _onTab(int tab) {
+    switch (tab) {
+      case 1:
+        context.push(clubsDirectoryLocation(ClubFilters(q: _filters.q)));
+      case 2:
+        if (ref.read(isAuthenticatedProvider)) {
+          context.go(networkLocation);
+        } else {
+          startSignIn(context, ref);
+        }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(eventSearchProvider(_filters));
@@ -108,165 +129,155 @@ class _FindEventsPageState extends ConsumerState<FindEventsPage> {
         ref.watch(discoverPlaceProvider).place ??
         DiscoverWhere.unknown;
     // Without a place the server drops the radius: near is everything, and
-    // the pill says so.
+    // the chip says so.
     final unplaced = meta != null && !meta.where.isPlaced;
     final names =
         FilterNames(topics: topics, categories: meta?.categories ?? const []);
+    final q = _filters.q;
+    // The words' matches in the other two lists, counted (X3's toggle).
+    final clubs = q.isEmpty ? null : ref.watch(clubSearchProvider(ClubFilters(q: q)));
+    final people = q.isEmpty ? null : ref.watch(_peopleCountProvider(q)).valueOrNull;
+    String tab(String label, int? n) => n == null ? label : '$label · ${formatCount(n)}';
+    final near = _filters.isNear && !unplaced;
+    final keys = _filters.activeKeys;
 
-    return Scaffold(
-      backgroundColor: Colors.white,
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        surfaceTintColor: Colors.white,
-        centerTitle: true,
-        title: const Text(
-          'FIND EVENTS',
-          style: TextStyle(fontSize: 24, fontFamily: 'BebasNeue'),
-        ),
-        actions: [
-          IconButton(
-            key: const ValueKey('discover-view-toggle'),
-            tooltip: _calendar ? 'Show as a list' : 'Show as a calendar',
-            icon: Icon(_calendar
-                ? Icons.view_agenda_outlined
-                : Icons.calendar_month_outlined),
-            onPressed: () => setState(() => _calendar = !_calendar),
-          ),
-        ],
-      ),
-      body: Column(
-        children: [
-          _SearchField(
-            controller: _search,
-            autofocus: widget.focusSearch,
-            onSubmit: (q) => _apply(_filters.copyWith(q: q)),
-          ),
-          SizedBox(
-            height: 48,
-            child: ListView(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-              children: [
-                WherePill(
-                  where: where,
-                  place: unplaced ? DiscoverPlace.everywhere : _filters.place,
-                  onChanged: (p) => _apply(_filters.withPlace(p)),
-                ),
-                const SizedBox(width: 8),
-                FiltersButton(
-                  count: _filters.activeCount,
-                  onTap: () => _openSheet(names, where),
+    return MoaThemeScope(
+      child: Builder(builder: (context) {
+        final c = context.moa;
+        return Scaffold(
+          backgroundColor: c.bg,
+          body: SafeArea(
+            bottom: false,
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              const SizedBox(height: MoaSpace.s8),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: MoaSpace.s16),
+                child: _calendar
+                    ? SizedBox(
+                        height: 44,
+                        child: Row(children: [
+                          MoaSquareIconButton(
+                              icon: MoaIcons.chevronLeft,
+                              onTap: () => Navigator.of(context).maybePop(),
+                              semanticLabel: 'Back'),
+                          Expanded(
+                            child: Center(
+                              child: Text('CALENDAR', style: MoaType.buttonMd.copyWith(color: c.ink)),
+                            ),
+                          ),
+                          MoaSquareIconButton(
+                            key: const ValueKey('discover-filters'),
+                            icon: MoaIcons.slidersHorizontal,
+                            onTap: () => _openSheet(names, where),
+                            semanticLabel: 'Filters',
+                            badge: _filters.activeCount > 0,
+                          ),
+                        ]),
+                      )
+                    : FindEventsSearchRow(
+                        backKey: const ValueKey('discover-back'),
+                        filtersKey: const ValueKey('discover-filters'),
+                        onBack: () => Navigator.of(context).maybePop(),
+                        onFilters: () => _openSheet(names, where),
+                        filtersOn: _filters.activeCount > 0,
+                        search: MoaSearchField(
+                          key: const ValueKey('discover-search'),
+                          controller: _search,
+                          autofocus: widget.focusSearch,
+                          maxLength: maxSearchLength,
+                          hint: 'Search events, clubs, people…',
+                          onSubmitted: (q) => _apply(_filters.copyWith(q: q)),
+                        ),
+                      ),
+              ),
+              if (!_calendar) ...[
+                const SizedBox(height: MoaSpace.s16),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: MoaSpace.s16),
+                  child: MoaToggleTabs(
+                    labels: [
+                      tab('EVENTS', q.isEmpty || state.isLoading ? null : state.total),
+                      tab('CLUBS', clubs == null || clubs.isLoading ? null : clubs.total),
+                      tab('PEOPLE', people),
+                    ],
+                    selected: 0,
+                    onSelect: _onTab,
+                  ),
                 ),
               ],
-            ),
-          ),
-          EventFilterChips(filters: _filters, names: names, onChanged: _apply),
-          _InterestChips(
-            topic: names.topic(_filters.topic),
-            interest: _filters.interest,
-            onChanged: (id) => _apply(_filters.copyWith(interest: id)),
-          ),
-          _CategoryChips(
-            categories: names.categories,
-            selected: _filters.category,
-            onChanged: (id) => _apply(_filters.copyWith(category: id)),
-          ),
-          const SizedBox(height: 4),
-          Expanded(
-            child: _calendar
-                ? DiscoverCalendarView(
-                    filters: _filters,
-                    month: _month,
-                    selectedDay: _day,
-                    today: widget.today,
-                    onMonth: (m) => setState(() {
-                      _month = m;
-                      _day = null;
-                    }),
-                    onDay: (d) => setState(() => _day = d),
-                  )
-                : _Results(
-                    filters: _filters,
-                    state: state,
-                    onChanged: _apply,
-                    onClear: () => _apply(EventFilters(place: _filters.place)),
-                  ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _SearchField extends StatefulWidget {
-  const _SearchField({
-    required this.controller,
-    required this.onSubmit,
-    this.autofocus = false,
-  });
-
-  final TextEditingController controller;
-  final ValueChanged<String> onSubmit;
-  final bool autofocus;
-
-  @override
-  State<_SearchField> createState() => _SearchFieldState();
-}
-
-class _SearchFieldState extends State<_SearchField> {
-  @override
-  void initState() {
-    super.initState();
-    widget.controller.addListener(_changed);
-  }
-
-  @override
-  void dispose() {
-    widget.controller.removeListener(_changed);
-    super.dispose();
-  }
-
-  void _changed() => setState(() {});
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
-      child: TextField(
-        key: const ValueKey('discover-search'),
-        controller: widget.controller,
-        autofocus: widget.autofocus,
-        textInputAction: TextInputAction.search,
-        maxLength: maxSearchLength,
-        onSubmitted: widget.onSubmit,
-        decoration: InputDecoration(
-          hintText: 'Search events or topics',
-          counterText: '',
-          isDense: true,
-          prefixIcon: const Icon(Icons.search, color: Color(0xFF979797)),
-          suffixIcon: widget.controller.text.isEmpty
-              ? null
-              : IconButton(
-                  tooltip: 'Clear search',
-                  icon: const Icon(Icons.close),
-                  onPressed: () {
-                    widget.controller.clear();
-                    widget.onSubmit('');
-                  },
+              if (near || keys.isNotEmpty) ...[
+                const SizedBox(height: MoaSpace.s16),
+                MoaRail(
+                  key: const ValueKey('discover-active-filters'),
+                  height: 38,
+                  gap: MoaSpace.s8,
+                  children: [
+                    if (near)
+                      WherePill(
+                        moa: true,
+                        where: where,
+                        place: _filters.place,
+                        onChanged: (p) => _apply(_filters.withPlace(p)),
+                      ),
+                    for (final key in keys)
+                      MoaChip(
+                        key: ValueKey('filter-chip-${key.name}'),
+                        label: eventFilterLabel(_filters, names, key),
+                        selected: true,
+                        onTap: () => _apply(_filters.without(key)),
+                      ),
+                    MoaClearLink(
+                      key: const ValueKey('discover-clear'),
+                      onTap: () => _apply(EventFilters(q: _filters.q, sort: _filters.sort)),
+                    ),
+                  ],
                 ),
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(8),
-            borderSide: const BorderSide(color: _ink, width: 0.5),
+              ],
+              _InterestChips(
+                topic: names.topic(_filters.topic),
+                interest: _filters.interest,
+                onChanged: (id) => _apply(_filters.copyWith(interest: id)),
+              ),
+              const SizedBox(height: MoaSpace.s16),
+              Expanded(
+                child: _calendar
+                    ? DiscoverCalendarView(
+                        filters: _filters,
+                        month: _month,
+                        selectedDay: _day,
+                        today: widget.today,
+                        onMonth: (m) => setState(() {
+                          _month = m;
+                          _day = null;
+                        }),
+                        onDay: (d) => setState(() => _day = d),
+                      )
+                    : _Results(
+                        filters: _filters,
+                        state: state,
+                        onChanged: _apply,
+                        onClear: () => _apply(EventFilters(place: _filters.place)),
+                      ),
+              ),
+            ]),
           ),
-          enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(8),
-            borderSide: const BorderSide(color: _ink, width: 0.5),
-          ),
-        ),
-      ),
+        );
+      }),
     );
   }
 }
+
+/// How many people in the person's network match [q] (X3's PEOPLE count);
+/// null signed out or when it fails.
+final _peopleCountProvider = FutureProvider.autoDispose.family<int?, String>((ref, q) async {
+  if (!ref.watch(isAuthenticatedProvider)) return null;
+  try {
+    final list = await ref.watch(networkApiProvider).list(NetworkQuery(q: q, pageSize: 1));
+    return list.total;
+  } catch (_) {
+    return null;
+  }
+});
 
 /// A picked topic's interests: "All Development", then each with how many
 /// are coming up.
@@ -310,51 +321,6 @@ class _InterestChips extends StatelessWidget {
               topicLabel: t.label,
               selected: interest == i.id,
               onTap: () => onChanged(interest == i.id ? null : i.id),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-}
-
-/// The event types with how many are coming up, as the website's chips.
-class _CategoryChips extends StatelessWidget {
-  const _CategoryChips({
-    required this.categories,
-    required this.selected,
-    required this.onChanged,
-  });
-
-  final List<CategoryCount> categories;
-  final int? selected;
-  final ValueChanged<int?> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    if (categories.isEmpty) return const SizedBox.shrink();
-    Widget chip(int? id, String label, {Key? key}) => AppChip(
-          key: key,
-          label: label,
-          selected: selected == id,
-          onSelected: (_) => onChanged(selected == id ? null : id),
-        );
-    return SizedBox(
-      height: 44,
-      child: ListView(
-        key: const ValueKey('discover-category-chips'),
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-        children: [
-          chip(null, 'All types', key: const ValueKey('category-chip-all')),
-          for (final c in categories) ...[
-            const SizedBox(width: 8),
-            chip(
-              c.id,
-              c.upcoming == null
-                  ? c.name
-                  : '${c.name} ${formatCount(c.upcoming!)}',
-              key: ValueKey('category-chip-${c.id}'),
             ),
           ],
         ],
@@ -435,56 +401,33 @@ class _Results extends ConsumerWidget {
       );
     }
 
-    final scope = !near
-        ? ''
-        : filters.radiusKm != null
-            ? 'within ${filters.radiusKm} km'
-            : nearPhrase(where);
-
+    final count = state.capped
+        ? '${formatTotal(state.total, capped: true)} results'
+        : (state.total == 1 ? '1 result' : '${formatTotal(state.total)} results');
+    askSavedMarks(ref, state.items);
     return AppRefresh(
       onRefresh: notifier.refresh,
-      child: EntranceScope(
-          child: ListView.builder(
+      child: ListView(
         key: const ValueKey('discover-events-list'),
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-        itemCount: state.items.length + 2,
-        itemBuilder: (context, i) {
-          if (i == 0) {
-            // The count, and the order beside it (as the website's
-            // result line has them).
-            return Row(
-              children: [
-                Expanded(
-                  child: Text.rich(
-                    TextSpan(children: [
-                      TextSpan(
-                        text: formatTotal(state.total, capped: state.capped),
-                        style: const TextStyle(fontWeight: FontWeight.w700),
-                      ),
-                      TextSpan(
-                          text: state.total == 1 && !state.capped
-                              ? ' event'
-                              : ' events'),
-                      if (scope.isNotEmpty) TextSpan(text: ' $scope'),
-                    ]),
-                    key: const ValueKey('discover-events-count'),
-                    style: const TextStyle(fontSize: 13, color: _ink),
-                  ),
-                ),
-                EventSortMenu(filters: filters, onChanged: onChanged),
-              ],
-            );
-          }
-          if (i == state.items.length + 1) {
-            return PagedFooter(state: state, onLoadMore: notifier.loadMore);
-          }
-          return Entrance(
-            index: i - 1,
-            child: DiscoverEventTile(event: state.items[i - 1]),
-          );
-        },
-      )),
+        padding: EdgeInsets.fromLTRB(16, 0, 16, 16 + MediaQuery.paddingOf(context).bottom),
+        children: [
+          FindEventsMeta(
+            count: count,
+            countKey: const ValueKey('discover-events-count'),
+            sort: EventSortMenu(
+              filters: filters,
+              onChanged: onChanged,
+              child: FindEventsSortLabel(eventSortPhrase(filters)),
+            ),
+          ),
+          const SizedBox(height: 16),
+          ...moaRowsWithDividers(context, [
+            for (final e in state.items) DiscoverEventRow(key: ValueKey('discover-event-${e.id}'), event: e),
+          ]),
+          PagedFooter(state: state, onLoadMore: notifier.loadMore),
+        ],
+      ),
     );
   }
 }

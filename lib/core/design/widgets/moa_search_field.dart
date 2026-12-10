@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../moa_theme.dart';
 import 'moa_icon.dart';
@@ -18,7 +19,14 @@ class MoaSearchField extends StatefulWidget {
     this.readOnly = false,
     this.onTap,
     this.debugFocused,
+    this.autofocus = false,
+    this.maxLength,
   });
+
+  final bool autofocus;
+
+  /// The longest text the field takes (no counter shown).
+  final int? maxLength;
 
   final String hint;
   final TextEditingController? controller;
@@ -74,6 +82,8 @@ class _MoaSearchFieldState extends State<MoaSearchField> {
               controller: widget.controller,
               focusNode: _focus,
               readOnly: widget.readOnly,
+              autofocus: widget.autofocus,
+              inputFormatters: widget.maxLength == null ? null : [LengthLimitingTextInputFormatter(widget.maxLength)],
               onTap: widget.onTap,
               onSubmitted: widget.onSubmitted,
               onChanged: widget.onChanged,
