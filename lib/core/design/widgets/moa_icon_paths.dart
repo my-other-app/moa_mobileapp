@@ -272,4 +272,9 @@ const Map<String, List<String>> moaIconPaths = {
     'M21 12C21 14.3869 20.0518 16.6761 18.364 18.364C16.6761 20.0518 14.3869 21 12 21C9.48395 20.9905 7.06897 20.0088 5.26 18.26L3 16',
     'M8 16H3V21',
   ],
+  // Lucide arrow-up-right (component 153:11781): X2's suggestions.
+  'arrowUpRight': [
+    'M7 7H17V17',
+    'M7 17L17 7',
+  ],
 };

@@ -113,7 +113,7 @@ class _NoResultsListState extends ConsumerState<NoResultsList> {
         ),
         if (matches.isNotEmpty) ...[
           const SizedBox(height: MoaSpace.s20),
-          const CloseMatchesHead(),
+          const DiscoverKicker('MEANWHILE, CLOSE MATCHES'),
           const SizedBox(height: MoaSpace.s16),
           ...moaRowsWithDividers(context, [
             for (final e in matches) DiscoverEventRow(key: ValueKey('discover-close-${e.id}'), event: e),

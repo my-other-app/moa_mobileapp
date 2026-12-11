@@ -21,6 +21,7 @@ class MoaSearchField extends StatefulWidget {
     this.debugFocused,
     this.autofocus = false,
     this.maxLength,
+    this.focusNode,
   });
 
   final bool autofocus;
@@ -42,22 +43,39 @@ class MoaSearchField extends StatefulWidget {
   final VoidCallback? onTap;
   final bool? debugFocused;
 
+  /// The field's focus, for a screen that changes while it is typed in
+  /// (X2); the field keeps its own otherwise.
+  final FocusNode? focusNode;
+
   @override
   State<MoaSearchField> createState() => _MoaSearchFieldState();
 }
 
 class _MoaSearchFieldState extends State<MoaSearchField> {
-  final _focus = FocusNode();
+  FocusNode? _own;
+  FocusNode get _focus => widget.focusNode ?? (_own ??= FocusNode());
+
+  void _changed() => setState(() {});
 
   @override
   void initState() {
     super.initState();
-    _focus.addListener(() => setState(() {}));
+    _focus.addListener(_changed);
+  }
+
+  @override
+  void didUpdateWidget(MoaSearchField old) {
+    super.didUpdateWidget(old);
+    if (old.focusNode != widget.focusNode) {
+      (old.focusNode ?? _own)?.removeListener(_changed);
+      _focus.addListener(_changed);
+    }
   }
 
   @override
   void dispose() {
-    _focus.dispose();
+    _focus.removeListener(_changed);
+    _own?.dispose();
     super.dispose();
   }
 

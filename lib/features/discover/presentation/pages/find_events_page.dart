@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:finnet/core/design/moa_theme.dart';
 import 'package:finnet/core/design/widgets/moa_app_bar.dart';
@@ -11,6 +13,8 @@ import 'package:finnet/features/auth/presentation/sign_in_gate.dart';
 import 'package:finnet/features/discover/presentation/redesign/discover_event_row.dart';
 import 'package:finnet/features/discover/presentation/redesign/find_events_view.dart';
 import 'package:finnet/features/discover/presentation/redesign/no_results_list.dart';
+import 'package:finnet/features/discover/presentation/redesign/typeahead_list.dart';
+import 'package:finnet/features/discover/presentation/redesign/typeahead_view.dart';
 import 'package:finnet/features/network/data/network_api.dart';
 import 'package:finnet/features/network/domain/network.dart';
 import 'package:finnet/features/network/domain/network_links.dart';
@@ -79,8 +83,45 @@ class _FindEventsPageState extends ConsumerState<FindEventsPage> {
   String? _day;
   late final TextEditingController _search = TextEditingController(text: _filters.q);
 
+  /// X2: while the field has focus and holds new words, the screen
+  /// suggests; [_ahead] is the words, settled for a moment.
+  final _searchFocus = FocusNode();
+  final _fieldKey = GlobalKey();
+  String _ahead = '';
+  Timer? _settle;
+
+  @override
+  void initState() {
+    super.initState();
+    _searchFocus.addListener(_typed);
+    _search.addListener(_typed);
+  }
+
+  void _typed() {
+    _settle?.cancel();
+    final words = _search.text.trim();
+    if (words.isEmpty || !_searchFocus.hasFocus) {
+      if (_ahead.isNotEmpty) setState(() => _ahead = '');
+      return;
+    }
+    _settle = Timer(const Duration(milliseconds: 250), () {
+      if (mounted && words != _ahead) setState(() => _ahead = words);
+    });
+  }
+
+  bool get _typing =>
+      !_calendar && _searchFocus.hasFocus && _ahead.isNotEmpty && _search.text.trim() != _filters.q;
+
+  void _cancelTyping() {
+    _search.text = _filters.q;
+    _searchFocus.unfocus();
+    setState(() => _ahead = '');
+  }
+
   @override
   void dispose() {
+    _settle?.cancel();
+    _searchFocus.dispose();
     _search.dispose();
     super.dispose();
   }
@@ -140,6 +181,52 @@ class _FindEventsPageState extends ConsumerState<FindEventsPage> {
     final noResults = !_calendar && isNoResults(_filters, state);
     final gap = noResults ? MoaSpace.s20 : MoaSpace.s16;
 
+    // One field, kept (and its focus) as the head changes around it.
+    final field = KeyedSubtree(
+      key: const ValueKey('discover-search'),
+      child: MoaSearchField(
+        key: _fieldKey,
+        controller: _search,
+        focusNode: _searchFocus,
+        autofocus: widget.focusSearch,
+        maxLength: maxSearchLength,
+        hint: 'Search events, clubs, people…',
+        onSubmitted: (q) => _apply(_filters.copyWith(q: q)),
+      ),
+    );
+
+    if (_typing) {
+      return MoaThemeScope(
+        child: Builder(builder: (context) {
+          return Scaffold(
+            backgroundColor: context.moa.bg,
+            body: SafeArea(
+              bottom: false,
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                const SizedBox(height: MoaSpace.s8),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: MoaSpace.s16),
+                  child: TypeaheadSearchRow(
+                      search: field, onCancel: _cancelTyping, cancelKey: const ValueKey('discover-cancel')),
+                ),
+                const SizedBox(height: MoaSpace.s20),
+                Expanded(
+                  child: TypeaheadList(
+                    filters: _filters.copyWith(q: _ahead),
+                    onWords: (words) {
+                      _searchFocus.unfocus();
+                      _apply(_filters.copyWith(q: words));
+                      setState(() => _ahead = '');
+                    },
+                  ),
+                ),
+              ]),
+            ),
+          );
+        }),
+      );
+    }
+
     return MoaThemeScope(
       child: Builder(builder: (context) {
         final c = context.moa;
@@ -166,14 +253,7 @@ class _FindEventsPageState extends ConsumerState<FindEventsPage> {
                     onBack: () => Navigator.of(context).maybePop(),
                     onFilters: () => _openSheet(names, where),
                     filtersOn: _filters.activeCount > 0,
-                    search: MoaSearchField(
-                      key: const ValueKey('discover-search'),
-                      controller: _search,
-                      autofocus: widget.focusSearch,
-                      maxLength: maxSearchLength,
-                      hint: 'Search events, clubs, people…',
-                      onSubmitted: (q) => _apply(_filters.copyWith(q: q)),
-                    ),
+                    search: field,
                   ),
                 ),
               if (!_calendar && !noResults) ...[

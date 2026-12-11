@@ -61,6 +61,7 @@ enum MoaIcons {
   moreHorizontal,
   copy,
   refresh,
+  arrowUpRight,
 }
 
 class MoaIcon extends StatelessWidget {

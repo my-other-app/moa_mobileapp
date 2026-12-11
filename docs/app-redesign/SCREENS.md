@@ -7,7 +7,7 @@ Columns follow MASTER_PLAN.md's definition of done: **built** in the new design 
 
 Mark: ✓ done · ~ partly · blank = not yet. Frame IDs are the Figma node IDs (light / dark).
 
-Progress: 92 / 236 rows done in code (X1, X3, X4, X5, X6, X7, X8, H0–H7, H1A, E1–E5, E5A, E7–E9, E11 light + dark, E6 as Razorpay's screen + our confirming page, Q13, E10, E12–E18, E1A, T1–T4, T6, T7). Means re-measured 14 Dec with DM Sans at opsz = size.
+Progress: 94 / 236 rows done in code (X1–X5, X6, X7, X8, H0–H7, H1A, E1–E5, E5A, E7–E9, E11 light + dark, E6 as Razorpay's screen + our confirming page, Q13, E10, E12–E18, E1A, T1–T4, T6, T7). Means re-measured 14 Dec with DM Sans at opsz = size.
 
 Masks (approved differences, `test/figma_refs/masks.txt`): the iOS status bar (system) and pictures (club logos, posters, which are data). The club post's 🔥 has no emoji font in flutter_test (a device draws it).
 H0: topic tiles masked whole (the art fills the tile; topic art is data), club card logos masked; the club cards' topic emoji (🚀 💡 🧑‍💻 🤖) are not masked and count in the mean.
@@ -88,8 +88,8 @@ X1: status bar, the five event posters, the six topic tiles whole (the art fills
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | X1 · Explore | light | 512:19052 | 393x2202 | ✓ ExplorePage on /explore (head, week strip, type chips, this week rows, topic grid) | ✓ /discover/events when=this_week near + /discover/calendar dots + topics; saved ids | ✓ 1.29 | n/a | ✓ 5 rows + See all → paged Find events |  | ✓ |  |
 | X1 · Explore | dark | 512:19370 | 393x2202 | ✓ | ✓ | n/a | ✓ 1.49 | ✓ |  | ✓ |  |
-| X2 · Search — typing | light | 522:19612 | 393x852 |  |  |  | n/a |  | G9 |  |  |
-| X2 · Search — typing | dark | 522:19748 | 393x852 |  |  | n/a |  |  | G9 |  |  |
+| X2 · Search — typing | light | 522:19612 | 393x852 | ✓ FindEventsPage while the field has focus and new words (field + Cancel, 4 suggestions with the typed part bold, TOP EVENTS 2 rows, CLUBS 2 rows with Follow) | ✓ fan-out: /discover/events with the screen's filters + the words (count, event names, rows), /discover/clubs?q (club names, rows); 250 ms settle. No phrase completions (no suggest API) | ✓ 1.21 | n/a | ✓ |  | ✓ |  |
+| X2 · Search — typing | dark | 522:19748 | 393x852 | ✓ | ✓ | n/a | ✓ 1.51 | ✓ |  | ✓ |  |
 | X3 · Search results | light | 522:19789 | 393x1114 | ✓ FindEventsPage list (back, search, filters dot, EVENTS/CLUBS/PEOPLE · counts, active chips + Clear, N results + order, rows) | ✓ /discover/events keyset + /discover/clubs?q total + GET /network?q total (signed in) | ✓ 1.72 | n/a | ✓ keyset paged on scroll |  | ✓ |  |
 | X3 · Search results | dark | 522:20037 | 393x1114 | ✓ | ✓ | n/a | ✓ 1.85 | ✓ |  | ✓ |  |
 | X4 · Filters sheet | light | 522:20373 | 393x852 | ✓ showEventFilterSheet → FilterSheetView (Filters + "Showing N events", WHEN / PRICE / HOW / TOPIC chips, DISTANCE 5 / 25 / 50 km / region slider, RESET + SHOW N EVENTS) | ✓ the draft counted live on /discover/events; applies to Find events and Explore | ✓ 1.27 | n/a | ✓ | Q: topic multi-select (one topic today) | ✓ |  |

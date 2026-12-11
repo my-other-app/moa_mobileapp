@@ -7,7 +7,6 @@ import 'package:finnet/core/design/moa_theme.dart';
 import 'package:finnet/core/design/widgets/moa_chip.dart';
 import 'package:finnet/core/design/widgets/moa_discover.dart';
 import 'package:finnet/core/design/widgets/moa_event.dart';
-import 'package:finnet/core/design/widgets/moa_feed.dart';
 import 'package:finnet/core/design/widgets/moa_search_field.dart';
 import 'package:finnet/core/design/widgets/moa_tab_bar.dart';
 import 'package:finnet/features/discover/presentation/redesign/find_events_view.dart';
@@ -69,7 +68,7 @@ Widget noResults() => Builder(builder: (context) {
                     onNotify: _noop,
                   ),
                   const SizedBox(height: 20),
-                  const CloseMatchesHead(),
+                  const DiscoverKicker('MEANWHILE, CLOSE MATCHES'),
                   const SizedBox(height: 16),
                   ...moaRowsWithDividers(context, [
                     row('IEEE CET', 'Hardware Hack Night', 'Wed 9 Dec · 18:00', 'CET Electronics Lab', 'FREE'),

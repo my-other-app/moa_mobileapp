@@ -127,9 +127,10 @@ class NoResultsBlock extends StatelessWidget {
   }
 }
 
-/// "MEANWHILE, CLOSE MATCHES" over its rows (16 below the label).
-class CloseMatchesHead extends StatelessWidget {
-  const CloseMatchesHead({super.key, this.label = 'MEANWHILE, CLOSE MATCHES'});
+/// A list's small label ("MEANWHILE, CLOSE MATCHES", X2's "TOP EVENTS"):
+/// DM Sans 12 bold, muted, 16 tall.
+class DiscoverKicker extends StatelessWidget {
+  const DiscoverKicker(this.label, {super.key});
 
   final String label;
 

@@ -939,12 +939,16 @@ class MoaClubRow extends StatelessWidget {
     this.onOpen,
     this.onFollow,
     this.followKey,
+    this.vertical = MoaSpace.s10,
   });
 
   final String name;
   final String meta;
   final ImageProvider? logo;
   final bool following;
+
+  /// Space above and below (X8 10; X2's typeahead 0).
+  final double vertical;
   final VoidCallback? onOpen;
 
   /// Null hides the button (the person's own club, say).
@@ -977,7 +981,7 @@ class MoaClubRow extends StatelessWidget {
       behavior: HitTestBehavior.opaque,
       onTap: onOpen,
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: MoaSpace.s10),
+        padding: EdgeInsets.symmetric(vertical: vertical),
         child: Row(children: [
           mark,
           const SizedBox(width: MoaSpace.s12),

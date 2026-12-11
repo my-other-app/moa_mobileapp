@@ -341,6 +341,46 @@ void main() {
     expect(find.text('Coming soon'), findsOneWidget);
   });
 
+  testWidgets('typing (X2): suggestions, top events and clubs; the words search; Cancel puts back',
+      (tester) async {
+    final h = await _pump(tester, location: '/discover/events?q=design');
+    await tester.enterText(
+        find.descendant(of: find.byKey(const ValueKey('discover-search')), matching: find.byType(EditableText)),
+        'hack');
+    await settle(tester, 10);
+
+    expect(find.byKey(const ValueKey('discover-typeahead')), findsOneWidget);
+    expect(find.byKey(const ValueKey('discover-cancel')), findsOneWidget);
+    expect(find.byKey(const ValueKey('discover-back')), findsNothing);
+    // The words with their count, a club's name, event names.
+    expect(find.text('2 events'), findsOneWidget);
+    expect(find.text('Club'), findsOneWidget);
+    expect(find.text('Event'), findsNWidgets(2));
+    expect(find.text('TOP EVENTS'), findsOneWidget);
+    expect(find.byKey(const ValueKey('discover-top-1')), findsOneWidget);
+    expect(find.text('CLUBS'), findsOneWidget);
+    expect(find.byKey(const ValueKey('discover-ahead-club-1')), findsOneWidget);
+    expect(_last(h.repo).q, 'hack');
+
+    // Cancel: the search as it was.
+    await tester.tap(find.byKey(const ValueKey('discover-cancel')));
+    await settle(tester);
+    expect(find.byKey(const ValueKey('discover-typeahead')), findsNothing);
+    expect(find.text('design'), findsOneWidget);
+
+    // Typing again, then the words row searches for them.
+    await tester.tap(find.byKey(const ValueKey('discover-search')));
+    await tester.enterText(
+        find.descendant(of: find.byKey(const ValueKey('discover-search')), matching: find.byType(EditableText)),
+        'jam');
+    await settle(tester, 10);
+    await tester.tap(find.byKey(const ValueKey('discover-suggestion-0')));
+    await settle(tester);
+    expect(find.byKey(const ValueKey('discover-typeahead')), findsNothing);
+    expect(find.byKey(const ValueKey('discover-events-count')), findsOneWidget);
+    expect(_last(h.repo).q, 'jam');
+  });
+
   testWidgets('offline with nothing saved: an error and a retry',
       (tester) async {
     final repo = FakeDiscoverRepository()
