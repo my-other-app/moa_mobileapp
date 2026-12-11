@@ -34,6 +34,10 @@ typedef DirectoryClub = ({
   String? slug,
   String? logo,
   String meta,
+
+  /// The card's own `is_following` when the server sends it (owner, 11
+  /// Dec: prefer it); null otherwise.
+  bool? following,
 });
 
 /// "Startups · 212 followers": the club's first interest (else topic),
@@ -50,6 +54,7 @@ DirectoryClub directoryClubOf(DiscoverClub c) => (
       logo: imageUrlFrom(c.logo),
       meta: clubMetaLine(
           c.interests.firstOrNull ?? c.topics.firstOrNull?.name, c.followers),
+      following: c.isFollowing,
     );
 
 DirectoryClub directoryClubOfSummary(ClubSummary c) => (
@@ -58,6 +63,7 @@ DirectoryClub directoryClubOfSummary(ClubSummary c) => (
       slug: c.slug.isEmpty ? null : c.slug,
       logo: c.logoUrl,
       meta: clubMetaLine(c.interests.firstOrNull, c.followersCount),
+      following: c.isFollowing,
     );
 
 /// "CET" from "College of Engineering Trivandrum (CET)"; else the name.
@@ -132,7 +138,7 @@ class _ClubsDirectoryPageState extends ConsumerState<ClubsDirectoryPage> {
   }
 
   Widget _row(DirectoryClub club, Set<int> followed) {
-    final following = _followed[club.id] ?? followed.contains(club.id);
+    final following = _followed[club.id] ?? club.following ?? followed.contains(club.id);
     return MoaClubRow(
       key: ValueKey('discover-club-club-${club.id}'),
       followKey: ValueKey('discover-club-follow-${club.id}'),

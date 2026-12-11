@@ -224,6 +224,21 @@ void main() {
       expect(find.byKey(const ValueKey('discover-club-club-2')), findsNothing);
     });
 
+    testWidgets("a card's own is_following wins over the followed list", (tester) async {
+      final repo = FakeDiscoverRepository()
+        ..onClubs = (_, __) => Either.right(parseClubResults(clubsPage([
+              {...clubCard(4, name: 'Robocet'), 'is_following': true},
+              {...clubCard(5, name: 'IEDC'), 'is_following': false},
+            ])));
+      await _pump(tester, '/discover/clubs', repo: repo, signedIn: true, overrides: [
+        followedClubsProvider.overrideWith((ref) async => const [ClubSummary(id: 5, name: 'IEDC')]),
+      ]);
+      Finder label(int id, String text) => find.descendant(
+          of: find.byKey(ValueKey('discover-club-follow-$id')), matching: find.text(text));
+      expect(label(4, 'Following'), findsOneWidget);
+      expect(label(5, 'Follow'), findsOneWidget);
+    });
+
     testWidgets('nothing matches', (tester) async {
       final repo = FakeDiscoverRepository()
         ..onClubs =

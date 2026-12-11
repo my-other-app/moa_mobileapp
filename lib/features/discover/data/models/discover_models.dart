@@ -229,6 +229,7 @@ DiscoverClub? parseClub(Object? value) {
         : const [],
     topics: _topics(o['topics']),
     distanceKm: _finite(o['distance_km']),
+    isFollowing: o['is_following'] is bool ? o['is_following'] as bool : null,
   );
 }
 

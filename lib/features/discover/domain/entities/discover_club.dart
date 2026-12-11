@@ -16,6 +16,7 @@ class DiscoverClub extends Equatable {
     this.interests = const [],
     this.topics = const [],
     this.distanceKm,
+    this.isFollowing,
   });
 
   final int id;
@@ -35,6 +36,10 @@ class DiscoverClub extends Equatable {
   final List<Topic> topics;
   final double? distanceKm;
 
+  /// Whether the signed-in caller follows it (`is_following`); null when
+  /// the server does not say (older servers, signed out).
+  final bool? isFollowing;
+
   @override
   List<Object?> get props => [
         id,
@@ -49,5 +54,6 @@ class DiscoverClub extends Equatable {
         interests,
         topics,
         distanceKm,
+        isFollowing,
       ];
 }
