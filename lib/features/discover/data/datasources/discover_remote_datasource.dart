@@ -117,12 +117,33 @@ class DiscoverRemoteDataSourceImpl implements DiscoverRemoteDataSource {
 
   @override
   Future<EventResults> events(EventFilters filters, PageRequest page,
-          {DiscoverPoint? at}) async =>
-      parseEventResults(await _get(
-        eventsPath,
-        query: about(at, filters.eventsQuery(page)),
-        save: page.isFirst,
-      ));
+      {DiscoverPoint? at}) async {
+    Future<EventResults> ask(EventFilters f) async => parseEventResults(await _get(
+          eventsPath,
+          query: about(at, f.eventsQuery(page)),
+          save: page.isFirst,
+        ));
+    if (filters.moreTopics.isEmpty) return ask(filters);
+    // Several topics go as `topic=a,b` (owner, 11 Dec). A server that takes
+    // one answers 422, or finds nothing for "a,b": then the first topic
+    // alone, and the later pages of that search follow it.
+    if (_oneTopicOnly || _fellBack.contains(filters)) return ask(filters.firstTopicOnly);
+    try {
+      final r = await ask(filters);
+      if (!page.isFirst || r.page.items.isNotEmpty) return r;
+    } on DioException catch (e) {
+      if (e.response?.statusCode != 422) rethrow;
+      _oneTopicOnly = true;
+    }
+    _fellBack.add(filters);
+    return ask(filters.firstTopicOnly);
+  }
+
+  /// The server refused `topic=a,b` once (422): one topic from then on.
+  bool _oneTopicOnly = false;
+
+  /// Searches whose several topics found nothing, so went on with one.
+  final _fellBack = <EventFilters>{};
 
   @override
   Future<EventResults?> savedEvents(EventFilters filters,
@@ -133,12 +154,21 @@ class DiscoverRemoteDataSourceImpl implements DiscoverRemoteDataSource {
 
   @override
   Future<CalendarMonth> calendar(EventFilters filters, String month,
-          {DiscoverPoint? at}) async =>
-      parseCalendar(
-        await _get(calendarPath,
-            query: about(at, filters.calendarQuery(month))),
-        month: month,
-      );
+      {DiscoverPoint? at}) async {
+    Future<CalendarMonth> ask(EventFilters f) async => parseCalendar(
+          await _get(calendarPath, query: about(at, f.calendarQuery(month))),
+          month: month,
+        );
+    if (filters.moreTopics.isEmpty) return ask(filters);
+    if (_oneTopicOnly) return ask(filters.firstTopicOnly);
+    try {
+      return await ask(filters);
+    } on DioException catch (e) {
+      if (e.response?.statusCode != 422) rethrow;
+      _oneTopicOnly = true;
+      return ask(filters.firstTopicOnly);
+    }
+  }
 
   @override
   Future<CalendarMonth?> savedCalendar(EventFilters filters, String month,

@@ -137,6 +137,7 @@ class EventFilters extends Equatable {
     this.price,
     this.category,
     this.topic,
+    this.moreTopics = const [],
     this.interest,
     this.sort,
     this.radiusKm,
@@ -159,12 +160,30 @@ class EventFilters extends Equatable {
 
   /// A topic's slug, and within it an interest's id.
   final String? topic;
+
+  /// Topics picked besides [topic] (X4 picks several; sent as
+  /// `topic=a,b`, the owner's call 11 Dec). Empty with one topic.
+  final List<String> moreTopics;
   final int? interest;
   final EventSort? sort;
   final int? radiusKm;
   final DiscoverPlace place;
 
   bool get isNear => place == DiscoverPlace.near;
+
+  /// Every topic picked, [topic] first.
+  List<String> get topics => [if (topic != null) topic!, ...moreTopics];
+
+  /// The same, with only the first topic (for a server that takes one).
+  EventFilters get firstTopicOnly => moreTopics.isEmpty ? this : copyWith(moreTopics: const <String>[]);
+
+  /// [slug] picked or not, keeping the others; the interest goes.
+  EventFilters toggleTopic(String slug) {
+    final all = topics;
+    final next = all.contains(slug) ? (List.of(all)..remove(slug)) : [...all, slug];
+    return copyWith(
+        topic: next.isEmpty ? null : next.first, moreTopics: next.skip(1).toList(), interest: null);
+  }
 
   /// The picked days, when there are any.
   ({String from, String to})? get days => dayRange(from, to);
@@ -178,6 +197,11 @@ class EventFilters extends Equatable {
     final s = sort == EventSort.relevance && text.isEmpty
         ? null
         : (sort == EventSort.distance && !isNear ? null : sort);
+    final picked = <String>[];
+    for (final t in [topic, ...moreTopics]) {
+      final slug = topicParam(t);
+      if (slug != null && !picked.contains(slug)) picked.add(slug);
+    }
     return EventFilters(
       q: text,
       when: range == null ? when : null,
@@ -186,7 +210,8 @@ class EventFilters extends Equatable {
       format: format,
       price: price,
       category: category != null && category! > 0 ? category : null,
-      topic: topicParam(topic),
+      topic: picked.firstOrNull,
+      moreTopics: picked.length > 1 ? picked.sublist(1) : const [],
       interest: interest != null && interest! > 0 ? interest : null,
       sort: s,
       radiusKm: isNear && radiusOptions.contains(radiusKm) ? radiusKm : null,
@@ -203,11 +228,16 @@ class EventFilters extends Equatable {
     Object? price = _keep,
     Object? category = _keep,
     Object? topic = _keep,
+    Object? moreTopics = _keep,
     Object? interest = _keep,
     Object? sort = _keep,
     Object? radiusKm = _keep,
     DiscoverPlace? place,
   }) {
+    // A topic set on its own replaces all of them.
+    final more = identical(moreTopics, _keep)
+        ? (identical(topic, _keep) ? this.moreTopics : const <String>[])
+        : moreTopics as List<String>;
     return EventFilters(
       q: q ?? this.q,
       when: identical(when, _keep) ? this.when : when as EventWhen?,
@@ -217,6 +247,7 @@ class EventFilters extends Equatable {
       price: identical(price, _keep) ? this.price : price as EventPrice?,
       category: identical(category, _keep) ? this.category : category as int?,
       topic: identical(topic, _keep) ? this.topic : topic as String?,
+      moreTopics: more,
       interest: identical(interest, _keep) ? this.interest : interest as int?,
       sort: identical(sort, _keep) ? this.sort : sort as EventSort?,
       radiusKm: identical(radiusKm, _keep) ? this.radiusKm : radiusKm as int?,
@@ -315,7 +346,7 @@ class EventFilters extends Equatable {
   static Map<String, dynamic> _shared(EventFilters f) => {
         if (f.q.isNotEmpty) 'q': f.q,
         if (f.category != null) 'category': f.category,
-        if (f.topic != null) 'topic': f.topic,
+        if (f.topic != null) 'topic': f.topics.join(','),
         if (f.interest != null) 'interest': f.interest,
         // Near asks for in-person events: the server lets every online one
         // through a radius, so they padded "near you" from anywhere.
@@ -345,7 +376,7 @@ class EventFilters extends Equatable {
       if (f.format != null) 'type': f.format!.param,
       if (f.price != null) 'price': f.price!.param,
       if (f.category != null) 'category': '${f.category}',
-      if (f.topic != null) 'topic': f.topic!,
+      if (f.topic != null) 'topic': f.topics.join(','),
       if (f.interest != null) 'interest': '${f.interest}',
       if (f.sort != null) 'sort': f.sort!.param,
       if (f.radiusKm != null) 'radius_km': '${f.radiusKm}',
@@ -369,7 +400,8 @@ class EventFilters extends Equatable {
       format: EventFormat.parse(params['type']),
       price: EventPrice.parse(params['price']),
       category: _id(params['category']),
-      topic: topicParam(params['topic']),
+      topic: (params['topic'] ?? '').split(',').first,
+      moreTopics: (params['topic'] ?? '').split(',').skip(1).toList(),
       interest: _id(params['interest']),
       sort: EventSort.parse(params['sort']),
       radiusKm: _radius(params['radius_km']),
@@ -387,6 +419,7 @@ class EventFilters extends Equatable {
         price,
         category,
         topic,
+        moreTopics,
         interest,
         sort,
         radiusKm,

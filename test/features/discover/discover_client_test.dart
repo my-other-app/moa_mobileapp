@@ -71,6 +71,29 @@ void main() {
   }
 
   group('the calls', () {
+    test('several topics: topic=a,b; nothing found or a 422 asks again with the first', () async {
+      final ds = container.read(discoverRemoteDataSourceProvider);
+      const f = EventFilters(topic: 'development', moreTopics: ['design']);
+      api.on('GET', '/discover/events', eventsPage(const []));
+      api.on('GET', '/discover/events', eventsPage([eventCard(1)]));
+      final r = await ds.events(f, const PageRequest.first());
+      final topics = [for (final q in api.sent('GET', '/discover/events')) q.queryParameters['topic']];
+      expect(topics, ['development,design', 'development']);
+      expect(r.page.items.single.id, 1);
+    });
+
+    test('several topics refused (422): the first, and one topic from then on', () async {
+      final ds = container.read(discoverRemoteDataSourceProvider);
+      const g = EventFilters(topic: 'music', moreTopics: ['film']);
+      api.on('GET', '/discover/events', {'detail': 'bad topic'}, status: 422);
+      api.on('GET', '/discover/events', eventsPage([eventCard(2)]));
+      await ds.events(g, const PageRequest.first());
+      // Refused once: one topic from then on, without asking twice.
+      await ds.events(const EventFilters(topic: 'art', moreTopics: ['film']), const PageRequest.first());
+      expect([for (final q in api.sent('GET', '/discover/events')) q.queryParameters['topic']],
+          ['music,film', 'music', 'art']);
+    });
+
     test('home sends no point: the server places the caller', () async {
       api.on('GET', '/discover/home', homeBody());
       final repo = container.read(discoverRepositoryProvider);

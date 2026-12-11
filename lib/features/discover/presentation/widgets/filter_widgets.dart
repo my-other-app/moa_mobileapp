@@ -338,7 +338,7 @@ String eventFilterLabel(EventFilters f, FilterNames names, EventFilterKey key) {
       case EventFilterKey.category:
         return names.category(f.category);
       case EventFilterKey.topic:
-        return names.topic(f.topic)?.label ?? f.topic!;
+        return [for (final t in f.topics) names.topic(t)?.label ?? t].join(', ');
       case EventFilterKey.interest:
         return names.interest(f.interest)?.name ?? 'Interest';
       case EventFilterKey.radius:
@@ -629,8 +629,9 @@ class _EventFilterSheetState extends ConsumerState<_EventFilterSheet> {
       if (names.topics.isNotEmpty)
         FilterChipSection(title: 'Topic', chips: [
           for (final t in names.topics)
-            chip('sheet-topic-${t.slug}', t.label, _draft.topic == t.slug,
-                () => _set(_draft.copyWith(topic: _draft.topic == t.slug ? null : t.slug, interest: null))),
+            // Several at once, as Figma shows (owner, 11 Dec).
+            chip('sheet-topic-${t.slug}', t.label, _draft.topics.contains(t.slug),
+                () => _set(_draft.toggleTopic(t.slug))),
           if (interest != null)
             chip('sheet-interest-${interest.id}', interest.name, true,
                 () => _set(_draft.copyWith(interest: null))),

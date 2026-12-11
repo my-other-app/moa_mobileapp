@@ -329,4 +329,27 @@ void main() {
       expect(ClubFilters.fromParams({'sort': 'nearby'}).isNear, isTrue);
     });
   });
+
+  group('several topics (X4)', () {
+    test('toggle adds and removes, keeps order, drops the interest', () {
+      final one = const EventFilters(topic: 'development', interest: 6);
+      final two = one.toggleTopic('design');
+      expect(two.topics, ['development', 'design']);
+      expect(two.interest, isNull);
+      expect(two.eventsQuery()['topic'], 'development,design');
+      expect(two.toParams()['topic'], 'development,design');
+      expect(EventFilters.fromParams(two.toParams()), two);
+      expect(two.toggleTopic('development').topics, ['design']);
+      expect(two.toggleTopic('development').toggleTopic('design').topic, isNull);
+      expect(two.firstTopicOnly.topics, ['development']);
+      // One topic set on its own replaces them; the chip takes all off.
+      expect(two.withTopic('music').topics, ['music']);
+      expect(two.without(EventFilterKey.topic).topics, isEmpty);
+    });
+
+    test('bad and repeated slugs are dropped', () {
+      final f = EventFilters.fromParams({'topic': 'a,,A b,a,c'});
+      expect(f.topics, ['a', 'c']);
+    });
+  });
 }

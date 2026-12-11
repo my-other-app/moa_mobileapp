@@ -221,7 +221,8 @@ class _FindEventsPageState extends ConsumerState<FindEventsPage> {
                 ),
               ],
               _InterestChips(
-                topic: names.topic(_filters.topic),
+                // A topic's interests only when it is the one picked.
+                topic: _filters.moreTopics.isEmpty ? names.topic(_filters.topic) : null,
                 interest: _filters.interest,
                 onChanged: (id) => _apply(_filters.copyWith(interest: id)),
               ),
