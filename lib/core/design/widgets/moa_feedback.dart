@@ -443,3 +443,43 @@ class _Triangle extends CustomPainter {
   @override
   bool shouldRepaint(_Triangle old) => old.color != color;
 }
+
+/// The switch in a settings row (Figma P4 "switch"): 48x28, a 1.5 ink edge
+/// either way; on: lime with the ink-surface knob right, off: subtle with a
+/// muted knob left; the 20 px knob 4 in.
+class MoaRowSwitch extends StatelessWidget {
+  const MoaRowSwitch({super.key, required this.value, this.onChanged});
+
+  final bool value;
+  final ValueChanged<bool>? onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.moa;
+    return Semantics(
+      toggled: value,
+      enabled: onChanged != null,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onChanged == null ? null : () => onChanged!(!value),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 150),
+          width: 48,
+          height: 28,
+          padding: const EdgeInsets.all(2.5),
+          alignment: value ? Alignment.centerRight : Alignment.centerLeft,
+          decoration: BoxDecoration(
+            color: value ? c.accent : c.subtle,
+            border: Border.all(color: c.ink, width: 1.5),
+            borderRadius: BorderRadius.circular(14),
+          ),
+          child: Container(
+            width: 20,
+            height: 20,
+            decoration: BoxDecoration(color: value ? c.inkSurface : c.muted, shape: BoxShape.circle),
+          ),
+        ),
+      ),
+    );
+  }
+}

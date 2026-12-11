@@ -482,12 +482,14 @@ void main() {
     testWidgets('saves waiting for a signal are shown, and sent with Try now',
         (tester) async {
       final store = MemoryPendingSaveStore();
+      // An hour ago: within offlineSaveMaxAge (a fixed date went stale).
+      final metAt = DateTime.now().toUtc().subtract(const Duration(hours: 1));
       await store.add(PendingSave(
           clientRef: 'a',
           code: 'abcdefghjk',
           method: MetHow.qr,
           eventId: 9,
-          metAt: DateTime.utc(2026, 11, 28)));
+          metAt: metAt));
       APIService.instance.dio.httpClientAdapter = _NoSignal();
       await _pump(tester, '/network', store: store);
       expect(find.byKey(NetworkPage.pendingKey), findsOneWidget);
@@ -503,7 +505,7 @@ void main() {
         'code': 'abcdefghjk',
         'method': 'qr',
         'event_id': 9,
-        'met_at': '2026-11-28T00:00:00.000Z',
+        'met_at': metAt.toIso8601String(),
       });
       expect(store.saved, isEmpty);
       expect(find.byKey(NetworkPage.pendingKey), findsNothing);

@@ -48,6 +48,10 @@ Future<void> _pump(WidgetTester tester, UserProfile profile) async {
       builder: (_, __) => const Scaffold(body: Text('public profile editor')),
     ),
     GoRoute(
+      path: publicPrivacyLocation,
+      builder: (_, __) => const Scaffold(body: Text('public privacy')),
+    ),
+    GoRoute(
       path: '/volunteer/scanner/:id',
       builder: (_, s) => Scaffold(body: Text('door ${s.pathParameters['id']} ${(s.extra as Map?)?['eventName']}')),
     ),
@@ -65,7 +69,7 @@ Future<void> _pump(WidgetTester tester, UserProfile profile) async {
 
 void main() {
   group('P1', () {
-    testWidgets('the lime banner opens the public profile (My QR lives there)', (tester) async {
+    testWidgets('the lime banner opens P4 (My QR lives there)', (tester) async {
       useFakeApi().on('GET', '/me/profile', myProfileJson(score: 60));
       await _pump(tester, _me());
 
@@ -73,7 +77,7 @@ void main() {
       expect(find.text('See how others see your profile'), findsOneWidget);
       await tester.tap(find.byKey(ProfilePage.publicProfileKey));
       await tester.pumpAndSettle();
-      expect(find.text('public profile editor'), findsOneWidget);
+      expect(find.text('public privacy'), findsOneWidget);
     });
 
     testWidgets('the rows; no Door mode without a door today', (tester) async {

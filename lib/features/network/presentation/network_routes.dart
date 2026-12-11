@@ -1,3 +1,4 @@
+import 'package:finnet/features/profile/presentation/pages/public_privacy_page.dart';
 import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
 
@@ -45,6 +46,12 @@ List<RouteBase> myNetworkProfileRoutes(GlobalKey<NavigatorState> rootKey) => [
         name: 'myQr',
         parentNavigatorKey: rootKey,
         builder: (context, state) => const MyQrPage(),
+      ),
+      GoRoute(
+        path: 'privacy',
+        name: 'publicPrivacy',
+        parentNavigatorKey: rootKey,
+        builder: (context, state) => const PublicPrivacyPage(),
       ),
       GoRoute(
         path: 'public',

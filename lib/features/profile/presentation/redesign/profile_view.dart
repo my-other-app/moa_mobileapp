@@ -98,7 +98,11 @@ class ProfileMenuRow extends StatelessWidget {
     this.chevron = true,
     this.divider = true,
     this.door = false,
+    this.trailing,
   });
+
+  /// In place of the chevron (P4's switches).
+  final Widget? trailing;
 
   final MoaIcons icon;
   final String title;
@@ -144,7 +148,10 @@ class ProfileMenuRow extends StatelessWidget {
             ),
             const SizedBox(width: 14),
             Expanded(child: texts),
-            if (chevron) ...[
+            if (trailing != null) ...[
+              const SizedBox(width: 14),
+              trailing!,
+            ] else if (chevron) ...[
               const SizedBox(width: 14),
               MoaIcon(MoaIcons.chevronRight, size: 18, color: door ? c.onInk : c.muted),
             ],

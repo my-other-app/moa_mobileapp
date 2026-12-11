@@ -187,7 +187,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
           onCertificates: () => context.push('/profile/certificates'),
           onBadges: () => context.push('/profile/badges'),
           publicKey: ProfilePage.publicProfileKey,
-          onPublic: () => context.push(editPublicProfileLocation),
+          onPublic: () => context.push(publicPrivacyLocation),
           rows: rows,
         ),
       ),

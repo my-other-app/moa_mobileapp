@@ -37,6 +37,9 @@ const myQrLocation = '/profile/qr';
 
 /// Editing the public profile, and seeing it as a stranger does.
 const editPublicProfileLocation = '/profile/public';
+
+/// Public profile & privacy (P4): how strangers see them, what shows.
+const publicPrivacyLocation = '/profile/privacy';
 const strangerPreviewLocation = '/profile/public/preview';
 
 /// "Ananya saved your profile at DevFest": batched per person and event
