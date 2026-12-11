@@ -924,3 +924,109 @@ class MoaTalkRow extends StatelessWidget {
     );
   }
 }
+
+/// Figma X8 club row (the clubs directory): the club's 44 round logo, or
+/// its initials in a 40 rounded well; the name over one line ("Startups ·
+/// 212 followers"); an ink FOLLOW, or a ghost FOLLOWING once they follow.
+/// 10 px above and below; the row is as tall as its tallest part.
+class MoaClubRow extends StatelessWidget {
+  const MoaClubRow({
+    super.key,
+    required this.name,
+    required this.meta,
+    this.logo,
+    this.following = false,
+    this.onOpen,
+    this.onFollow,
+    this.followKey,
+  });
+
+  final String name;
+  final String meta;
+  final ImageProvider? logo;
+  final bool following;
+  final VoidCallback? onOpen;
+
+  /// Null hides the button (the person's own club, say).
+  final VoidCallback? onFollow;
+  final Key? followKey;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.moa;
+    final mark = logo == null
+        ? Container(
+            width: 40,
+            height: 40,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: c.sunken,
+              border: Border.all(color: c.line),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Text(MoaOrgRow.initials(name), style: MoaType.bodyStrong.copyWith(color: c.ink)),
+          )
+        : Container(
+            width: 44,
+            height: 44,
+            clipBehavior: Clip.antiAlias,
+            decoration: BoxDecoration(color: c.sunken, shape: BoxShape.circle),
+            child: Image(image: logo!, fit: BoxFit.cover, width: 44, height: 44),
+          );
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onOpen,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: MoaSpace.s10),
+        child: Row(children: [
+          mark,
+          const SizedBox(width: MoaSpace.s12),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+              Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: _rowTitle(context)),
+              const SizedBox(height: MoaSpace.s2),
+              Text(meta, maxLines: 1, overflow: TextOverflow.ellipsis, style: _rowMeta(context)),
+            ]),
+          ),
+          if (onFollow != null) ...[
+            const SizedBox(width: MoaSpace.s12),
+            MoaButton(
+              key: followKey,
+              label: following ? 'Following' : 'Follow',
+              variant: following ? MoaButtonVariant.ghost : MoaButtonVariant.ink,
+              size: MoaButtonSize.sm,
+              onPressed: onFollow,
+            ),
+          ],
+        ]),
+      ),
+    );
+  }
+}
+
+/// A labelled group of rows (X8 "AT CET · 9 CLUBS"): the label, then the
+/// rows with a 1 px rule between them, 4 px apart.
+class MoaRowGroup extends StatelessWidget {
+  const MoaRowGroup({super.key, this.label, required this.rows});
+
+  final String? label;
+  final List<Widget> rows;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.moa;
+    final children = <Widget>[
+      if (label != null) Text(label!, style: MoaType.cardKicker.copyWith(color: c.muted)),
+      for (var i = 0; i < rows.length; i++) ...[
+        if (i > 0) Container(height: 1, color: c.line),
+        rows[i],
+      ],
+    ];
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
+      for (var i = 0; i < children.length; i++) ...[
+        if (i > 0) const SizedBox(height: MoaSpace.s4),
+        children[i],
+      ],
+    ]);
+  }
+}

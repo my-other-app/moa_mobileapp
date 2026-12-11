@@ -55,3 +55,21 @@ final followedClubsProvider = FutureProvider<List<ClubSummary>>((ref) async {
 
 final clubListActionsProvider =
     Provider<ClubListActions>((ref) => const ClubListActions());
+
+/// The clubs at a college ([orgId]: the person's organization), for the
+/// clubs directory's "AT CET · 9 CLUBS" group and its "Your college" chip
+/// (`/clubs/list?org_id=`, which also says whether they follow each).
+/// Empty when signed out.
+const collegeClubsLimit = 50;
+
+final collegeClubsProvider =
+    FutureProvider.autoDispose.family<List<ClubSummary>, int>((ref, orgId) async {
+  if (!ref.watch(isAuthenticatedProvider) || orgId <= 0) return const [];
+  final res = await APIService.instance.request(
+    '/clubs/list?org_id=$orgId&offset=0&limit=$collegeClubsLimit',
+    DioMethod.get,
+    cache: CachePolicy.shared,
+  );
+  final data = res.data;
+  return ClubSummary.listFrom(data is Map ? data['items'] : null);
+});

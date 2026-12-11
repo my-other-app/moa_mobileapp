@@ -21,7 +21,13 @@ class MoaAppBar extends StatelessWidget implements PreferredSizeWidget {
     this.android = false,
     this.background,
     this.foreground,
+    this.balanced = true,
   });
+
+  /// Without an action, a blank 44 slot on the right keeps the title in the
+  /// screen's middle. Some frames (X8 Clubs) have none: the title centres
+  /// in the room after the back button.
+  final bool balanced;
 
   /// Platform=Android (E5A): 64 tall, an arrow back, the title left at 26.
   final bool android;
@@ -117,7 +123,7 @@ class MoaAppBar extends StatelessWidget implements PreferredSizeWidget {
               for (final a in actions) KeyedSubtree(key: a.key, child: slot(a.icon, a.label, a.onTap, filled: a.filled))
             else if (action != null)
               KeyedSubtree(key: actionKey, child: slot(action!, actionLabel ?? '', onAction))
-            else
+            else if (balanced)
               const SizedBox(width: 44),
           ]),
         ),

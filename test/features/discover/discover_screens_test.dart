@@ -9,11 +9,16 @@ import 'package:finnet/features/threads/data/repositories/thread_repository_impl
 import 'package:finnet/features/threads/domain/entities/thread.dart';
 import 'package:finnet/features/threads/domain/repositories/thread_repository.dart';
 import 'package:finnet/features/topics/presentation/providers/topics_provider.dart';
+import 'package:finnet/features/clubs/data/club_list_actions.dart';
+import 'package:finnet/features/clubs/domain/club_summary.dart';
+import 'package:finnet/features/profile/data/repositories/profile_repository_impl.dart';
+import 'package:finnet/features/profile/domain/entities/profile_entity.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
+import '../events/events_fakes.dart' show FakeProfileRepository;
 import '../topics/topic_fixtures.dart';
 import 'discover_fakes.dart';
 import 'discover_fixtures.dart';
@@ -41,6 +46,16 @@ class _Threads implements ThreadRepository {
       throw UnimplementedError('${invocation.memberName} not needed here');
 }
 
+class _Actions extends ClubListActions {
+  final calls = <(int, bool)>[];
+
+  @override
+  Future<bool?> setFollowing(int clubId, {required bool follow}) async {
+    calls.add((clubId, follow));
+    return follow;
+  }
+}
+
 class _Harness {
   _Harness(this.repo, this.threads, this.router, this.went);
   final FakeDiscoverRepository repo;
@@ -54,6 +69,7 @@ Future<_Harness> _pump(
   String location, {
   FakeDiscoverRepository? repo,
   bool signedIn = false,
+  List<Override> overrides = const [],
 }) async {
   tallScreen(tester);
   final r = repo ?? FakeDiscoverRepository();
@@ -69,6 +85,7 @@ Future<_Harness> _pump(
     GoRoute(path: '/events/:id', builder: (_, s) => stub(s)),
     GoRoute(path: '/clubs/:id', builder: (_, s) => stub(s)),
     GoRoute(path: '/threads/:id', builder: (_, s) => stub(s)),
+    GoRoute(path: '/auth/onboarding', builder: (_, s) => stub(s)),
   ]);
   await tester.pumpWidget(ProviderScope(
     overrides: [
@@ -76,6 +93,7 @@ Future<_Harness> _pump(
       threadRepositoryProvider.overrideWithValue(threads),
       isAuthenticatedProvider.overrideWithValue(signedIn),
       topicDirectoryProvider.overrideWith((ref) => Stream.value(catalogue)),
+      ...overrides,
     ],
     child: MaterialApp.router(routerConfig: router),
   ));
@@ -85,64 +103,125 @@ Future<_Harness> _pump(
 
 void main() {
   group('find clubs', () {
-    testWidgets('signed out: the clubs, counted; a card opens the club',
+    testWidgets('signed out: the clubs around the place; a row opens the club',
         (tester) async {
       final h = await _pump(tester, '/discover/clubs');
 
       expect(find.text('Tinkerhub'), findsOneWidget);
       expect(find.text('IEEE SB'), findsOneWidget);
       expect(h.repo.clubCalls.single.$1, ClubFilters.none);
-      // The list's interests, each with its emoji and how many clubs pick
-      // it.
-      final coding = find.byKey(const ValueKey('club-interest-6'));
-      for (final text in ['⌨️', 'Coding', '7']) {
-        expect(find.descendant(of: coding, matching: find.text(text)),
-            findsOneWidget);
-      }
+      // Figma X8: the group named after the place, each row its first
+      // interest and followers; the search counts the directory.
+      expect(find.text('AROUND THIRUVANANTHAPURAM'), findsOneWidget);
+      expect(find.text('Coding · 1.2k followers'), findsWidgets);
+      expect(find.text('Search 2 clubs'), findsOneWidget);
+      // Signed out: no "Your college".
+      expect(find.byKey(const ValueKey('club-chip-college')), findsNothing);
 
       await tester.tap(find.byKey(const ValueKey('discover-club-club-1')));
       await settle(tester);
       expect(h.went.single, '/clubs/1');
     });
 
-    testWidgets('sort and topic from the sheet; chips take them off',
+    testWidgets('signed out, Follow asks them to sign in first',
         (tester) async {
       final h = await _pump(tester, '/discover/clubs');
-
-      await tester.tap(find.byKey(const ValueKey('discover-filters')));
+      await tester.tap(find.byKey(const ValueKey('discover-club-follow-1')));
       await settle(tester);
-      // Nearby needs a place: not offered everywhere.
-      expect(
-          find.byKey(const ValueKey('sheet-club-sort-nearby')), findsNothing);
-      await tester.tap(find.byKey(const ValueKey('sheet-club-sort-newest')));
-      await tapVisible(tester, find.byKey(const ValueKey('topic-chip-arts')),
-          scrollable: scrollableIn('topic-filter-row'));
-      await tester.pump();
-      await tester.tap(find.byKey(const ValueKey('sheet-apply')));
-      await settle(tester);
-
-      final f = h.repo.clubCalls.last.$1;
-      expect([f.sort, f.topic], [ClubSort.newest, 'arts']);
-      expect(find.text('Sort: Newest (1)'), findsOneWidget);
-      // The topic's own interests become the chips.
-      expect(find.byKey(const ValueKey('club-interest-15')), findsOneWidget);
-      // Arts holds Photography alone: the list's Coding is not offered.
-      expect(find.byKey(const ValueKey('club-interest-6')), findsNothing);
-
-      await tester.tap(find.descendant(
-          of: find.byKey(const ValueKey('filter-chip-topic')),
-          matching: find.byIcon(Icons.close)));
-      await settle(tester);
-      expect(h.repo.clubCalls.last.$1.topic, isNull);
-      expect(h.repo.clubCalls.last.$1.sort, ClubSort.newest);
+      expect(h.went.single, startsWith('/auth/onboarding'));
     });
 
-    testWidgets('an interest chip narrows the list', (tester) async {
-      final h = await _pump(tester, '/discover/clubs?q=robo');
-      await tapVisible(tester, find.byKey(const ValueKey('club-interest-6')));
+    testWidgets('a topic chip narrows the list; All takes it off',
+        (tester) async {
+      final h = await _pump(tester, '/discover/clubs');
+      await tapVisible(tester, find.byKey(const ValueKey('club-topic-arts')),
+          scrollable: scrollableIn('discover-club-chips'));
       await settle(tester);
+      expect(h.repo.clubCalls.last.$1.topic, 'arts');
+      // Narrowed: one list, counted.
+      expect(find.text('2 CLUBS'), findsOneWidget);
+
+      await tapVisible(tester, find.byKey(const ValueKey('club-chip-all')),
+          scrollable: scrollableIn('discover-club-chips'), delta: -150);
+      await settle(tester);
+      expect(h.repo.clubCalls.last.$1.topic, isNull);
+    });
+
+    testWidgets('a link\'s interest shows as a picked chip; a tap drops it',
+        (tester) async {
+      final h = await _pump(tester, '/discover/clubs?q=robo&interest=6');
       expect(h.repo.clubCalls.last.$1.interest, 6);
+      final chip = find.byKey(const ValueKey('club-interest-6'));
+      expect(find.descendant(of: chip, matching: find.text('Coding')),
+          findsOneWidget);
+      await tester.tap(chip);
+      await settle(tester);
+      expect(h.repo.clubCalls.last.$1.interest, isNull);
       expect(h.repo.clubCalls.last.$1.q, 'robo');
+    });
+
+    testWidgets('a search asks the server', (tester) async {
+      final h = await _pump(tester, '/discover/clubs');
+      await tester.enterText(
+          find.descendant(
+              of: find.byKey(const ValueKey('discover-club-search')),
+              matching: find.byType(EditableText)),
+          'ieee');
+      await tester.testTextInput.receiveAction(TextInputAction.search);
+      await settle(tester);
+      expect(h.repo.clubCalls.last.$1.q, 'ieee');
+    });
+
+    testWidgets('signed in: the college\'s clubs first; Follow flips',
+        (tester) async {
+      final profiles = FakeProfileRepository()
+        ..profile = const UserProfile(
+          id: 'u-1',
+          fullName: 'Asha Menon',
+          email: 'asha@example.com',
+          phone: '9876543210',
+          organization: Organization(
+              id: 9, name: 'College of Engineering Trivandrum (CET)'),
+        );
+      final actions = _Actions();
+      await _pump(tester, '/discover/clubs', signedIn: true, overrides: [
+        profileRepositoryProvider.overrideWithValue(profiles),
+        clubListActionsProvider.overrideWithValue(actions),
+        followedClubsProvider.overrideWith((ref) async => const []),
+        collegeClubsProvider.overrideWith((ref, org) async => [
+              const ClubSummary(
+                  id: 1,
+                  name: 'Tinkerhub',
+                  interests: ['Development'],
+                  followersCount: 184,
+                  isFollowing: true),
+            ]),
+      ]);
+
+      expect(find.text('AT CET · 1 CLUB'), findsOneWidget);
+      expect(find.text('Development · 184 followers'), findsOneWidget);
+      // The college's club is not listed again around the place.
+      expect(find.byKey(const ValueKey('discover-club-club-1')),
+          findsOneWidget);
+      expect(
+          find.descendant(
+              of: find.byKey(const ValueKey('discover-club-follow-1')),
+              matching: find.text('Following')),
+          findsOneWidget);
+
+      await tester.tap(find.byKey(const ValueKey('discover-club-follow-2')));
+      await settle(tester);
+      expect(actions.calls, [(2, true)]);
+      expect(
+          find.descendant(
+              of: find.byKey(const ValueKey('discover-club-follow-2')),
+              matching: find.text('Following')),
+          findsOneWidget);
+
+      // "Your college": its clubs alone.
+      await tester.tap(find.byKey(const ValueKey('club-chip-college')));
+      await settle(tester);
+      expect(find.byKey(const ValueKey('discover-club-club-2')), findsNothing);
     });
 
     testWidgets('nothing matches', (tester) async {
