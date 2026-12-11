@@ -63,6 +63,11 @@ enum MoaIcons {
   refresh,
   arrowUpRight,
   globe,
+  eye,
+  pencil,
+  badgeCheck,
+  scanLine,
+  logOut,
 }
 
 class MoaIcon extends StatelessWidget {

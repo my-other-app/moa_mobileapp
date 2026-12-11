@@ -24,6 +24,11 @@ class UserProfileModel {
   /// How the account signs in: `email` (a password), `google` or `apple`.
   final String? provider;
 
+  /// Year of study and events attended (P1; optional, top level or under
+  /// `profile`).
+  final int? year;
+  final int? eventsAttended;
+
   const UserProfileModel({
     required this.id,
     this.fullName,
@@ -37,9 +42,18 @@ class UserProfileModel {
     this.networkingVisible,
     this.leaderboardHidden,
     this.provider,
+    this.year,
+    this.eventsAttended,
   });
 
   factory UserProfileModel.fromJson(Map<String, dynamic> json) {
+    final inner = jsonObject(json['profile']) ?? const <String, dynamic>{};
+    int? count(String key) {
+      final n = jsonInt(json[key]) ?? jsonInt(inner[key]);
+      return n == null || n < 0 ? null : n;
+    }
+
+    final year = count('year');
     return UserProfileModel(
       id: jsonInt(json['id']) ?? 0,
       fullName: jsonString(json['full_name']),
@@ -57,6 +71,8 @@ class UserProfileModel {
       networkingVisible: jsonBool(json['networking_visible']),
       leaderboardHidden: jsonBool(json['leaderboard_hidden']),
       provider: jsonString(json['provider']),
+      year: year != null && year >= 1 && year <= 10 ? year : null,
+      eventsAttended: count('events_attended'),
     );
   }
 
@@ -74,6 +90,8 @@ class UserProfileModel {
       if (networkingVisible != null) 'networking_visible': networkingVisible,
       if (leaderboardHidden != null) 'leaderboard_hidden': leaderboardHidden,
       if (provider != null) 'provider': provider,
+      if (year != null) 'year': year,
+      if (eventsAttended != null) 'events_attended': eventsAttended,
     };
   }
 
@@ -95,6 +113,8 @@ class UserProfileModel {
       networkingVisible: networkingVisible,
       leaderboardHidden: leaderboardHidden,
       provider: provider,
+      year: year,
+      eventsAttended: eventsAttended,
     );
   }
 
@@ -165,6 +185,9 @@ class OrganizationModel {
   final String? address;
   final String? phone;
   final String? email;
+  final String? city;
+  final double? lat;
+  final double? lng;
 
   const OrganizationModel({
     this.id,
@@ -174,6 +197,9 @@ class OrganizationModel {
     this.address,
     this.phone,
     this.email,
+    this.city,
+    this.lat,
+    this.lng,
   });
 
   factory OrganizationModel.fromJson(Map<String, dynamic> json) {
@@ -187,6 +213,9 @@ class OrganizationModel {
       address: jsonString(json['address']),
       phone: jsonString(json['phone']),
       email: jsonString(json['email']),
+      city: jsonString(json['city']),
+      lat: jsonDouble(json['lat']),
+      lng: jsonDouble(json['lng']),
     );
   }
 
@@ -199,6 +228,9 @@ class OrganizationModel {
       'address': address,
       'phone': phone,
       'email': email,
+      if (city != null) 'city': city,
+      if (lat != null) 'lat': lat,
+      if (lng != null) 'lng': lng,
     };
   }
 
@@ -210,6 +242,9 @@ class OrganizationModel {
       address: address,
       phone: phone,
       email: email,
+      city: city,
+      lat: lat,
+      lng: lng,
     );
   }
 }

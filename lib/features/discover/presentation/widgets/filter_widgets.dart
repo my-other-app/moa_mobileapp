@@ -220,10 +220,22 @@ const _cityAliases = {
   'malappuram': 'malappuram',
 };
 
-/// The city a college is in, when its name or address names one we know.
+/// The city a college is in: from its point or city when sent, else when
+/// its name or address names one we know.
 DiscoverCity? collegeCity(Organization? college) {
   if (college == null) return null;
-  final text = '${college.name} ${college.address ?? ''}'.toLowerCase();
+  // The organisation's own place first, when the server sends it.
+  final lat = college.lat, lng = college.lng;
+  if (lat != null && lng != null) {
+    final near = nearestCity((lat: lat, lng: lng));
+    if (near != null) return near;
+  }
+  final city = college.city?.trim().toLowerCase() ?? '';
+  return (city.isEmpty ? null : _cityIn(city)) ??
+      _cityIn('${college.name} ${college.address ?? ''}'.toLowerCase());
+}
+
+DiscoverCity? _cityIn(String text) {
   for (final e in _cityAliases.entries) {
     if (RegExp('\\b${e.key}\\b').hasMatch(text)) {
       return discoverCities.where((c) => c.slug == e.value).firstOrNull;

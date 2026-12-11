@@ -45,4 +45,10 @@ void main() {
     expect(collegeCity(const Organization(id: 2, name: 'Model Engineering College', address: 'Ernakulam'))?.slug,
         'kochi');
   });
+
+  test('a college\'s own city or point wins over its name', () {
+    expect(collegeCity(const Organization(id: 3, name: 'Some College', city: 'Cochin'))?.slug, 'kochi');
+    expect(collegeCity(const Organization(id: 4, name: 'Kochi College', lat: 8.55, lng: 76.91))?.slug,
+        isNot('kochi'));
+  });
 }

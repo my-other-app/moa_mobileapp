@@ -37,6 +37,12 @@ class UserProfile extends Equatable {
   /// say.
   final String? provider;
 
+  /// Year of study (P1 "3rd year"); null when the server does not say.
+  final int? year;
+
+  /// Events they attended (P1's Events tile); null when not sent.
+  final int? eventsAttended;
+
   const UserProfile({
     required this.id,
     required this.fullName,
@@ -53,6 +59,8 @@ class UserProfile extends Equatable {
     this.networkingVisible,
     this.leaderboardHidden,
     this.provider,
+    this.year,
+    this.eventsAttended,
   });
 
   /// An account that signs in with an email and a password, so has a
@@ -87,6 +95,8 @@ class UserProfile extends Equatable {
         networkingVisible: networkingVisible,
         leaderboardHidden: leaderboardHidden,
         provider: provider,
+        year: year,
+        eventsAttended: eventsAttended,
       );
 
   UserProfile copyWith({
@@ -105,6 +115,8 @@ class UserProfile extends Equatable {
     bool? networkingVisible,
     bool? leaderboardHidden,
     String? provider,
+    int? year,
+    int? eventsAttended,
   }) {
     return UserProfile(
       id: id ?? this.id,
@@ -122,6 +134,8 @@ class UserProfile extends Equatable {
       networkingVisible: networkingVisible ?? this.networkingVisible,
       leaderboardHidden: leaderboardHidden ?? this.leaderboardHidden,
       provider: provider ?? this.provider,
+      year: year ?? this.year,
+      eventsAttended: eventsAttended ?? this.eventsAttended,
     );
   }
 
@@ -142,6 +156,8 @@ class UserProfile extends Equatable {
         networkingVisible,
         leaderboardHidden,
         provider,
+        year,
+        eventsAttended,
       ];
 }
 
@@ -154,6 +170,11 @@ class Organization extends Equatable {
   final String? phone;
   final String? email;
 
+  /// Where it is (optional; the place sheet's "Near CET · Trivandrum").
+  final String? city;
+  final double? lat;
+  final double? lng;
+
   const Organization({
     required this.id,
     required this.name,
@@ -161,10 +182,13 @@ class Organization extends Equatable {
     this.address,
     this.phone,
     this.email,
+    this.city,
+    this.lat,
+    this.lng,
   });
 
   @override
-  List<Object?> get props => [id, name, type, address, phone, email];
+  List<Object?> get props => [id, name, type, address, phone, email, city, lat, lng];
 }
 
 /// User avatar entity.
