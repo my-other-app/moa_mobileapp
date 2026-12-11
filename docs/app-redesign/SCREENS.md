@@ -7,7 +7,7 @@ Columns follow MASTER_PLAN.md's definition of done: **built** in the new design 
 
 Mark: ✓ done · ~ partly · blank = not yet. Frame IDs are the Figma node IDs (light / dark).
 
-Progress: 90 / 236 rows done in code (X1, X3, X4, X6, X7, X8, H0–H7, H1A, E1–E5, E5A, E7–E9, E11 light + dark, E6 as Razorpay's screen + our confirming page, Q13, E10, E12–E18, E1A, T1–T4, T6, T7). Means re-measured 14 Dec with DM Sans at opsz = size.
+Progress: 92 / 236 rows done in code (X1, X3, X4, X5, X6, X7, X8, H0–H7, H1A, E1–E5, E5A, E7–E9, E11 light + dark, E6 as Razorpay's screen + our confirming page, Q13, E10, E12–E18, E1A, T1–T4, T6, T7). Means re-measured 14 Dec with DM Sans at opsz = size.
 
 Masks (approved differences, `test/figma_refs/masks.txt`): the iOS status bar (system) and pictures (club logos, posters, which are data). The club post's 🔥 has no emoji font in flutter_test (a device draws it).
 H0: topic tiles masked whole (the art fills the tile; topic art is data), club card logos masked; the club cards' topic emoji (🚀 💡 🧑‍💻 🤖) are not masked and count in the mean.
@@ -94,8 +94,8 @@ X1: status bar, the five event posters, the six topic tiles whole (the art fills
 | X3 · Search results | dark | 522:20037 | 393x1114 | ✓ | ✓ | n/a | ✓ 1.85 | ✓ |  | ✓ |  |
 | X4 · Filters sheet | light | 522:20373 | 393x852 | ✓ showEventFilterSheet → FilterSheetView (Filters + "Showing N events", WHEN / PRICE / HOW / TOPIC chips, DISTANCE 5 / 25 / 50 km / region slider, RESET + SHOW N EVENTS) | ✓ the draft counted live on /discover/events; applies to Find events and Explore | ✓ 1.27 | n/a | ✓ | Q: topic multi-select (one topic today) | ✓ |  |
 | X4 · Filters sheet | dark | 522:20546 | 393x852 | ✓ | ✓ | n/a | ✓ 1.40 | ✓ |  | ✓ |  |
-| X5 · No results — relax filters | light | 522:20917 | 393x1173 |  |  |  | n/a |  | D3, G11 |  |  |
-| X5 · No results — relax filters | dark | 522:21118 | 393x1173 |  |  | n/a |  |  | D3, G11 |  |  |
+| X5 · No results — relax filters | light | 522:20917 | 393x1173 | ✓ FindEventsPage → NoResultsList (no toggle / Clear, 20 gaps, city chip, NOTHING MATCHES YET, the sentence, relax rows, NOTIFY ME, MEANWHILE, CLOSE MATCHES) | ✓ each relaxed filter counted on /discover/events (rows that find nothing hidden; D3 would save the calls); close matches = the words alone; notify POST /discover/saved-searches (404 → "Coming soon" until BATCH22/23) | ✓ 1.77 | n/a | ✓ |  | ✓ |  |
+| X5 · No results — relax filters | dark | 522:21118 | 393x1173 | ✓ | ✓ | n/a | ✓ 1.95 | ✓ |  | ✓ |  |
 | X6 · Calendar | light | 522:21156 | 393x1099 | ✓ FindEventsPage view=calendar (Calendar bar, month head + arrows, Mon-first grid with grey edge days, today outlined, picked lime, dots, legend, day head + rows) | ✓ /discover/calendar per month + /discover/events for the day | ✓ 1.57 | n/a | ✓ one month; day list keyset paged |  | ✓ |  |
 | X6 · Calendar | dark | 522:21477 | 393x1099 | ✓ | ✓ | n/a | ✓ 1.82 | ✓ |  | ✓ |  |
 | X7 · Topic — AI & ML | light | 524:21129 | 393x1607 | ✓ TopicPage (hero + glass back/share, TOPIC / name / about / numbers, FOLLOW TOPIC, UPCOMING 3 rows + See all N, CLUBS IN … rail + See all N, RELATED TOPICS, tab bar) | ✓ /discover/topics/{slug} + /discover/events + /discover/clubs; follow = the topic's interests into PATCH interests; share link | ✓ 1.83 | n/a | ✓ 3 events + 8 clubs, See all → paged lists | D4 optional (following) | ✓ |  |

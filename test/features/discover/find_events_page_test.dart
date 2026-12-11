@@ -1,4 +1,6 @@
+import 'package:dio/dio.dart';
 import 'package:finnet/core/design/widgets/moa_app_bar.dart';
+import 'package:finnet/features/discover/data/saved_search_api.dart';
 import 'package:finnet/core/error/either.dart';
 import 'package:finnet/features/auth/presentation/providers/auth_provider.dart';
 import 'package:finnet/features/discover/data/models/discover_models.dart';
@@ -29,6 +31,7 @@ Future<_Harness> _pump(
   String location = '/discover/events',
   FakeDiscoverRepository? repo,
   bool signedIn = false,
+  SavedSearchApi? savedSearches,
 }) async {
   tallScreen(tester);
   final r = repo ?? FakeDiscoverRepository();
@@ -57,11 +60,24 @@ Future<_Harness> _pump(
       // Signed out unless a test says otherwise: these screens need no one.
       isAuthenticatedProvider.overrideWithValue(signedIn),
       topicDirectoryProvider.overrideWith((ref) => Stream.value(catalogue)),
+      if (savedSearches != null) savedSearchApiProvider.overrideWithValue(savedSearches),
     ],
     child: MaterialApp.router(routerConfig: router),
   ));
   await settle(tester);
   return _Harness(r, router, went);
+}
+
+class _FakeSavedSearches extends SavedSearchApi {
+  _FakeSavedSearches(this.outcome) : super(Dio());
+  final SavedSearchOutcome outcome;
+  final asked = <EventFilters>[];
+
+  @override
+  Future<SavedSearchOutcome> create(EventFilters filters) async {
+    asked.add(filters);
+    return outcome;
+  }
 }
 
 EventFilters _last(FakeDiscoverRepository repo) => repo.eventCalls.last.$1;
@@ -216,7 +232,7 @@ void main() {
     final f = _last(h.repo);
     expect(f.place, DiscoverPlace.near);
     expect(f.eventsQuery()['radius_km'], 25);
-    expect(find.text('Near Thiruvananthapuram'), findsOneWidget);
+    expect(find.text('Thiruvananthapuram'), findsOneWidget);
 
     await tester.tap(find.byKey(const ValueKey('discover-where')));
     await settle(tester);
@@ -265,7 +281,8 @@ void main() {
   testWidgets('a city picked in Find events: the list is near it',
       (tester) async {
     final h = await _pump(tester, location: '/discover/events?near=1');
-    expect(find.text('Near Thiruvananthapuram'), findsOneWidget);
+    // The chip names the city alone (X5).
+    expect(find.text('Thiruvananthapuram'), findsOneWidget);
 
     await tester.tap(find.byKey(const ValueKey('discover-where')));
     await settle(tester);
@@ -274,22 +291,54 @@ void main() {
 
     expect(_last(h.repo).place, DiscoverPlace.near);
     expect(h.repo.eventAts.last, (lat: 9.982, lng: 76.3));
-    expect(find.text('Near Kochi'), findsOneWidget);
+    expect(find.text('Kochi'), findsOneWidget);
   });
 
-  testWidgets('nothing matches: a way to clear the filters', (tester) async {
+  testWidgets('nothing matches (X5): the ways to widen it, counted; a tap widens',
+      (tester) async {
     final repo = FakeDiscoverRepository()
       ..onEvents = (f, __) => Either.right(parseEventResults(eventsPage(
-          f.activeCount > 0 ? const [] : [eventCard(1, name: 'Hack Night')])));
+          f.price != null
+              ? const []
+              : f.q.isEmpty
+                  ? [eventCard(1, name: 'Hack Night'), eventCard(2, name: 'Design Jam')]
+                  : [eventCard(1, name: 'Hack Night')])));
     final h = await _pump(tester,
-        repo: repo, location: '/discover/events?price=paid');
+        repo: repo, location: '/discover/events?q=robotics%20hackathon&price=paid');
 
-    expect(find.byKey(const ValueKey('discover-events-empty')), findsOneWidget);
-    await tester.tap(find.text('Clear search and filters'));
+    expect(find.byKey(const ValueKey('discover-no-results')), findsOneWidget);
+    expect(find.text('NOTHING MATCHES YET'), findsOneWidget);
+    expect(find.text('No robotics hackathons that are paid. Try widening one of these:'), findsOneWidget);
+    // No toggle and no Clear link here.
+    expect(find.text('EVENTS'), findsNothing);
+    expect(find.byKey(const ValueKey('discover-clear')), findsNothing);
+    expect(find.text('Any price'), findsOneWidget);
+    expect(find.text('1 event'), findsOneWidget);
+    // Close matches: the words alone.
+    expect(find.text('MEANWHILE, CLOSE MATCHES'), findsOneWidget);
+    expect(find.byKey(const ValueKey('discover-close-1')), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('discover-relax-price')));
     await settle(tester);
-
     expect(_last(h.repo).price, isNull);
-    expect(find.text('Hack Night'), findsOneWidget);
+    expect(_last(h.repo).q, 'robotics hackathon');
+    expect(find.byKey(const ValueKey('discover-no-results')), findsNothing);
+  });
+
+  testWidgets('nothing matches: notify me asks a signed-out person to sign in; '
+      'a server without alerts says coming soon', (tester) async {
+    final repo = FakeDiscoverRepository()
+      ..onEvents = (f, __) => Either.right(parseEventResults(eventsPage(const [])));
+    final api = _FakeSavedSearches(SavedSearchOutcome.comingSoon);
+    await _pump(tester, repo: repo, location: '/discover/events?price=free', signedIn: true, savedSearches: api);
+
+    // Widening finds nothing either: no rows, another sentence.
+    expect(find.byKey(const ValueKey('discover-relax-price')), findsNothing);
+    expect(find.text('No events that are free. Try other words, or come back soon.'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('discover-notify')));
+    await settle(tester);
+    expect(api.asked.single.price, EventPrice.free);
+    expect(find.text('Coming soon'), findsOneWidget);
   });
 
   testWidgets('offline with nothing saved: an error and a retry',

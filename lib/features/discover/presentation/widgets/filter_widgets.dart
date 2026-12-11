@@ -55,8 +55,12 @@ class WherePill extends ConsumerWidget {
   /// The redesign's look (X3): a chip, lime with a check when near.
   final bool moa;
 
-  String get _label =>
-      place == DiscoverPlace.near ? nearLabel(where) : 'Everywhere';
+  String get _label {
+    if (place != DiscoverPlace.near) return 'Everywhere';
+    // The redesign's chip names the city alone (X5 "Kochi").
+    final city = where.city?.trim() ?? '';
+    return moa && city.isNotEmpty ? city : nearLabel(where);
+  }
 
   Future<void> _open(BuildContext context, WidgetRef ref) async {
     final picked = await showWhereSheet(context, where: where, place: place);

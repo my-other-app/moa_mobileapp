@@ -10,6 +10,7 @@ import 'package:finnet/features/auth/presentation/providers/auth_provider.dart';
 import 'package:finnet/features/auth/presentation/sign_in_gate.dart';
 import 'package:finnet/features/discover/presentation/redesign/discover_event_row.dart';
 import 'package:finnet/features/discover/presentation/redesign/find_events_view.dart';
+import 'package:finnet/features/discover/presentation/redesign/no_results_list.dart';
 import 'package:finnet/features/network/data/network_api.dart';
 import 'package:finnet/features/network/domain/network.dart';
 import 'package:finnet/features/network/domain/network_links.dart';
@@ -134,6 +135,10 @@ class _FindEventsPageState extends ConsumerState<FindEventsPage> {
     String tab(String label, int? n) => n == null ? label : '$label · ${formatCount(n)}';
     final near = _filters.isNear && !unplaced;
     final keys = _filters.activeKeys;
+    // X5: a search that found nothing drops the toggle and the Clear link,
+    // and sits 20 apart.
+    final noResults = !_calendar && isNoResults(_filters, state);
+    final gap = noResults ? MoaSpace.s20 : MoaSpace.s16;
 
     return MoaThemeScope(
       child: Builder(builder: (context) {
@@ -171,7 +176,7 @@ class _FindEventsPageState extends ConsumerState<FindEventsPage> {
                     ),
                   ),
                 ),
-              if (!_calendar) ...[
+              if (!_calendar && !noResults) ...[
                 const SizedBox(height: MoaSpace.s16),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: MoaSpace.s16),
@@ -187,7 +192,7 @@ class _FindEventsPageState extends ConsumerState<FindEventsPage> {
                 ),
               ],
               if (near || keys.isNotEmpty) ...[
-                const SizedBox(height: MoaSpace.s16),
+                SizedBox(height: gap),
                 MoaRail(
                   key: const ValueKey('discover-active-filters'),
                   height: 38,
@@ -207,10 +212,11 @@ class _FindEventsPageState extends ConsumerState<FindEventsPage> {
                         selected: true,
                         onTap: () => _apply(_filters.without(key)),
                       ),
-                    MoaClearLink(
-                      key: const ValueKey('discover-clear'),
-                      onTap: () => _apply(EventFilters(q: _filters.q, sort: _filters.sort)),
-                    ),
+                    if (!noResults)
+                      MoaClearLink(
+                        key: const ValueKey('discover-clear'),
+                        onTap: () => _apply(EventFilters(q: _filters.q, sort: _filters.sort)),
+                      ),
                   ],
                 ),
               ],
@@ -219,7 +225,7 @@ class _FindEventsPageState extends ConsumerState<FindEventsPage> {
                 interest: _filters.interest,
                 onChanged: (id) => _apply(_filters.copyWith(interest: id)),
               ),
-              if (!_calendar || near || keys.isNotEmpty) const SizedBox(height: MoaSpace.s16),
+              if (!_calendar || near || keys.isNotEmpty) SizedBox(height: gap),
               Expanded(
                 child: _calendar
                     ? DiscoverCalendarView(
@@ -235,9 +241,9 @@ class _FindEventsPageState extends ConsumerState<FindEventsPage> {
                       )
                     : _Results(
                         filters: _filters,
+                        names: names,
                         state: state,
                         onChanged: _apply,
-                        onClear: () => _apply(EventFilters(place: _filters.place)),
                       ),
               ),
             ]),
@@ -310,18 +316,25 @@ class _InterestChips extends StatelessWidget {
   }
 }
 
+/// Nothing found for a search with words or filters (X5's layout).
+bool isNoResults(EventFilters filters, EventSearchState state) =>
+    !state.isLoading &&
+    state.error == null &&
+    state.items.isEmpty &&
+    (filters.activeCount > 0 || filters.q.isNotEmpty);
+
 class _Results extends ConsumerWidget {
   const _Results({
     required this.filters,
+    required this.names,
     required this.state,
     required this.onChanged,
-    required this.onClear,
   });
 
   final EventFilters filters;
+  final FilterNames names;
   final EventSearchState state;
   final ValueChanged<EventFilters> onChanged;
-  final VoidCallback onClear;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -348,13 +361,19 @@ class _Results extends ConsumerWidget {
     final where = state.meta?.where ?? DiscoverWhere.unknown;
     // Near, and the server knew where: the list is about that place.
     final near = filters.isNear && where.isPlaced;
+    if (state.items.isEmpty && narrowed) {
+      return AppRefresh(
+        onRefresh: notifier.refresh,
+        child: NoResultsList(filters: filters, names: names, where: where, onChanged: onChanged),
+      );
+    }
     if (state.items.isEmpty) {
       return AppRefresh(
         onRefresh: notifier.refresh,
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
           children: [
-            if (near && !narrowed)
+            if (near)
               DiscoverEmpty(
                 key: const ValueKey('discover-events-empty'),
                 title: 'Nothing ${nearPhrase(where)} yet',
@@ -366,12 +385,10 @@ class _Results extends ConsumerWidget {
             else
               DiscoverEmpty(
                 key: const ValueKey('discover-events-empty'),
-                title: 'No events match',
-                message: narrowed
-                    ? 'Try another day, a wider distance or fewer filters.'
-                    : 'Nothing is listed here yet. Clubs add new events all the time.',
-                actionLabel: narrowed ? 'Clear search and filters' : 'Browse clubs',
-                onAction: narrowed ? onClear : () => context.push(clubsDirectoryLocation()),
+                title: 'No events yet',
+                message: 'Nothing is listed here yet. Clubs add new events all the time.',
+                actionLabel: 'Browse clubs',
+                onAction: () => context.push(clubsDirectoryLocation()),
               ),
           ],
         ),
