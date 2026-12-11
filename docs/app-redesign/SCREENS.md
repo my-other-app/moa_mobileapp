@@ -7,7 +7,7 @@ Columns follow MASTER_PLAN.md's definition of done: **built** in the new design 
 
 Mark: ✓ done · ~ partly · blank = not yet. Frame IDs are the Figma node IDs (light / dark).
 
-Progress: 100 / 236 rows done in code (P1, P2, X1–X9 (all of explore), X6, X7, X8, H0–H7, H1A, E1–E5, E5A, E7–E9, E11 light + dark, E6 as Razorpay's screen + our confirming page, Q13, E10, E12–E18, E1A, T1–T4, T6, T7). Means re-measured 14 Dec with DM Sans at opsz = size.
+Progress: 102 / 236 rows done in code (P1–P3, X1–X9 (all of explore), X6, X7, X8, H0–H7, H1A, E1–E5, E5A, E7–E9, E11 light + dark, E6 as Razorpay's screen + our confirming page, Q13, E10, E12–E18, E1A, T1–T4, T6, T7). Means re-measured 14 Dec with DM Sans at opsz = size.
 
 Masks (approved differences, `test/figma_refs/masks.txt`): the iOS status bar (system) and pictures (club logos, posters, which are data). The club post's 🔥 has no emoji font in flutter_test (a device draws it).
 H0: topic tiles masked whole (the art fills the tile; topic art is data), club card logos masked; the club cards' topic emoji (🚀 💡 🧑‍💻 🤖) are not masked and count in the mean.
@@ -29,6 +29,7 @@ X7: status bar, the hero (topic art is data; the glass buttons sit on it), poste
 X8: status bar, the two club logos. MoaAppBar `balanced: false` (Figma's bar has no right slot: the title centres after the back button).
 X1: status bar, the five event posters, the six topic tiles whole (the art fills each tile; topic art is data, as H0).
 P2: status bar, gesture bar, avatar art; the Year of study field's top strip under the drawing's last row (approved: P1 shows the year, P2 needs a control; owner question). The college clear × (approved: the college is optional; masked).
+P3: status bar, gesture bar, each chip's emoji (approved: drawn in a fixed 14 px box). Onboarding keeps the old picker until O7.
 P1: status bar, the avatar art (data), the three tile emoji and the five interest emoji (approved: emoji drawn in a fixed 13 px box, one font size, as Figma's advance).
 
 
@@ -241,8 +242,8 @@ P1: status bar, the avatar art (data), the three tile emoji and the five interes
 | P1 · Profile | dark | 563:29680 | 393x1075 | ✓ | ✓ | n/a | ✓ 1.89 | ✓ | B23 | ✓ |  |
 | P2 · Edit profile | light | 563:29756 | 393x852 | ✓ EditProfilePage (picture + CHANGE, Name, College + clear ×, WhatsApp masked until tapped, Email read-only with sign-in helper, Edit interests row, Year of study below, sticky SAVE CHANGES) | ✓ POST /user/profile/update (full_name, whatsapp, org_id, year when changed: 0 clears) | ✓ 1.11 | n/a | n/a | B23 year | ✓ |  |
 | P2 · Edit profile | dark | 563:29919 | 393x852 | ✓ | ✓ | n/a | ✓ 1.45 | n/a | B23 year | ✓ |  |
-| P3 · Edit interests | light | 563:29945 | 393x865 |  |  |  | n/a |  |  |  |  |
-| P3 · Edit interests | dark | 563:30106 | 393x865 |  |  | n/a |  |  |  |  |  |
+| P3 · Edit interests | light | 563:29945 | 393x865 | ✓ InterestsSelectionPage from Profile (WHAT ARE YOU INTO?, a chip group per topic with emoji, N selected + line, SAVE; ≥3, ≤5) | ✓ /interests/list + POST /user/interests/select | ✓ 1.62 | n/a | n/a | — | ✓ |  |
+| P3 · Edit interests | dark | 563:30106 | 393x865 | ✓ | ✓ | n/a | ✓ 1.77 | n/a | — | ✓ |  |
 | P4 · Public profile & privacy | light | 563:30150 | 393x875 |  |  |  | n/a |  | D15 |  |  |
 | P4 · Public profile & privacy | dark | 563:30285 | 393x875 |  |  | n/a |  |  | D15 |  |  |
 | P5 · Badges | light | 563:30350 | 393x884 |  |  |  | n/a |  |  |  |  |

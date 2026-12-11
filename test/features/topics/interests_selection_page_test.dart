@@ -4,6 +4,8 @@ import 'package:finnet/core/themes/app_colors.dart';
 import 'package:finnet/features/auth/presentation/pages/interests_selection_page.dart';
 import 'package:finnet/features/profile/data/repositories/profile_repository_impl.dart';
 import 'package:finnet/features/profile/domain/entities/profile_entity.dart';
+import 'package:finnet/core/design/widgets/moa_button.dart';
+import 'package:finnet/core/design/widgets/moa_chip.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -83,52 +85,27 @@ void main() {
   });
 
   testWidgets(
-      'the Interests design: the headline, one section per topic with its '
-      'emoji, emoji chips, CONTINUE at the bottom', (tester) async {
+      'from Profile (P3): WHAT ARE YOU INTO?, a group per topic, emoji chips, '
+      'the count and SAVE in the foot', (tester) async {
     api.on('GET', '/interests/list', contractListBody);
     await _pump(tester,
         onboarding: false, chosen: const [Interest(id: 6, name: 'Coding')]);
 
     expect(find.text('INTERESTS'), findsOneWidget);
-    expect(
-        find.text('SPILL THE TEA ON YOUR VIBES AND INTERESTS'), findsOneWidget);
-    expect(find.text('Choose up to 5 vibes that speak to you'), findsOneWidget);
-
-    // Sections in the server's sort_order (it sent Arts first), each
-    // headed by its topic's emoji and name.
-    final dev = find.byKey(const ValueKey('topic-header-development'));
-    final arts = find.byKey(const ValueKey('topic-header-arts'));
-    expect(tester.getTopLeft(dev).dy, lessThan(tester.getTopLeft(arts).dy));
-    for (final (header, emoji) in [(dev, '💻'), (arts, '🎭')]) {
-      final row = find.ancestor(of: header, matching: find.byType(Row)).first;
-      expect(
-          find.descendant(of: row, matching: find.text(emoji)), findsOneWidget);
-    }
+    expect(find.text('What are you into?'), findsOneWidget);
+    expect(find.text('We use these to pick events for “For you”. Choose at least 3.'), findsOneWidget);
 
     // Each chip its emoji: the server's, else the app's for its slug.
     for (final (id, emoji) in [(3, '🌐'), (6, '💻'), (15, '📸'), (16, '🎵')]) {
-      expect(find.descendant(of: _chip(id), matching: find.text(emoji)),
-          findsOneWidget,
-          reason: 'interest $id');
+      expect(find.descendant(of: _chip(id), matching: find.text(emoji)), findsOneWidget, reason: 'interest $id');
     }
+    expect(tester.widget<MoaChip>(_chip(6)).selected, isTrue);
+    expect(tester.widget<MoaChip>(_chip(3)).selected, isFalse);
 
-    // Chosen: the app's yellow with a thin ink edge; not chosen, as in the
-    // owner's design, just the emoji and the name: no fill, no edge.
-    expect(_pill(tester, 6).color, AppColors.paleYellow);
-    expect((_pill(tester, 6).border! as Border).top.color, AppColors.ink);
-    expect(_pill(tester, 3).color, Colors.transparent);
-    expect((_pill(tester, 3).border! as Border).top.color, Colors.transparent);
-
-    // CONTINUE, the full width, below the list.
-    final button = find.byKey(const ValueKey('interests-continue'));
-    expect(find.descendant(of: button, matching: find.text('CONTINUE')),
-        findsOneWidget);
-    expect(tester.getSize(button).width,
-        tester.view.physicalSize.width / tester.view.devicePixelRatio - 32);
-    expect(
-        tester.getTopLeft(button).dy,
-        greaterThan(
-            tester.getBottomLeft(find.byType(SingleChildScrollView)).dy - 1));
+    expect(find.text('1 selected'), findsOneWidget);
+    expect(find.text('Pick 2 more'), findsOneWidget);
+    // Fewer than three: nothing to save yet.
+    expect(tester.widget<MoaButton>(find.byKey(const ValueKey('interests-continue'))).onPressed, isNull);
   });
 
   testWidgets('in onboarding the chips sit plain on the yellow',
@@ -145,13 +122,16 @@ void main() {
     api
       ..on('GET', '/interests/list', contractListBody)
       ..on('POST', '/user/interests/select', {'id': 1});
-    await _pump(tester,
-        onboarding: false, chosen: const [Interest(id: 6, name: 'Coding')]);
+    await _pump(tester, onboarding: false, chosen: const [
+      Interest(id: 6, name: 'Coding'),
+      Interest(id: 3, name: 'Web'),
+    ]);
 
-    expect(find.text('1 of 5 selected'), findsOneWidget);
+    expect(find.text('2 selected'), findsOneWidget);
 
     await tester.tap(_chip(15));
     await _settle(tester);
+    expect(find.text('3 selected'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('interests-continue')));
     await _settle(tester);
 
@@ -159,7 +139,7 @@ void main() {
     final body = sent.data is String
         ? jsonDecode(sent.data as String)
         : sent.data as Map<String, dynamic>;
-    expect(body['interest_ids'], [6, 15]);
+    expect(body['interest_ids'], [6, 3, 15]);
     // From Edit Profile it goes back.
     expect(find.text('edit profile'), findsOneWidget);
   });
@@ -213,7 +193,7 @@ void main() {
     await _settle(tester);
 
     expect(find.text('5 of 5 selected'), findsOneWidget);
-    expect(find.textContaining('up to 5 interests'), findsOneWidget);
+    expect(find.textContaining('remove one to add another'), findsOneWidget);
   });
 
   testWidgets('a failed load offers a retry that loads again', (tester) async {

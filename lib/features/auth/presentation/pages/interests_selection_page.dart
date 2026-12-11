@@ -11,6 +11,11 @@ import 'package:finnet/features/topics/presentation/providers/topics_provider.da
 import 'package:finnet/features/topics/presentation/widgets/topic_interest_picker.dart';
 import 'package:finnet/shared/widgets/error_view.dart';
 import 'package:finnet/shared/widgets/app_spinner.dart';
+import 'package:finnet/core/design/moa_theme.dart';
+import 'package:finnet/features/profile/presentation/redesign/edit_interests_view.dart';
+import 'package:finnet/features/topics/domain/entities/topic.dart';
+import 'package:finnet/features/topics/domain/topic_emoji.dart';
+import 'package:finnet/features/topics/domain/topic_rules.dart';
 
 /// The most interests a person picks.
 const maxInterests = 5;
@@ -70,8 +75,7 @@ class _InterestsSelectionPageState
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(const SnackBar(
-        content: Text('You can choose up to $maxInterests interests. '
-            'Deselect one to pick another.'),
+        content: Text('That’s $maxInterests — remove one to add another'),
       ));
   }
 
@@ -130,9 +134,62 @@ class _InterestsSelectionPageState
     }
   }
 
+  /// From Profile (Figma P3): the redesigned page. Onboarding keeps its own
+  /// look until O7.
+  Widget _buildEdit(BuildContext context, AsyncValue<List<Topic>> catalogue) {
+    final topics = catalogue.valueOrNull;
+    InterestChoice choice(Interest i) {
+      final on = _selected.contains(i.id);
+      return (
+        emoji: i.emoji ?? '',
+        label: i.name,
+        selected: on,
+        key: ValueKey('interest-chip-${i.id}'),
+        onTap: () => !on && _selected.length >= maxInterests ? _limitReached() : _toggle(i),
+      );
+    }
+
+    final groups = <InterestGroup>[];
+    if (topics != null && topicsWorthShowing(topics)) {
+      for (final t in topics) {
+        if (t.interests.isEmpty) continue;
+        groups.add((title: t.label, choices: [for (final i in t.interests) choice(i)]));
+      }
+    } else if (topics != null) {
+      groups.add((title: 'Interests', choices: [for (final i in interestsOf(topics)) choice(i)]));
+    }
+    return MoaThemeScope(
+      child: Builder(
+        builder: (context) => Scaffold(
+          backgroundColor: context.moa.bg,
+          body: SafeArea(
+            bottom: false,
+            child: EditInterestsView(
+              groups: groups,
+              count: _selected.length,
+              saving: isLoading,
+              saveKey: const ValueKey('interests-continue'),
+              onSave: _submitInterests,
+              body: catalogue.when(
+                data: (_) => null,
+                loading: () => const Padding(padding: EdgeInsets.all(48), child: Center(child: AppSpinner())),
+                error: (_, __) => ErrorView(
+                  message: 'Could not load interests.',
+                  compact: true,
+                  onRetry: () => ref.invalidate(topicCatalogueProvider),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final catalogue = ref.watch(topicCatalogueProvider);
+    if (!widget.isOnboarding) return _buildEdit(context, catalogue);
 
     return Scaffold(
       backgroundColor:

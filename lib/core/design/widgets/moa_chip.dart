@@ -16,9 +16,14 @@ class MoaChip extends StatelessWidget {
     this.onTap,
     this.enabled = true,
     this.debugState,
+    this.emoji,
   });
 
   final String label;
+
+  /// Drawn before the label in a box one font size wide (Figma's emoji
+  /// advance), so the chip is as wide whatever emoji font a phone has.
+  final String? emoji;
   final bool selected;
   final String? count;
   final VoidCallback? onTap;
@@ -45,8 +50,17 @@ class MoaChip extends StatelessWidget {
             MoaIcon(MoaIcons.check, size: 16, color: c.onAccent),
             const SizedBox(width: MoaSpace.s6),
           ],
+          if (emoji != null && emoji!.isNotEmpty)
+            SizedBox(
+              width: MoaType.chipLabel.fontSize,
+              child: OverflowBox(
+                maxWidth: double.infinity,
+                child: Text(emoji!, maxLines: 1, softWrap: false, style: MoaType.chipLabel.copyWith(color: fg)),
+              ),
+            ),
           // Figma hugs the label to whole pixels.
-          MoaHugText(label, style: MoaType.chipLabel.copyWith(color: fg)),
+          MoaHugText(emoji != null && emoji!.isNotEmpty ? ' $label' : label,
+              style: MoaType.chipLabel.copyWith(color: fg)),
           if (count != null) ...[
             const SizedBox(width: MoaSpace.s6),
             Text(count!, style: MoaType.chipCount.copyWith(color: c.muted)),
