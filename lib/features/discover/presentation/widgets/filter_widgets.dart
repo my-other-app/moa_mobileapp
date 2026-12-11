@@ -1,5 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:finnet/core/design/moa_theme.dart';
 import 'package:finnet/core/design/widgets/moa_chip.dart';
+import 'package:finnet/core/design/widgets/moa_icon.dart';
+import 'package:finnet/core/design/widgets/moa_sheet.dart';
+import 'package:finnet/features/discover/presentation/pages/clubs_directory_page.dart' show collegeShortName;
+import 'package:finnet/features/discover/presentation/redesign/location_sheet_view.dart';
+import 'package:finnet/features/profile/presentation/providers/profile_provider.dart';
+import 'package:finnet/features/auth/presentation/providers/auth_provider.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:finnet/core/themes/app_colors.dart';
 import 'package:finnet/features/discover/domain/discover_cities.dart';
@@ -46,11 +53,19 @@ class WherePill extends ConsumerWidget {
     required this.place,
     required this.onChanged,
     this.moa = false,
+    this.onOnline,
+    this.online = false,
   });
 
   final DiscoverWhere where;
   final DiscoverPlace place;
   final ValueChanged<DiscoverPlace> onChanged;
+
+  /// X9's "Online only" (Find events): offered when given.
+  final VoidCallback? onOnline;
+
+  /// The list is online events only now.
+  final bool online;
 
   /// The redesign's look (X3): a chip, lime with a check when near.
   final bool moa;
@@ -63,11 +78,15 @@ class WherePill extends ConsumerWidget {
   }
 
   Future<void> _open(BuildContext context, WidgetRef ref) async {
-    final picked = await showWhereSheet(context, where: where, place: place);
+    final college = ref.read(isAuthenticatedProvider) ? ref.read(profileProvider).profile?.organization : null;
+    final picked = await showWhereSheet(context,
+        where: where, place: place, college: college, offerOnline: onOnline != null, online: online);
     final places = ref.read(discoverPlaceProvider.notifier);
     switch (picked) {
       case null:
         return;
+      case OnlinePick():
+        onOnline?.call();
       case PlacePick(:final place):
         if (place != this.place) onChanged(place);
       case CityPick(:final city):
@@ -157,114 +176,187 @@ class GuessAgainPick extends WherePick {
   const GuessAgainPick();
 }
 
-/// Near the place, or everywhere; or another place: a city, or the
-/// connection's guess again.
+/// Online events only (X9's "Online only"): the list's format, everywhere.
+class OnlinePick extends WherePick {
+  const OnlinePick();
+}
+
+/// Old and local names of the cities, as a college's name or address may
+/// spell them.
+const _cityAliases = {
+  'trivandrum': 'thiruvananthapuram',
+  'thiruvananthapuram': 'thiruvananthapuram',
+  'cochin': 'kochi',
+  'ernakulam': 'kochi',
+  'kochi': 'kochi',
+  'calicut': 'kozhikode',
+  'kozhikode': 'kozhikode',
+  'trichur': 'thrissur',
+  'thrissur': 'thrissur',
+  'quilon': 'kollam',
+  'kollam': 'kollam',
+  'alleppey': 'alappuzha',
+  'alappuzha': 'alappuzha',
+  'palghat': 'palakkad',
+  'palakkad': 'palakkad',
+  'kannur': 'kannur',
+  'cannanore': 'kannur',
+  'kottayam': 'kottayam',
+  'malappuram': 'malappuram',
+};
+
+/// The city a college is in, when its name or address names one we know.
+DiscoverCity? collegeCity(Organization? college) {
+  if (college == null) return null;
+  final text = '${college.name} ${college.address ?? ''}'.toLowerCase();
+  for (final e in _cityAliases.entries) {
+    if (RegExp('\\b${e.key}\\b').hasMatch(text)) {
+      return discoverCities.where((c) => c.slug == e.value).firstOrNull;
+    }
+  }
+  for (final c in discoverCities) {
+    if (text.contains(c.name.toLowerCase())) return c;
+  }
+  return null;
+}
+
+/// One row of the place sheet and what choosing it means.
+typedef WhereChoice = ({String id, MoaIcons icon, String title, String detail, WherePick pick});
+
+/// X9's rows, in order: the person's college (when its city is known), the
+/// place the app keeps when it is not one of the cities, three cities (the
+/// place's own, then the region's), everywhere in the region, online only
+/// ([offerOnline]), then the other cities. Per-place counts wait on the backend (D2): the details say
+/// what a row is instead.
+List<WhereChoice> whereChoices(DiscoverWhere where, {Organization? college, bool offerOnline = false}) {
+  final region = (where.region?.trim().isNotEmpty ?? false) ? where.region!.trim() : 'Kerala';
+  final home = collegeCity(college);
+  final city = where.city?.trim() ?? '';
+  final known = discoverCities.any((c) => c.name.toLowerCase() == city.toLowerCase());
+  WhereChoice cityRow(DiscoverCity c) =>
+      (id: 'city-${c.slug}', icon: MoaIcons.mapPin, title: c.name, detail: c.state, pick: CityPick(c));
+  // The place's own city first, then the region's, then the rest; three
+  // before "Everywhere" as Figma shows, the others after it.
+  final cities = [
+    for (final c in discoverCities)
+      if (c != home && c.name.toLowerCase() == city.toLowerCase()) c,
+    for (final c in discoverCities)
+      if (c != home && c.name.toLowerCase() != city.toLowerCase() && c.state == region) c,
+    for (final c in discoverCities)
+      if (c != home && c.name.toLowerCase() != city.toLowerCase() && c.state != region) c,
+  ];
+  return [
+    if (home != null)
+      (
+        id: 'college',
+        icon: MoaIcons.graduationCap,
+        title: 'Near ${collegeShortName(college!.name)} · ${home.name}',
+        detail: 'Your college',
+        pick: CityPick(home),
+      ),
+    if (where.isPlaced && city.isNotEmpty && !known)
+      (id: 'near', icon: MoaIcons.mapPin, title: 'Near $city', detail: 'Where we think you are', pick: const PlacePick(DiscoverPlace.near)),
+    for (final c in cities.take(3)) cityRow(c),
+    (
+      id: 'everywhere',
+      icon: MoaIcons.globe,
+      title: 'Everywhere in $region',
+      detail: 'Every event, wherever it is',
+      pick: const PlacePick(DiscoverPlace.everywhere),
+    ),
+    if (offerOnline)
+      (id: 'online', icon: MoaIcons.video, title: 'Online only', detail: 'Join from anywhere', pick: const OnlinePick()),
+    for (final c in cities.skip(3)) cityRow(c),
+  ];
+}
+
+/// Which row stands for what the list is about now.
+String whereChosen(List<WhereChoice> choices, DiscoverWhere where, DiscoverPlace place, {bool online = false}) {
+  bool has(String id) => choices.any((c) => c.id == id);
+  if (online && has('online')) return 'online';
+  if (place == DiscoverPlace.everywhere) return 'everywhere';
+  final city = where.city?.trim().toLowerCase() ?? '';
+  for (final c in choices) {
+    if (c.pick case CityPick(city: final dc) when dc.name.toLowerCase() == city) return c.id;
+  }
+  return has('near') ? 'near' : '';
+}
+
+/// The place sheet (Figma X9): "Use my current location" asks the
+/// connection to guess again at once (the app does not ask for the phone's
+/// location: owner question); a row is chosen, DONE applies it.
 Future<WherePick?> showWhereSheet(
   BuildContext context, {
   required DiscoverWhere where,
   required DiscoverPlace place,
+  Organization? college,
+  bool offerOnline = false,
+  bool online = false,
 }) {
-  final picked = where.source == WhereSource.picked;
   return showModalBottomSheet<WherePick>(
     context: context,
-    backgroundColor: Colors.white,
-    showDragHandle: true,
     isScrollControlled: true,
-    builder: (context) => DraggableScrollableSheet(
-      expand: false,
-      initialChildSize: 0.6,
-      minChildSize: 0.4,
-      maxChildSize: 0.9,
-      builder: (context, scroll) => SafeArea(
-        child: ListView(
-          key: const ValueKey('discover-where-sheet'),
-          controller: scroll,
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-          children: [
-            const Text('WHERE',
-                style: TextStyle(fontSize: 24, fontFamily: 'BebasNeue')),
-            const SizedBox(height: 4),
-            Text(where.explanation,
-                style: TextStyle(fontSize: 13, color: Colors.grey.shade700)),
-            const SizedBox(height: 8),
-            _PlaceOption(
-              key: const ValueKey('discover-where-near'),
-              icon: Icons.near_me_outlined,
-              label: nearLabel(where),
-              detail: 'Closest first when sorted by distance',
-              selected: place == DiscoverPlace.near,
-              onTap: () => Navigator.of(context)
-                  .pop(const PlacePick(DiscoverPlace.near)),
-            ),
-            _PlaceOption(
-              key: const ValueKey('discover-where-everywhere'),
-              icon: Icons.public,
-              label: 'Everywhere',
-              detail: 'Every event and club, wherever it is',
-              selected: place == DiscoverPlace.everywhere,
-              onTap: () => Navigator.of(context)
-                  .pop(const PlacePick(DiscoverPlace.everywhere)),
-            ),
-            _PlaceOption(
-              key: const ValueKey('discover-where-guess'),
-              icon: Icons.wifi_find_outlined,
-              label: picked
-                  ? "Use my connection's guess"
-                  : 'Guess again from my connection',
-              detail: picked
-                  ? 'Instead of the city you picked'
-                  : "If you've moved, or the guess is wrong",
-              selected: false,
-              onTap: () => Navigator.of(context).pop(const GuessAgainPick()),
-            ),
-            const Padding(
-              padding: EdgeInsets.only(top: 16, bottom: 4),
-              child: Text('OR PICK A CITY',
-                  style: TextStyle(fontSize: 20, fontFamily: 'BebasNeue')),
-            ),
-            for (final city in discoverCities)
-              _PlaceOption(
-                key: ValueKey('discover-where-city-${city.slug}'),
-                icon: Icons.location_city_outlined,
-                label: city.name,
-                detail: city.state,
-                selected: picked && where.city == city.name,
-                onTap: () => Navigator.of(context).pop(CityPick(city)),
-              ),
-          ],
-        ),
-      ),
+    useSafeArea: false,
+    backgroundColor: Colors.transparent,
+    barrierColor: moaSheetScrim,
+    builder: (sheetContext) => Padding(
+      // Figma's sheet starts 184 px down a 852 px phone.
+      padding: EdgeInsets.only(top: MediaQuery.paddingOf(sheetContext).top + 130),
+      child: _WhereSheet(where: where, place: place, college: college, offerOnline: offerOnline, online: online),
     ),
   );
 }
 
-class _PlaceOption extends StatelessWidget {
-  const _PlaceOption({
-    super.key,
-    required this.icon,
-    required this.label,
-    required this.detail,
-    required this.selected,
-    required this.onTap,
+class _WhereSheet extends StatefulWidget {
+  const _WhereSheet({
+    required this.where,
+    required this.place,
+    required this.college,
+    required this.offerOnline,
+    required this.online,
   });
 
-  final IconData icon;
-  final String label;
-  final String detail;
-  final bool selected;
-  final VoidCallback onTap;
+  final DiscoverWhere where;
+  final DiscoverPlace place;
+  final Organization? college;
+  final bool offerOnline;
+  final bool online;
+
+  @override
+  State<_WhereSheet> createState() => _WhereSheetState();
+}
+
+class _WhereSheetState extends State<_WhereSheet> {
+  late final List<WhereChoice> _choices =
+      whereChoices(widget.where, college: widget.college, offerOnline: widget.offerOnline);
+  late final String _initial = whereChosen(_choices, widget.where, widget.place, online: widget.online);
+  late String _chosen = _initial;
 
   @override
   Widget build(BuildContext context) {
-    return ListTile(
-      contentPadding: EdgeInsets.zero,
-      leading: Icon(icon, color: _ink),
-      title: Text(label),
-      subtitle: Text(detail),
-      trailing: selected ? const Icon(Icons.check, color: _ink) : null,
-      selected: selected,
-      selectedColor: _ink,
-      onTap: onTap,
+    return MoaThemeScope(
+      child: LocationSheetView(
+        onClose: () => Navigator.of(context).pop(),
+        onCurrent: () => Navigator.of(context).pop(const GuessAgainPick()),
+        options: [
+          for (final c in _choices)
+            (
+              key: ValueKey('discover-where-${c.id}'),
+              icon: c.icon,
+              title: c.title,
+              detail: c.detail,
+              selected: c.id == _chosen,
+              onTap: () => setState(() => _chosen = c.id),
+            ),
+        ],
+        onDone: () {
+          if (_chosen == _initial) {
+            Navigator.of(context).pop();
+            return;
+          }
+          Navigator.of(context).pop(_choices.firstWhere((c) => c.id == _chosen).pick);
+        },
+      ),
     );
   }
 }

@@ -62,6 +62,7 @@ enum MoaIcons {
   copy,
   refresh,
   arrowUpRight,
+  globe,
 }
 
 class MoaIcon extends StatelessWidget {

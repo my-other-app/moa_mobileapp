@@ -3,6 +3,7 @@ import 'package:finnet/core/design/widgets/moa_feed.dart';
 import 'package:finnet/core/design/widgets/moa_icon.dart';
 import 'package:finnet/core/design/widgets/moa_sign_in_nudge.dart';
 import 'package:finnet/features/auth/presentation/providers/auth_provider.dart';
+import 'package:finnet/features/profile/presentation/providers/profile_provider.dart';
 import 'package:finnet/features/auth/presentation/sign_in_gate.dart';
 import 'package:finnet/core/error/failures.dart';
 import 'package:finnet/features/discover/domain/entities/discover_club.dart';
@@ -149,8 +150,12 @@ class _DiscoverFeedPageState extends ConsumerState<DiscoverFeedPage> with Automa
   }
 
   Future<void> _pickPlace(DiscoverWhere where) async {
+    final college = ref.read(isAuthenticatedProvider) ? ref.read(profileProvider).profile?.organization : null;
     final picked = await showWhereSheet(context,
-        where: where, place: where.isPlaced ? DiscoverPlace.near : DiscoverPlace.everywhere);
+        where: where,
+        place: where.isPlaced ? DiscoverPlace.near : DiscoverPlace.everywhere,
+        college: college,
+        offerOnline: true);
     if (picked == null || !mounted) return;
     final places = ref.read(discoverPlaceProvider.notifier);
     switch (picked) {
@@ -162,6 +167,8 @@ class _DiscoverFeedPageState extends ConsumerState<DiscoverFeedPage> with Automa
         places.pick(city);
       case GuessAgainPick():
         places.guessAgain();
+      case OnlinePick():
+        context.push(findEventsLocation(const EventFilters(format: EventFormat.online)));
     }
   }
 

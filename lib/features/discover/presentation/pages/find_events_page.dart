@@ -284,6 +284,9 @@ class _FindEventsPageState extends ConsumerState<FindEventsPage> {
                         where: where,
                         place: _filters.place,
                         onChanged: (p) => _apply(_filters.withPlace(p)),
+                        online: _filters.format == EventFormat.online,
+                        onOnline: () => _apply(
+                            _filters.withPlace(DiscoverPlace.everywhere).copyWith(format: EventFormat.online)),
                       ),
                     for (final key in keys)
                       MoaChip(

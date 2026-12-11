@@ -187,8 +187,11 @@ class MoaSheetFooter extends StatelessWidget {
     required this.onPressed,
     this.bottomInset,
     this.buttonKey,
+    this.variant = MoaButtonVariant.ink,
   });
 
+  /// The button's look: ink (E3), primary (X9's DONE).
+  final MoaButtonVariant variant;
   final String? total;
   final String? totalNote;
   final String label;
@@ -216,7 +219,7 @@ class MoaSheetFooter extends StatelessWidget {
           child: MoaButton(
             key: buttonKey,
             label: label,
-            variant: MoaButtonVariant.ink,
+            variant: variant,
             expand: true,
             onPressed: onPressed,
           ),

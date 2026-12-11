@@ -6,6 +6,7 @@ import 'package:finnet/features/discover/data/models/discover_models.dart';
 import 'package:finnet/features/discover/data/repositories/discover_repository_impl.dart';
 import 'package:finnet/features/home/presentation/pages/home_page.dart';
 import 'package:finnet/features/topics/presentation/providers/topics_provider.dart';
+import 'package:finnet/features/discover/presentation/redesign/location_sheet_view.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -152,8 +153,11 @@ void main() {
       final h = await _pump(tester);
       await tester.tap(find.byKey(const ValueKey('discover-home-where')));
       await settle(tester);
-      expect(find.text('We guessed Thiruvananthapuram from your connection.'), findsOneWidget);
+      // The sheet (X9) marks where the page is about.
+      expect(find.byWidgetPredicate((w) => w is LocationOptionRow && w.option.selected && w.option.title == 'Thiruvananthapuram'), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('discover-where-everywhere')));
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey('discover-where-done')));
       await settle(tester);
       expect(h.went.last, '/discover/events');
     });
@@ -165,6 +169,8 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('discover-home-where')));
       await settle(tester);
       await tester.tap(find.byKey(const ValueKey('discover-where-city-kochi')));
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey('discover-where-done')));
       await settle(tester);
 
       expect(h.repo.homeAts.last, (lat: 9.982, lng: 76.3));
@@ -173,8 +179,8 @@ void main() {
 
       await tester.tap(find.byKey(const ValueKey('discover-home-where')));
       await settle(tester);
-      expect(find.text('You picked Kochi.'), findsOneWidget);
-      expect(find.text("Use my connection's guess"), findsOneWidget);
+      expect(find.byWidgetPredicate((w) => w is LocationOptionRow && w.option.selected && w.option.title == 'Kochi'), findsOneWidget);
+      expect(find.text('Use my current location'), findsOneWidget);
     });
 
     testWidgets('guess again: asked without a point, and the guess kept', (tester) async {
@@ -182,6 +188,8 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('discover-home-where')));
       await settle(tester);
       await tester.tap(find.byKey(const ValueKey('discover-where-city-kochi')));
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey('discover-where-done')));
       await settle(tester);
       expect(find.text('Near Kochi'), findsOneWidget);
 

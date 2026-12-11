@@ -109,6 +109,8 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('discover-home-where')));
     await settle(tester);
     await tester.tap(find.byKey(const ValueKey('discover-where-city-kochi')));
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('discover-where-done')));
     await settle(tester);
     expect(placeText(tester), 'Near Kochi');
     expect(nearRail('Profiling in Production'), findsOneWidget);

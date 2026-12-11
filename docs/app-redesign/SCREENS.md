@@ -7,7 +7,7 @@ Columns follow MASTER_PLAN.md's definition of done: **built** in the new design 
 
 Mark: ✓ done · ~ partly · blank = not yet. Frame IDs are the Figma node IDs (light / dark).
 
-Progress: 94 / 236 rows done in code (X1–X5, X6, X7, X8, H0–H7, H1A, E1–E5, E5A, E7–E9, E11 light + dark, E6 as Razorpay's screen + our confirming page, Q13, E10, E12–E18, E1A, T1–T4, T6, T7). Means re-measured 14 Dec with DM Sans at opsz = size.
+Progress: 96 / 236 rows done in code (X1–X9 (all of explore), X6, X7, X8, H0–H7, H1A, E1–E5, E5A, E7–E9, E11 light + dark, E6 as Razorpay's screen + our confirming page, Q13, E10, E12–E18, E1A, T1–T4, T6, T7). Means re-measured 14 Dec with DM Sans at opsz = size.
 
 Masks (approved differences, `test/figma_refs/masks.txt`): the iOS status bar (system) and pictures (club logos, posters, which are data). The club post's 🔥 has no emoji font in flutter_test (a device draws it).
 H0: topic tiles masked whole (the art fills the tile; topic art is data), club card logos masked; the club cards' topic emoji (🚀 💡 🧑‍💻 🤖) are not masked and count in the mean.
@@ -102,8 +102,8 @@ X1: status bar, the five event posters, the six topic tiles whole (the art fills
 | X7 · Topic — AI & ML | dark | 524:21379 | 393x1607 | ✓ | ✓ | n/a | ✓ 2.03 | ✓ | D4 optional | ✓ |  |
 | X8 · Clubs directory | light | 524:21434 | 393x868 | ✓ ClubsDirectoryPage (Clubs bar, search "Search N clubs", All / Your college / topic chips, AT <college> · N CLUBS + AROUND <city> groups, FOLLOW / FOLLOWING rows, tab bar) | ✓ /discover/clubs keyset + /clubs/list?org_id (college, is_following) + followed clubs; follow/unfollow | ✓ 1.90 | n/a | ✓ keyset paged; college ≤ 50 | D5 optional | ✓ |  |
 | X8 · Clubs directory | dark | 524:21639 | 393x868 | ✓ | ✓ | n/a | ✓ 1.96 | ✓ | D5 optional | ✓ |  |
-| X9 · Location sheet | light | 522:20604 | 393x852 |  |  |  | n/a |  | D2, G10 |  |  |
-| X9 · Location sheet | dark | 522:20715 | 393x852 |  |  | n/a |  |  | D2, G10 |  |  |
+| X9 · Location sheet | light | 522:20604 | 393x852 | ✓ showWhereSheet → LocationSheetView (both grabbers as Figma draws them, SHOW EVENTS NEAR, Use my current location, college / 3 cities / Everywhere in <region> / Online only / the other cities, lime + check on the chosen, DONE) | ✓ the place the app keeps (discoverPlaceProvider); college city from the organisation's name/address; Online only → type=online everywhere. Per-place counts wait on D2 (details say what a row is); "current location" = the connection's guess (no location plugin: owner Q) | ✓ 0.74 | n/a | ✓ |  | ✓ |  |
+| X9 · Location sheet | dark | 522:20715 | 393x852 | ✓ | ✓ | n/a | ✓ 1.06 | ✓ |  | ✓ |  |
 
 ## 4 · Event & registration
 

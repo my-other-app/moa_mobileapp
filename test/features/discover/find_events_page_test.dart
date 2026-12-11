@@ -10,6 +10,7 @@ import 'package:finnet/features/discover/domain/entities/discover_results.dart';
 import 'package:finnet/features/discover/domain/event_filters.dart';
 import 'package:finnet/features/discover/presentation/discover_routes.dart';
 import 'package:finnet/features/topics/presentation/providers/topics_provider.dart';
+import 'package:finnet/features/discover/presentation/redesign/location_sheet_view.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -236,8 +237,7 @@ void main() {
 
     await tester.tap(find.byKey(const ValueKey('discover-where')));
     await settle(tester);
-    expect(find.text('We guessed Thiruvananthapuram from your connection.'),
-        findsOneWidget);
+    expect(find.byWidgetPredicate((w) => w is LocationOptionRow && w.option.selected && w.option.title == 'Thiruvananthapuram'), findsOneWidget);
   });
 
   testWidgets("near, but the server couldn't place anyone: not called near",
@@ -287,6 +287,8 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('discover-where')));
     await settle(tester);
     await tester.tap(find.byKey(const ValueKey('discover-where-city-kochi')));
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('discover-where-done')));
     await settle(tester);
 
     expect(_last(h.repo).place, DiscoverPlace.near);
@@ -379,6 +381,21 @@ void main() {
     expect(find.byKey(const ValueKey('discover-typeahead')), findsNothing);
     expect(find.byKey(const ValueKey('discover-events-count')), findsOneWidget);
     expect(_last(h.repo).q, 'jam');
+  });
+
+  testWidgets('the place sheet (X9): Online only, then Done, lists online events everywhere',
+      (tester) async {
+    final h = await _pump(tester, location: '/discover/events?near=1');
+    await tester.tap(find.byKey(const ValueKey('discover-where')));
+    await settle(tester);
+    await tester.tap(find.byKey(const ValueKey('discover-where-online')));
+    await tester.pump();
+    // Nothing changes before Done.
+    expect(_last(h.repo).format, isNull);
+    await tester.tap(find.byKey(const ValueKey('discover-where-done')));
+    await settle(tester);
+    expect(_last(h.repo).format, EventFormat.online);
+    expect(_last(h.repo).place, DiscoverPlace.everywhere);
   });
 
   testWidgets('offline with nothing saved: an error and a retry',

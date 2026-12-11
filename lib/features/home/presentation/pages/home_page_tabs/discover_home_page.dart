@@ -327,6 +327,8 @@ class _WherePill extends ConsumerWidget {
                   places.pick(city);
                 case GuessAgainPick():
                   places.guessAgain();
+                case OnlinePick():
+                  break; // Not offered here.
               }
             },
             child: Padding(

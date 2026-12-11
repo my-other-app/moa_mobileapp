@@ -129,3 +129,6 @@ screen-X5-no-results-dark.png 0,0,393,54 16,790,104,878 16,940,104,1028
 
 screen-X2-typeahead-light.png 0,0,393,54 16,364,104,452 16,514,104,602 0,818,393,852
 screen-X2-typeahead-dark.png 0,0,393,54 16,364,104,452 16,514,104,602 0,818,393,852
+
+screen-X9-location-light.png 0,0,393,184 0,818,393,852
+screen-X9-location-dark.png 0,0,393,184 0,818,393,852
