@@ -13,7 +13,8 @@ const _keep = Object();
 const maxSearchLength = 100;
 
 /// The distances offered, in km.
-const radiusOptions = [10, 25, 50, 100];
+/// Radii a link or the app may ask for (the sheet's slider offers 5 / 25 / 50).
+const radiusOptions = [5, 10, 25, 50, 100];
 
 final _slug = RegExp(r'^[a-z0-9][a-z0-9_-]{0,63}$');
 

@@ -8,6 +8,9 @@ import 'package:finnet/features/discover/domain/entities/discover_results.dart';
 import 'package:finnet/features/discover/domain/entities/discover_where.dart';
 import 'package:finnet/features/discover/domain/event_filters.dart';
 import 'package:finnet/features/discover/presentation/providers/discover_place_provider.dart';
+import 'package:finnet/features/discover/presentation/providers/discover_providers.dart';
+import 'package:finnet/features/discover/presentation/redesign/filter_sheet_view.dart';
+import 'package:finnet/features/discover/presentation/widgets/discover_format.dart';
 import 'package:finnet/features/profile/domain/entities/profile_entity.dart';
 import 'package:finnet/features/topics/domain/entities/topic.dart';
 import 'package:finnet/features/topics/domain/topic_filter.dart';
@@ -487,8 +490,25 @@ class _ChoiceSection<T> extends StatelessWidget {
   }
 }
 
-/// The events' filters, edited as a draft: "Show results" applies them,
-/// closing the sheet leaves them as they were.
+/// The distance slider's stops (Figma X4): 5, 25 and 50 km around the
+/// place, then the whole region (no distance: everywhere).
+const sheetRadii = [5, 25, 50];
+
+/// The slider's stop for [f]: near with a radius, the nearest stop (the
+/// server's own 50 when none is set); everywhere, the last.
+int distanceStop(EventFilters f) {
+  if (!f.isNear) return sheetRadii.length;
+  final r = f.radiusKm ?? 50;
+  var best = 0;
+  for (var i = 1; i < sheetRadii.length; i++) {
+    if ((sheetRadii[i] - r).abs() < (sheetRadii[best] - r).abs()) best = i;
+  }
+  return best;
+}
+
+/// The events' filters (Figma X4), edited as a draft: SHOW N EVENTS
+/// applies them, closing the sheet leaves them as they were. N is the
+/// draft's own count, asked as it changes.
 Future<EventFilters?> showEventFilterSheet(
   BuildContext context, {
   required EventFilters filters,
@@ -499,18 +519,23 @@ Future<EventFilters?> showEventFilterSheet(
   return showModalBottomSheet<EventFilters>(
     context: context,
     isScrollControlled: true,
-    backgroundColor: Colors.white,
-    showDragHandle: true,
-    builder: (_) => _EventFilterSheet(
-      initial: filters,
-      names: names,
-      where: where,
-      calendar: calendar,
+    useSafeArea: false,
+    backgroundColor: Colors.transparent,
+    barrierColor: const Color(0x80111827),
+    builder: (sheetContext) => Padding(
+      // Figma's sheet starts 110 px down a 852 px phone.
+      padding: EdgeInsets.only(top: MediaQuery.paddingOf(sheetContext).top + 56),
+      child: _EventFilterSheet(
+        initial: filters,
+        names: names,
+        where: where,
+        calendar: calendar,
+      ),
     ),
   );
 }
 
-class _EventFilterSheet extends StatefulWidget {
+class _EventFilterSheet extends ConsumerStatefulWidget {
   const _EventFilterSheet({
     required this.initial,
     required this.names,
@@ -524,10 +549,10 @@ class _EventFilterSheet extends StatefulWidget {
   final bool calendar;
 
   @override
-  State<_EventFilterSheet> createState() => _EventFilterSheetState();
+  ConsumerState<_EventFilterSheet> createState() => _EventFilterSheetState();
 }
 
-class _EventFilterSheetState extends State<_EventFilterSheet> {
+class _EventFilterSheetState extends ConsumerState<_EventFilterSheet> {
   late EventFilters _draft = widget.initial;
 
   void _set(EventFilters next) => setState(() => _draft = next);
@@ -555,191 +580,75 @@ class _EventFilterSheetState extends State<_EventFilterSheet> {
   @override
   Widget build(BuildContext context) {
     final names = widget.names;
-    final topics = names.topics;
     final days = _draft.days;
-    final topicFilter = TopicFilter(
-      topic: names.topic(_draft.topic),
-      interest: names.interest(_draft.interest),
-    );
+    final when = days == null ? _draft.when : null;
+    // The draft's count; nothing while it is being asked.
+    final count = ref.watch(eventSearchProvider(_draft));
+    final total = count.isLoading && count.items.isEmpty ? null : count.total;
+    final counted = total == null
+        ? null
+        : '${formatTotal(total, capped: count.capped)} ${total == 1 && !count.capped ? 'event' : 'events'}';
+    final where = widget.where;
+    final place = where.city?.trim().isNotEmpty == true ? where.city!.trim() : 'you';
+    final region = where.region?.trim().isNotEmpty == true ? where.region!.trim() : 'Anywhere';
+    final stop = distanceStop(_draft);
+    final interest = names.interest(_draft.interest);
 
-    return DraggableScrollableSheet(
-      expand: false,
-      initialChildSize: 0.85,
-      minChildSize: 0.4,
-      maxChildSize: 0.95,
-      builder: (context, controller) => Column(
-        children: [
-          Expanded(
-            child: ListView(
-              controller: controller,
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-              children: [
-                const Text('FILTERS',
-                    style: TextStyle(fontSize: 28, fontFamily: 'BebasNeue')),
-                const SizedBox(height: 12),
-                if (!widget.calendar) ...[
-                  _ChoiceSection<EventWhen>(
-                    title: 'When',
-                    keyPrefix: 'sheet-when',
-                    options: [
-                      (null, 'Any day'),
-                      for (final w in EventWhen.values) (w, w.label),
-                    ],
-                    value: days == null ? _draft.when : null,
-                    onChanged: (w) => _set(_draft.withWhen(w)),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 16),
-                    child: Wrap(
-                      spacing: 8,
-                      children: [
-                        AppChip(
-                          key: const ValueKey('sheet-pick-dates'),
-                          icon: Icons.date_range,
-                          label: days == null
-                              ? 'Pick dates…'
-                              : rangeLabel(days.from, days.to),
-                          selected: days != null,
-                          onTap: _pickDates,
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-                _ChoiceSection<EventPrice>(
-                  title: 'Price',
-                  keyPrefix: 'sheet-price',
-                  options: [
-                    (null, 'Any price'),
-                    for (final p in EventPrice.values) (p, p.label),
-                  ],
-                  value: _draft.price,
-                  onChanged: (p) => _set(_draft.copyWith(price: p)),
-                ),
-                _ChoiceSection<EventFormat>(
-                  title: 'Online or in person',
-                  keyPrefix: 'sheet-format',
-                  options: [
-                    (null, 'Either'),
-                    for (final f in EventFormat.values) (f, f.label),
-                  ],
-                  value: _draft.format,
-                  onChanged: (f) => _set(_draft.copyWith(format: f)),
-                ),
-                if (topics.isNotEmpty) ...[
-                  Text(
-                    topicsWorthShowing(topics) ? 'TOPIC' : 'INTEREST',
-                    style:
-                        const TextStyle(fontSize: 20, fontFamily: 'BebasNeue'),
-                  ),
-                  const SizedBox(height: 8),
-                  // The explore screens' bar, edge to edge.
-                  Transform.translate(
-                    offset: const Offset(-16, 0),
-                    child: SizedBox(
-                      width: MediaQuery.sizeOf(context).width,
-                      child: TopicFilterBar(
-                        topics: topics,
-                        filter: topicFilter,
-                        topicCount: (t) => t.upcomingEvents,
-                        interestCount: (i) => i.upcomingEvents,
-                        onChanged: (f) => _set(_draft.copyWith(
-                          topic: f.topic?.slug,
-                          interest: f.interest?.id,
-                        )),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                ],
-                if (names.categories.isNotEmpty)
-                  _ChoiceSection<int>(
-                    title: 'Event type',
-                    keyPrefix: 'sheet-category',
-                    options: [
-                      (null, 'Any type'),
-                      for (final c in names.categories)
-                        (
-                          c.id,
-                          c.upcoming == null
-                              ? c.name
-                              : '${c.name} · ${c.upcoming}'
-                        ),
-                    ],
-                    value: _draft.category,
-                    onChanged: (c) => _set(_draft.copyWith(category: c)),
-                  ),
-                if (_draft.isNear)
-                  _ChoiceSection<int>(
-                    title: 'Distance',
-                    keyPrefix: 'sheet-radius',
-                    options: [
-                      (null, 'Any distance'),
-                      for (final r in radiusOptions) (r, 'Within $r km'),
-                    ],
-                    value: _draft.radiusKm,
-                    onChanged: (r) => _set(_draft.copyWith(radiusKm: r)),
-                  )
-                else
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text('DISTANCE',
-                            style: TextStyle(
-                                fontSize: 20, fontFamily: 'BebasNeue')),
-                        const SizedBox(height: 4),
-                        Text(
-                          'Showing events everywhere. To pick a distance, '
-                          'show what is ${nearPhrase(widget.where)}.',
-                          style: TextStyle(
-                              fontSize: 13, color: Colors.grey.shade700),
-                        ),
-                        TextButton(
-                          key: const ValueKey('sheet-go-near'),
-                          onPressed: () =>
-                              _set(_draft.withPlace(DiscoverPlace.near)),
-                          child:
-                              Text('Show what is ${nearPhrase(widget.where)}'),
-                        ),
-                      ],
-                    ),
-                  ),
-              ],
-            ),
-          ),
-          SafeArea(
-            top: false,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-              child: Row(
-                children: [
-                  TextButton(
-                    key: const ValueKey('sheet-clear'),
-                    onPressed: _draft.activeCount == 0
-                        ? null
-                        : () => _set(_draft.cleared()),
-                    child: const Text('Clear'),
-                  ),
-                  const Spacer(),
-                  FilledButton(
-                    key: const ValueKey('sheet-apply'),
-                    style: FilledButton.styleFrom(
-                      textStyle: const TextStyle(
-                          fontSize: 15, fontWeight: FontWeight.w600),
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 24, vertical: 14),
-                    ),
-                    onPressed: () => Navigator.of(context).pop(_draft),
-                    child: const Text('Show results'),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ],
+    FilterChipData chip(String key, String label, bool on, VoidCallback onTap) =>
+        (key: ValueKey(key), label: label, selected: on, onTap: onTap);
+
+    final sections = <Widget>[
+      if (!widget.calendar)
+        FilterChipSection(title: 'When', chips: [
+          for (final w in EventWhen.values)
+            // Figma's four; a link's "this week" or "next week" shows
+            // while it is the one picked.
+            if (const {EventWhen.today, EventWhen.tomorrow, EventWhen.thisWeekend, EventWhen.thisMonth}
+                    .contains(w) ||
+                when == w)
+              chip('sheet-when-${w.name}', w.label, when == w,
+                  () => _set(_draft.withWhen(when == w ? null : w))),
+          chip('sheet-pick-dates', days == null ? 'Pick dates' : rangeLabel(days.from, days.to), days != null,
+              _pickDates),
+        ]),
+      FilterChipSection(title: 'Price', chips: [
+        chip('sheet-price-any', 'Any', _draft.price == null, () => _set(_draft.copyWith(price: null))),
+        for (final p in EventPrice.values)
+          chip('sheet-price-${p.name}', p.label, _draft.price == p,
+              () => _set(_draft.copyWith(price: _draft.price == p ? null : p))),
+      ]),
+      FilterChipSection(title: 'How', chips: [
+        for (final f in EventFormat.values)
+          chip('sheet-format-${f.name}', f.label, _draft.format == f,
+              () => _set(_draft.copyWith(format: _draft.format == f ? null : f))),
+      ]),
+      if (names.topics.isNotEmpty)
+        FilterChipSection(title: 'Topic', chips: [
+          for (final t in names.topics)
+            chip('sheet-topic-${t.slug}', t.label, _draft.topic == t.slug,
+                () => _set(_draft.copyWith(topic: _draft.topic == t.slug ? null : t.slug, interest: null))),
+          if (interest != null)
+            chip('sheet-interest-${interest.id}', interest.name, true,
+                () => _set(_draft.copyWith(interest: null))),
+        ]),
+      FilterDistance(
+        summary: stop == sheetRadii.length ? region : 'Within ${sheetRadii[stop]} km of $place',
+        stops: [for (final r in sheetRadii) '$r km', region],
+        index: stop,
+        onChanged: (i) => _set(i == sheetRadii.length
+            ? _draft.withPlace(DiscoverPlace.everywhere)
+            : _draft.withPlace(DiscoverPlace.near).copyWith(radiusKm: sheetRadii[i])),
       ),
+    ];
+
+    return FilterSheetView(
+      subtitle: counted == null ? null : 'Showing $counted',
+      sections: sections,
+      showLabel: counted == null ? 'Show events' : 'Show $counted',
+      onShow: () => Navigator.of(context).pop(_draft),
+      onReset: _draft.activeCount == 0 && _draft.place == widget.initial.place
+          ? null
+          : () => _set(_draft.cleared()),
     );
   }
 }

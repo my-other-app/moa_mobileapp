@@ -126,9 +126,11 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('sheet-price-free')));
     await tester.tap(find.byKey(const ValueKey('sheet-format-online')));
     await tester.tap(find.byKey(const ValueKey('sheet-when-thisWeekend')));
-    await tester.pump();
-    // Nothing is asked until it is applied.
-    expect(h.repo.eventCalls, hasLength(1));
+    await settle(tester);
+    // The sheet counts the draft (X4 "SHOW N EVENTS"); the list itself is
+    // untouched until it is applied.
+    expect(h.repo.eventCalls.last.$1.format, EventFormat.online);
+    expect(find.byKey(const ValueKey('filter-chip-format')), findsNothing);
 
     await tester.tap(find.byKey(const ValueKey('sheet-apply')));
     await settle(tester);
@@ -148,8 +150,8 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('sheet-price-paid')));
     await tester.tapAt(const Offset(10, 10)); // the scrim
     await settle(tester);
-    expect(h.repo.eventCalls, hasLength(1));
     expect(find.byKey(const ValueKey('filter-chip-price')), findsNothing);
+    expect(find.bySemanticsLabel('Filters, some on'), findsNothing);
   });
 
   testWidgets('back from an event finds the filters as they were',
@@ -199,18 +201,21 @@ void main() {
 
     await tester.tap(find.byKey(const ValueKey('discover-filters')));
     await settle(tester);
-    await tapVisible(tester, find.byKey(const ValueKey('sheet-go-near')),
-        scrollable: find.byWidgetPredicate((w) => w is Scrollable && w.axisDirection == AxisDirection.down).last);
+    // Everywhere: the slider sits on its last stop, the region.
+    final slider = find.byKey(const ValueKey('filter-distance-slider'));
+    await tester.ensureVisible(slider);
+    await tester.pump();
+    // The 25 km stop (Figma: 144 of 361 px along).
+    final box = tester.getRect(slider);
+    await tester.tapAt(Offset(box.left + box.width * 144 / 361, box.center.dy));
     await settle(tester);
-    final apply = find.byKey(const ValueKey('sheet-apply'));
-    if (apply.evaluate().isNotEmpty) {
-      await tester.tap(apply);
-      await settle(tester);
-    }
+    expect(find.text('Within 25 km of Thiruvananthapuram'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('sheet-apply')));
+    await settle(tester);
 
     final f = _last(h.repo);
     expect(f.place, DiscoverPlace.near);
-    expect(f.eventsQuery().containsKey('radius_km'), isFalse);
+    expect(f.eventsQuery()['radius_km'], 25);
     expect(find.text('Near Thiruvananthapuram'), findsOneWidget);
 
     await tester.tap(find.byKey(const ValueKey('discover-where')));

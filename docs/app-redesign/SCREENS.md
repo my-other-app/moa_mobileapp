@@ -7,7 +7,7 @@ Columns follow MASTER_PLAN.md's definition of done: **built** in the new design 
 
 Mark: ✓ done · ~ partly · blank = not yet. Frame IDs are the Figma node IDs (light / dark).
 
-Progress: 88 / 236 rows done in code (X1, X3, X6, X7, X8, H0–H7, H1A, E1–E5, E5A, E7–E9, E11 light + dark, E6 as Razorpay's screen + our confirming page, Q13, E10, E12–E18, E1A, T1–T4, T6, T7). Means re-measured 14 Dec with DM Sans at opsz = size.
+Progress: 90 / 236 rows done in code (X1, X3, X4, X6, X7, X8, H0–H7, H1A, E1–E5, E5A, E7–E9, E11 light + dark, E6 as Razorpay's screen + our confirming page, Q13, E10, E12–E18, E1A, T1–T4, T6, T7). Means re-measured 14 Dec with DM Sans at opsz = size.
 
 Masks (approved differences, `test/figma_refs/masks.txt`): the iOS status bar (system) and pictures (club logos, posters, which are data). The club post's 🔥 has no emoji font in flutter_test (a device draws it).
 H0: topic tiles masked whole (the art fills the tile; topic art is data), club card logos masked; the club cards' topic emoji (🚀 💡 🧑‍💻 🤖) are not masked and count in the mean.
@@ -24,6 +24,7 @@ H1A: Android status bar + gesture bar (system), next-event poster, post logo + p
 T3: status bar, gesture bar, poster strip, QR (made from the ticket code; Figma's is sample art).
 X3: status bar, event posters. Light compares Figma's muted #636b78 as the app's #6b7280 (Q3; pixel_compare's `swaps`).
 X6: status bar, event posters.
+X4: Explore behind the scrim (another screen), gesture bar.
 X7: status bar, the hero (topic art is data; the glass buttons sit on it), posters, club logos, the 3 emoji (Q6).
 X8: status bar, the two club logos. MoaAppBar `balanced: false` (Figma's bar has no right slot: the title centres after the back button).
 X1: status bar, the five event posters, the six topic tiles whole (the art fills each tile; topic art is data, as H0).
@@ -91,8 +92,8 @@ X1: status bar, the five event posters, the six topic tiles whole (the art fills
 | X2 · Search — typing | dark | 522:19748 | 393x852 |  |  | n/a |  |  | G9 |  |  |
 | X3 · Search results | light | 522:19789 | 393x1114 | ✓ FindEventsPage list (back, search, filters dot, EVENTS/CLUBS/PEOPLE · counts, active chips + Clear, N results + order, rows) | ✓ /discover/events keyset + /discover/clubs?q total + GET /network?q total (signed in) | ✓ 1.72 | n/a | ✓ keyset paged on scroll |  | ✓ |  |
 | X3 · Search results | dark | 522:20037 | 393x1114 | ✓ | ✓ | n/a | ✓ 1.85 | ✓ |  | ✓ |  |
-| X4 · Filters sheet | light | 522:20373 | 393x852 |  |  |  | n/a |  |  |  |  |
-| X4 · Filters sheet | dark | 522:20546 | 393x852 |  |  | n/a |  |  |  |  |  |
+| X4 · Filters sheet | light | 522:20373 | 393x852 | ✓ showEventFilterSheet → FilterSheetView (Filters + "Showing N events", WHEN / PRICE / HOW / TOPIC chips, DISTANCE 5 / 25 / 50 km / region slider, RESET + SHOW N EVENTS) | ✓ the draft counted live on /discover/events; applies to Find events and Explore | ✓ 1.27 | n/a | ✓ | Q: topic multi-select (one topic today) | ✓ |  |
+| X4 · Filters sheet | dark | 522:20546 | 393x852 | ✓ | ✓ | n/a | ✓ 1.40 | ✓ |  | ✓ |  |
 | X5 · No results — relax filters | light | 522:20917 | 393x1173 |  |  |  | n/a |  | D3, G11 |  |  |
 | X5 · No results — relax filters | dark | 522:21118 | 393x1173 |  |  | n/a |  |  | D3, G11 |  |  |
 | X6 · Calendar | light | 522:21156 | 393x1099 | ✓ FindEventsPage view=calendar (Calendar bar, month head + arrows, Mon-first grid with grey edge days, today outlined, picked lime, dots, legend, day head + rows) | ✓ /discover/calendar per month + /discover/events for the day | ✓ 1.57 | n/a | ✓ one month; day list keyset paged |  | ✓ |  |
