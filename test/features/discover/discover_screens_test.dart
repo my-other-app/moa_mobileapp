@@ -305,24 +305,28 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('topic-card-development')));
       await settle(tester);
       expect(h.repo.topicCalls, ['development']);
-      expect(find.text('DEVELOPMENT'), findsOneWidget);
+      expect(find.byKey(const ValueKey('topic-page')), findsOneWidget);
+      expect(find.text('Development'), findsWidgets);
     });
   });
 
   group('a topic\'s page', () {
-    testWidgets('the topic, its interests, its events and its clubs',
+    testWidgets('the topic, its numbers, its events and its clubs',
         (tester) async {
       final h = await _pump(tester, '/topics/development');
 
       expect(find.text('Development'), findsWidgets);
-      expect(find.text('12 upcoming events · 30 clubs'), findsOneWidget);
-      expect(find.byKey(const ValueKey('topic-interest-6')), findsOneWidget);
+      // Figma X7's numbers.
+      for (final text in ['12', 'upcoming', '30', 'clubs']) {
+        expect(find.text(text), findsWidgets, reason: text);
+      }
       // Events and clubs in the topic, everywhere.
       final events = h.repo.eventCalls.single.$1;
       expect([events.topic, events.interest, events.place],
           ['development', null, DiscoverPlace.everywhere]);
       expect(h.repo.clubCalls.single.$1.topic, 'development');
       expect(find.text('Hack Night'), findsOneWidget);
+      expect(find.text('See all 12'), findsOneWidget);
       await tester.scrollUntilVisible(
           find.byKey(const ValueKey('topic-clubs')), 300,
           scrollable: scrollableIn('topic-page'));
@@ -331,18 +335,29 @@ void main() {
       await tester.scrollUntilVisible(
           find.byKey(const ValueKey('topic-chip-arts')), 300,
           scrollable: scrollableIn('topic-page'));
-      expect(find.byKey(const ValueKey('topic-chip-arts')), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('topic-chip-arts')));
+      await settle(tester);
+      expect(h.repo.topicCalls.last, 'arts');
     });
 
-    testWidgets('an interest chip narrows the events and the clubs',
+    testWidgets('signed out, Follow topic asks them to sign in first',
         (tester) async {
       final h = await _pump(tester, '/topics/development');
-      await tapVisible(tester, find.byKey(const ValueKey('topic-interest-6')));
+      await tester.tap(find.byKey(const ValueKey('topic-follow')));
       await settle(tester);
+      expect(h.went.single, startsWith('/auth/onboarding'));
+    });
 
+    testWidgets('a link\'s interest narrows it; its chip takes it off',
+        (tester) async {
+      final h = await _pump(tester, '/topics/development?interest=6');
       expect(h.repo.eventCalls.last.$1.interest, 6);
       expect(h.repo.clubCalls.last.$1.interest, 6);
-      expect(find.text('UPCOMING CODING EVENTS'), findsOneWidget);
+      expect(find.text('CLUBS IN CODING'), findsOneWidget);
+
+      await tester.tap(find.byKey(const ValueKey('topic-interest-6')));
+      await settle(tester);
+      expect(h.repo.eventCalls.last.$1.interest, isNull);
     });
 
     testWidgets('?interest= in the address starts narrowed', (tester) async {
@@ -380,7 +395,7 @@ void main() {
             Either.left(const ServerFailure(message: 'Not found', code: '404'));
       await _pump(tester, '/topics/arts', repo: repo);
       expect(find.byKey(const ValueKey('topic-missing')), findsNothing);
-      expect(find.text('ARTS'), findsOneWidget);
+      expect(find.text('Arts'), findsWidgets);
     });
 
     testWidgets('offline with nothing saved: an error to retry',
@@ -392,7 +407,8 @@ void main() {
       h.repo.onTopic = (_) => Either.right(parseTopic(developmentTopicBody)!);
       await tester.tap(find.text('Try Again'));
       await settle(tester);
-      expect(find.text('DEVELOPMENT'), findsOneWidget);
+      expect(find.byKey(const ValueKey('topic-page')), findsOneWidget);
+      expect(find.text('Development'), findsWidgets);
     });
   });
 

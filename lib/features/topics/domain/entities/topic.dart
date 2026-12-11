@@ -35,6 +35,10 @@ class Topic extends Equatable {
   /// Clubs under it -- from `/interests/topics` only.
   final int? clubs;
 
+  /// People following it (X7 "1.2k following"); null from a server that
+  /// does not count them yet (D4).
+  final int? followers;
+
   const Topic({
     required this.id,
     required this.slug,
@@ -47,6 +51,7 @@ class Topic extends Equatable {
     this.interests = const [],
     this.upcomingEvents,
     this.clubs,
+    this.followers,
   });
 
   /// The name to show. The server before topics named its one category
@@ -81,6 +86,7 @@ class Topic extends Equatable {
         interests,
         upcomingEvents,
         clubs,
+        followers,
       ];
 }
 

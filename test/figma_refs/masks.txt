@@ -117,3 +117,6 @@ screen-X6-calendar-dark.png 0,0,393,54 16,566,104,654 16,716,104,804 16,866,104,
 # X8: status bar, the two club logos (art is data).
 screen-X8-clubs-light.png 0,0,393,54 16,248,60,292 16,321,60,365
 screen-X8-clubs-dark.png 0,0,393,54 16,248,60,292 16,321,60,365
+# X7: status bar, the hero (topic art + glass buttons over it), posters, club logos, the 3 emoji on the club cards (Q6).
+screen-X7-topic-light.png 0,0,393,374 16,678,104,766 16,828,104,916 16,978,104,1066 37,1182,94,1239 345,1182,402,1239 36,1283,54,1304 76,1283,93,1304 344,1283,362,1304
+screen-X7-topic-dark.png 0,0,393,374 16,678,104,766 16,828,104,916 16,978,104,1066 37,1182,94,1239 345,1182,402,1239 36,1283,54,1304 76,1283,93,1304 344,1283,362,1304

@@ -7,7 +7,7 @@ Columns follow MASTER_PLAN.md's definition of done: **built** in the new design 
 
 Mark: ✓ done · ~ partly · blank = not yet. Frame IDs are the Figma node IDs (light / dark).
 
-Progress: 86 / 236 rows done in code (X1, X3, X6, X8, H0–H7, H1A, E1–E5, E5A, E7–E9, E11 light + dark, E6 as Razorpay's screen + our confirming page, Q13, E10, E12–E18, E1A, T1–T4, T6, T7). Means re-measured 14 Dec with DM Sans at opsz = size.
+Progress: 88 / 236 rows done in code (X1, X3, X6, X7, X8, H0–H7, H1A, E1–E5, E5A, E7–E9, E11 light + dark, E6 as Razorpay's screen + our confirming page, Q13, E10, E12–E18, E1A, T1–T4, T6, T7). Means re-measured 14 Dec with DM Sans at opsz = size.
 
 Masks (approved differences, `test/figma_refs/masks.txt`): the iOS status bar (system) and pictures (club logos, posters, which are data). The club post's 🔥 has no emoji font in flutter_test (a device draws it).
 H0: topic tiles masked whole (the art fills the tile; topic art is data), club card logos masked; the club cards' topic emoji (🚀 💡 🧑‍💻 🤖) are not masked and count in the mean.
@@ -24,6 +24,7 @@ H1A: Android status bar + gesture bar (system), next-event poster, post logo + p
 T3: status bar, gesture bar, poster strip, QR (made from the ticket code; Figma's is sample art).
 X3: status bar, event posters. Light compares Figma's muted #636b78 as the app's #6b7280 (Q3; pixel_compare's `swaps`).
 X6: status bar, event posters.
+X7: status bar, the hero (topic art is data; the glass buttons sit on it), posters, club logos, the 3 emoji (Q6).
 X8: status bar, the two club logos. MoaAppBar `balanced: false` (Figma's bar has no right slot: the title centres after the back button).
 X1: status bar, the five event posters, the six topic tiles whole (the art fills each tile; topic art is data, as H0).
 
@@ -96,8 +97,8 @@ X1: status bar, the five event posters, the six topic tiles whole (the art fills
 | X5 · No results — relax filters | dark | 522:21118 | 393x1173 |  |  | n/a |  |  | D3, G11 |  |  |
 | X6 · Calendar | light | 522:21156 | 393x1099 | ✓ FindEventsPage view=calendar (Calendar bar, month head + arrows, Mon-first grid with grey edge days, today outlined, picked lime, dots, legend, day head + rows) | ✓ /discover/calendar per month + /discover/events for the day | ✓ 1.57 | n/a | ✓ one month; day list keyset paged |  | ✓ |  |
 | X6 · Calendar | dark | 522:21477 | 393x1099 | ✓ | ✓ | n/a | ✓ 1.82 | ✓ |  | ✓ |  |
-| X7 · Topic — AI & ML | light | 524:21129 | 393x1607 |  |  |  | n/a |  |  |  |  |
-| X7 · Topic — AI & ML | dark | 524:21379 | 393x1607 |  |  | n/a |  |  |  |  |  |
+| X7 · Topic — AI & ML | light | 524:21129 | 393x1607 | ✓ TopicPage (hero + glass back/share, TOPIC / name / about / numbers, FOLLOW TOPIC, UPCOMING 3 rows + See all N, CLUBS IN … rail + See all N, RELATED TOPICS, tab bar) | ✓ /discover/topics/{slug} + /discover/events + /discover/clubs; follow = the topic's interests into PATCH interests; share link | ✓ 1.83 | n/a | ✓ 3 events + 8 clubs, See all → paged lists | D4 optional (following) | ✓ |  |
+| X7 · Topic — AI & ML | dark | 524:21379 | 393x1607 | ✓ | ✓ | n/a | ✓ 2.03 | ✓ | D4 optional | ✓ |  |
 | X8 · Clubs directory | light | 524:21434 | 393x868 | ✓ ClubsDirectoryPage (Clubs bar, search "Search N clubs", All / Your college / topic chips, AT <college> · N CLUBS + AROUND <city> groups, FOLLOW / FOLLOWING rows, tab bar) | ✓ /discover/clubs keyset + /clubs/list?org_id (college, is_following) + followed clubs; follow/unfollow | ✓ 1.90 | n/a | ✓ keyset paged; college ≤ 50 | D5 optional | ✓ |  |
 | X8 · Clubs directory | dark | 524:21639 | 393x868 | ✓ | ✓ | n/a | ✓ 1.96 | ✓ | D5 optional | ✓ |  |
 | X9 · Location sheet | light | 522:20604 | 393x852 |  |  |  | n/a |  | D2, G10 |  |  |

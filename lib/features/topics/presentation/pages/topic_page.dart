@@ -1,29 +1,45 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:share_plus/share_plus.dart';
+import 'package:finnet/core/config/app_config.dart';
+import 'package:finnet/core/design/moa_theme.dart';
+import 'package:finnet/core/design/widgets/moa_chip.dart';
+import 'package:finnet/core/design/widgets/moa_discover.dart';
+import 'package:finnet/core/design/widgets/moa_empty.dart';
+import 'package:finnet/core/design/widgets/moa_icon.dart';
+import 'package:finnet/features/auth/presentation/providers/auth_provider.dart';
+import 'package:finnet/features/auth/presentation/sign_in_gate.dart';
 import 'package:finnet/features/discover/domain/event_filters.dart';
 import 'package:finnet/features/discover/presentation/discover_navigation.dart';
 import 'package:finnet/features/discover/presentation/providers/discover_providers.dart';
-import 'package:finnet/features/discover/presentation/widgets/discover_club_card.dart';
-import 'package:finnet/features/discover/presentation/widgets/discover_event_card.dart';
+import 'package:finnet/features/discover/presentation/redesign/discover_event_row.dart';
+import 'package:finnet/features/discover/presentation/redesign/find_events_view.dart';
 import 'package:finnet/features/discover/presentation/widgets/discover_format.dart';
 import 'package:finnet/features/discover/presentation/widgets/discover_sections.dart';
+import 'package:finnet/features/home/presentation/redesign/discover_feed_page.dart' show clubTopicsLine;
+import 'package:finnet/features/profile/presentation/providers/profile_provider.dart';
 import 'package:finnet/features/topics/domain/entities/topic.dart';
-import 'package:finnet/features/topics/domain/topic_emoji.dart';
-import 'package:finnet/features/topics/presentation/pages/topics_page.dart';
 import 'package:finnet/features/topics/presentation/providers/topics_provider.dart';
-import 'package:finnet/features/topics/presentation/widgets/topic_chips.dart';
+import 'package:finnet/features/topics/presentation/redesign/topic_view.dart';
 import 'package:finnet/features/topics/presentation/widgets/topic_style.dart';
+import 'package:finnet/shared/utils/image_url.dart';
+import 'package:finnet/shared/utils/share_origin.dart';
+import 'package:finnet/shared/widgets/app_refresh.dart';
 import 'package:finnet/shared/widgets/error_view.dart';
 import 'package:finnet/shared/widgets/shimmer_widgets.dart';
-import 'package:finnet/shared/widgets/app_refresh.dart';
 
 /// Clubs shown on a topic's page; the rest are in the clubs directory.
 const topicPageClubs = 8;
 
-/// A topic's page -- the website's `/topics/{slug}`: the topic, its
-/// interests as chips (each narrowing the page), its upcoming events
-/// everywhere, a page at a time, its first clubs, and the other topics.
+/// Events shown on a topic's page (Figma X7: three); "See all N" opens
+/// Find events with the topic.
+const topicPageEvents = 3;
+
+/// A topic's page (Figma X7) -- the website's `/topics/{slug}`: its hero,
+/// name, what it covers and its numbers, FOLLOW TOPIC (adds its interests
+/// to the person's), its next events, its clubs and the other topics. A
+/// link's `?interest=` narrows the events and clubs to that interest.
 class TopicPage extends ConsumerStatefulWidget {
   const TopicPage({super.key, required this.slug, this.interest});
 
@@ -39,58 +55,79 @@ class TopicPage extends ConsumerStatefulWidget {
 class _TopicPageState extends ConsumerState<TopicPage> {
   late int? _interest = widget.interest;
 
+  void _back() {
+    if (context.canPop()) {
+      context.pop();
+    } else {
+      context.go('/explore');
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final async = ref.watch(topicPageProvider(widget.slug));
     final topic = async.valueOrNull;
 
-    Widget body;
-    if (topic == null && async.isLoading) {
+    if (topic != null) {
+      // Only one of its own interests narrows it.
+      final interest =
+          topic.interests.where((i) => i.id == _interest).firstOrNull;
+      return Scaffold(
+        backgroundColor: context.moa.bg,
+        body: SafeArea(
+          bottom: false,
+          child: _TopicBody(
+            topic: topic,
+            interestId: interest?.id,
+            interestName: interest?.name,
+            onInterest: (id) => setState(() => _interest = id),
+            onBack: _back,
+          ),
+        ),
+      );
+    }
+
+    final Widget body;
+    if (async.isLoading) {
       body = const ShimmerList(
         itemCount: 4,
         padding: EdgeInsets.all(16),
         itemBuilder: _skeletonRow,
       );
-    } else if (async.hasError && topic == null) {
+    } else if (async.hasError) {
       body = ErrorView(
         message: "Couldn't load this topic.",
         onRetry: () => ref.invalidate(topicPageProvider(widget.slug)),
       );
-    } else if (topic == null) {
-      body = DiscoverEmpty(
-        key: const ValueKey('topic-missing'),
-        icon: Icons.search_off,
-        title: "We couldn't find that topic",
-        message: 'The link may be old, or the topic may have a new name.',
-        actionLabel: 'Find events',
-        onAction: () => context.push(findEventsPath),
-        secondaryLabel: 'Browse clubs',
-        onSecondary: () => context.push(clubsDirectoryPath),
-      );
     } else {
-      // Only one of its own interests narrows it.
-      final interest =
-          topic.interests.where((i) => i.id == _interest).firstOrNull;
-      body = _TopicBody(
-        topic: topic,
-        interestId: interest?.id,
-        interestName: interest?.name,
-        onInterest: (id) => setState(() => _interest = id),
-      );
+      body = ListView(children: [
+        MoaEmptyState(
+          key: const ValueKey('topic-missing'),
+          title: "We couldn't find that topic",
+          body: 'The link may be old, or the topic may have a new name.',
+          actionLabel: 'Find events',
+          onAction: () => context.push(findEventsPath),
+          linkLabel: 'Browse clubs',
+          onLink: () => context.push(clubsDirectoryPath),
+        ),
+      ]);
     }
 
     return Scaffold(
-      backgroundColor: Colors.white,
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        surfaceTintColor: Colors.white,
-        centerTitle: true,
-        title: Text(
-          (topic?.label ?? 'Topic').toUpperCase(),
-          style: const TextStyle(fontSize: 24, fontFamily: 'BebasNeue'),
-        ),
+      backgroundColor: context.moa.bg,
+      body: SafeArea(
+        bottom: false,
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(MoaSpace.s16, MoaSpace.s8, MoaSpace.s16, 0),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: MoaSquareIconButton(icon: MoaIcons.arrowLeft, onTap: _back, semanticLabel: 'Back'),
+            ),
+          ),
+          Expanded(child: body),
+        ]),
       ),
-      body: body,
     );
   }
 }
@@ -104,16 +141,48 @@ class _TopicBody extends ConsumerWidget {
     required this.interestId,
     required this.interestName,
     required this.onInterest,
+    required this.onBack,
   });
 
   final Topic topic;
   final int? interestId;
   final String? interestName;
   final ValueChanged<int?> onInterest;
+  final VoidCallback onBack;
+
+  Future<void> _share(BuildContext context) async {
+    final url = '${AppConfig.publicSiteUrl}${topicLocation(topic.slug)}';
+    try {
+      await Share.share('${topic.label} on MyOtherApp: $url',
+          subject: topic.label, sharePositionOrigin: shareOriginOf(context));
+    } catch (_) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+          const SnackBar(content: Text("Couldn't open sharing. Try again.")));
+    }
+  }
+
+  Future<void> _follow(BuildContext context, WidgetRef ref, bool following) async {
+    if (!ref.read(isAuthenticatedProvider)) {
+      startSignIn(context, ref);
+      return;
+    }
+    final mine = {
+      for (final i in ref.read(profileProvider).profile?.interests ?? const []) i.id as int
+    };
+    final its = {for (final i in topic.interests) i.id};
+    final next = following ? mine.difference(its) : mine.union(its);
+    final ok = await ref.read(profileProvider.notifier).updateInterests(next.toList());
+    if (!ok && context.mounted) {
+      ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(
+          content: Text(following
+              ? 'Could not unfollow the topic. Try again.'
+              : 'Could not follow the topic. Try again.')));
+    }
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final what = interestName ?? topic.label;
     final eventFilters = EventFilters(topic: topic.slug, interest: interestId);
     final clubFilters = ClubFilters(topic: topic.slug, interest: interestId);
     final events = ref.watch(eventSearchProvider(eventFilters));
@@ -123,7 +192,20 @@ class _TopicBody extends ConsumerWidget {
         .where((t) => t.slug != topic.slug)
         .toList();
     final palette = TopicPalette.of(context, topic);
-    final counts = topicCounts(topic);
+    final signedIn = ref.watch(isAuthenticatedProvider);
+    final mine = <int>{
+      if (signedIn)
+        for (final i in ref.watch(profileProvider).profile?.interests ?? const []) i.id as int,
+    };
+    final following = topic.interests.isNotEmpty &&
+        topic.interests.every((i) => mine.contains(i.id));
+    final art = topic.iconType == 'image' ? imageUrlFrom(topic.icon) : null;
+
+    // The topic's own numbers describe the whole topic: not shown narrowed.
+    final upcoming = interestId == null ? topic.upcomingEvents : null;
+    final clubCount = interestId == null ? topic.clubs : null;
+    final eventTotal = upcoming ?? (events.items.isEmpty ? null : events.total);
+    final clubTotal = clubCount ?? (clubs.items.isEmpty ? null : clubs.total);
 
     Widget eventsBlock() {
       if (events.isLoading && events.items.isEmpty) {
@@ -134,26 +216,28 @@ class _TopicBody extends ConsumerWidget {
             compact: true, message: events.error, onRetry: eventsNotifier.load);
       }
       if (events.items.isEmpty) {
-        return DiscoverEmpty(
+        final what = interestName ?? topic.label;
+        return MoaEmptyState(
           key: const ValueKey('topic-events-empty'),
           title: 'No upcoming $what events right now',
-          message: "Clubs add new events all the time. Follow a club below to "
+          body: "Clubs add new events all the time. Follow a club below to "
               "hear first, or see everything that's on.",
           actionLabel: 'Browse all events',
           onAction: () => context.push(findEventsPath),
-          secondaryLabel: interestId == null ? null : 'All of ${topic.label}',
-          onSecondary: interestId == null ? null : () => onInterest(null),
+          linkLabel: interestId == null ? null : 'All of ${topic.label}',
+          onLink: interestId == null ? null : () => onInterest(null),
         );
       }
-      return Column(
-        children: [
-          for (final e in events.items)
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: DiscoverEventTile(event: e),
-            ),
-          PagedFooter(state: events, onLoadMore: eventsNotifier.loadMore),
-        ],
+      return Padding(
+        padding: const EdgeInsets.symmetric(horizontal: MoaSpace.s16),
+        child: Column(
+          key: const ValueKey('topic-events'),
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: moaRowsWithDividers(context, [
+            for (final e in events.items.take(topicPageEvents))
+              DiscoverEventRow(key: ValueKey('topic-event-${e.id}'), event: e),
+          ]),
+        ),
       );
     }
 
@@ -164,146 +248,93 @@ class _TopicBody extends ConsumerWidget {
       },
       child: ListView(
         key: const ValueKey('topic-page'),
+        padding: EdgeInsets.only(bottom: MoaSpace.s16 + MediaQuery.paddingOf(context).bottom),
         children: [
-          // The topic.
-          Container(
-            color: palette.tint,
-            padding: const EdgeInsets.fromLTRB(16, 20, 16, 20),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                TopicIcon(topic: topic, size: 44, color: palette.accent),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Semantics(
-                        header: true,
-                        child: Text(
-                          topic.label,
-                          style: TextStyle(
-                            fontSize: 22,
-                            fontWeight: FontWeight.w700,
-                            color: palette.onTint,
-                          ),
-                        ),
-                      ),
-                      if ((topic.description ?? '').isNotEmpty)
-                        Padding(
-                          padding: const EdgeInsets.only(top: 4),
-                          child: Text(topic.description!,
-                              style: const TextStyle(fontSize: 14)),
-                        ),
-                      if (counts != null)
-                        Padding(
-                          padding: const EdgeInsets.only(top: 6),
-                          child: Text(
-                            counts,
-                            key: const ValueKey('topic-counts'),
-                            style: TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w600,
-                              color: palette.onTint,
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-              ],
+          Builder(
+            builder: (shareContext) => TopicHero(
+              tint: palette.tint,
+              art: art == null ? null : NetworkImage(art),
+              onBack: onBack,
+              onShare: () => _share(shareContext),
             ),
           ),
-          // Its interests.
-          if (topic.interests.isNotEmpty)
-            SizedBox(
-              height: 52,
-              child: ListView(
-                key: const ValueKey('topic-interest-chips'),
-                scrollDirection: Axis.horizontal,
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                children: [
-                  InterestChip(
-                    key: const ValueKey('topic-interest-all'),
-                    label: 'All',
-                    compact: true,
-                    selected: interestId == null,
-                    onTap: () => onInterest(null),
-                  ),
-                  for (final i in topic.interests) ...[
-                    const SizedBox(width: 8),
-                    InterestChip(
-                      key: ValueKey('topic-interest-${i.id}'),
-                      label: i.name,
-                      glyph: i.emoji,
-                      compact: true,
-                      count: i.upcomingEvents,
-                      topicLabel: topic.label,
-                      selected: interestId == i.id,
-                      onTap: () => onInterest(interestId == i.id ? null : i.id),
+          const SizedBox(height: MoaSpace.s20),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: MoaSpace.s16),
+            child: TopicTitleBlock(
+              name: interestName ?? topic.label,
+              description: interestName == null ? topic.description : 'In ${topic.label}',
+              stats: [
+                if (upcoming != null) (value: formatCount(upcoming), label: 'upcoming'),
+                if (clubCount != null) (value: formatCount(clubCount), label: clubCount == 1 ? 'club' : 'clubs'),
+                if (interestId == null && topic.followers != null)
+                  (value: formatCount(topic.followers!), label: 'following'),
+              ],
+              following: following,
+              onFollow: topic.interests.isEmpty ? null : () => _follow(context, ref, following),
+              below: interestName == null
+                  ? null
+                  : Align(
+                      alignment: Alignment.centerLeft,
+                      child: MoaChip(
+                        key: ValueKey('topic-interest-$interestId'),
+                        label: interestName!,
+                        selected: true,
+                        onTap: () => onInterest(null),
+                      ),
                     ),
-                  ],
-                ],
-              ),
             ),
-          // Its events.
-          DiscoverSection(
-            title: 'Upcoming $what events',
-            padding: const EdgeInsets.only(top: 12, bottom: 12),
-            trailing: events.items.isEmpty
-                ? null
-                : Text(
-                    plural(events.total, 'event'),
-                    key: const ValueKey('topic-events-count'),
-                    style: TextStyle(fontSize: 13, color: Colors.grey.shade700),
-                  ),
+          ),
+          const SizedBox(height: MoaSpace.s24),
+          MoaSectionHead(
+            title: 'Upcoming',
+            seeAllLabel: eventTotal == null ? 'See all' : 'See all ${formatCount(eventTotal)}',
             onSeeAll: events.items.isEmpty
                 ? null
                 : () => context.push(findEventsLocation(eventFilters)),
-            child: eventsBlock(),
           ),
-          // Its clubs.
-          if (clubs.items.isNotEmpty)
-            DiscoverSection(
-              title: '$what clubs',
-              subtitle: 'Clubs into $what on MyOtherApp',
+          const SizedBox(height: MoaSpace.s16),
+          eventsBlock(),
+          if (clubs.items.isNotEmpty) ...[
+            const SizedBox(height: MoaSpace.s24),
+            MoaSectionHead(
+              title: 'Clubs in ${interestName ?? topic.label}',
+              seeAllLabel: clubTotal == null ? 'See all' : 'See all ${formatCount(clubTotal)}',
               onSeeAll: () => context.push(clubsDirectoryLocation(clubFilters)),
-              seeAllKey: const ValueKey('topic-clubs-all'),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: Column(
-                  key: const ValueKey('topic-clubs'),
-                  children: [
-                    for (final c in clubs.items.take(topicPageClubs))
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 12),
-                        child: DiscoverClubCard(club: c),
-                      ),
-                  ],
-                ),
-              ),
             ),
-          // The other topics.
-          if (others.isNotEmpty)
-            DiscoverSection(
-              title: 'More topics',
-              onSeeAll: () => context.push(topicsPath),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    for (final t in others)
-                      TopicChip(
-                        topic: t,
-                        onTap: () => context.push(topicLocation(t.slug)),
-                      ),
-                  ],
-                ),
-              ),
+            const SizedBox(height: MoaSpace.s12),
+            MoaRail(
+              key: const ValueKey('topic-clubs'),
+              height: 196,
+              gap: MoaSpace.s12,
+              children: [
+                for (final club in clubs.items.take(topicPageClubs))
+                  MoaPopularClubCard(
+                    key: ValueKey('topic-club-${club.id}'),
+                    name: club.name,
+                    logo: imageUrlFrom(club.logo) == null ? null : NetworkImage(imageUrlFrom(club.logo)!),
+                    place: club.locationName,
+                    topics: clubTopicsLine(club),
+                    stats: '${plural(club.followers, 'follower')} · ${club.upcomingEvents} upcoming',
+                    onTap: () => openDiscoverClub(context, id: club.id, slug: club.slug, name: club.name),
+                  ),
+              ],
             ),
+          ],
+          if (others.isNotEmpty) ...[
+            const SizedBox(height: MoaSpace.s24),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: MoaSpace.s16),
+              child: TopicRelated(topics: [
+                for (final t in others)
+                  (
+                    key: 'topic-chip-${t.slug}',
+                    name: t.label,
+                    onTap: () => context.push(topicLocation(t.slug)),
+                  ),
+              ]),
+            ),
+          ],
         ],
       ),
     );
