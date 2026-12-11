@@ -6,6 +6,7 @@ import 'package:finnet/features/profile/domain/entities/profile_entity.dart';
 import 'package:finnet/features/profile/domain/repositories/profile_repository.dart';
 import 'package:finnet/features/profile/presentation/pages/edit_profile_page.dart';
 import 'package:finnet/features/profile/presentation/providers/profile_provider.dart';
+import 'package:finnet/features/profile/presentation/redesign/edit_profile_view.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -122,13 +123,24 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  Finder field(String hint) => find.widgetWithText(TextFormField, hint);
+  Finder field(String hint) => find.descendant(
+      of: find.byKey(hint == 'Enter your name' ? EditProfileView.nameKey : EditProfileView.whatsappKey),
+      matching: find.byType(EditableText));
 
   String textOf(WidgetTester tester, String hint) =>
-      tester.widget<TextFormField>(field(hint)).controller!.text;
+      tester.widget<EditableText>(field(hint)).controller.text;
+
+  /// The number shows masked until tapped.
+  Future<void> openWhatsapp(WidgetTester tester) async {
+    final masked = find.byKey(EditProfileView.whatsappMaskedKey);
+    if (masked.evaluate().isEmpty) return;
+    await tester.ensureVisible(masked);
+    await tester.tap(masked);
+    await tester.pumpAndSettle();
+  }
 
   Future<void> save(WidgetTester tester) async {
-    await tester.tap(find.text('SAVE'));
+    await tester.tap(find.byKey(EditProfilePage.saveKey));
     await tester.pumpAndSettle();
   }
 
@@ -139,10 +151,13 @@ void main() {
 
     expect(find.text('EDIT PROFILE'), findsOneWidget);
     expect(textOf(tester, 'Enter your name'), 'Asha Menon');
+    // Masked until tapped, then the digits.
+    expect(find.text('+91 98••• ••210'), findsOneWidget);
+    await openWhatsapp(tester);
     expect(textOf(tester, 'Enter your WhatsApp number'), '9876543210');
     expect(find.text('GEC Thrissur'), findsOneWidget);
-    expect(find.text('Edit Interests'), findsOneWidget);
-    expect(find.text('Robotics'), findsOneWidget);
+    expect(find.text('Edit interests'), findsOneWidget);
+    expect(find.textContaining('Robotics'), findsOneWidget);
     expect(profiles.orgReads, 1);
   });
 
@@ -154,6 +169,7 @@ void main() {
     final readsBefore = profiles.reads;
 
     await tester.enterText(field('Enter your name'), 'Asha M');
+    await openWhatsapp(tester);
     await tester.enterText(field('Enter your WhatsApp number'), '9123456780');
     await tester.tap(find.text('GEC Thrissur'));
     await tester.pumpAndSettle();
@@ -191,6 +207,7 @@ void main() {
       'refused and nothing is sent, a full one is sent', (tester) async {
     api.on('POST', '/user/profile/update', {'message': 'Profile updated'});
     await pumpEdit(tester);
+    await openWhatsapp(tester);
     await tester.enterText(field('Enter your WhatsApp number'), '98765');
     await save(tester);
 
@@ -212,8 +229,9 @@ void main() {
       (tester) async {
     api.on('POST', '/user/profile/update', {'message': 'Profile updated'});
     await pumpEdit(tester);
-    expect(find.text('WhatsApp Number (Optional)'), findsOneWidget);
+    expect(find.text('WhatsApp number'), findsOneWidget);
 
+    await openWhatsapp(tester);
     await tester.enterText(field('Enter your WhatsApp number'), '');
     await save(tester);
 
@@ -241,10 +259,10 @@ void main() {
     expect(profiles.reads, readsBefore);
   });
 
-  testWidgets('Edit Interests opens the interests picker', (tester) async {
+  testWidgets('Edit interests opens the interests picker', (tester) async {
     await pumpEdit(tester);
-    await tester.ensureVisible(find.text('Edit Interests'));
-    await tester.tap(find.text('Edit Interests'));
+    await tester.ensureVisible(find.text('Edit interests'));
+    await tester.tap(find.text('Edit interests'));
     await tester.pumpAndSettle();
 
     expect(opened, ['/profile/interests']);
@@ -265,7 +283,7 @@ void main() {
 
     expect(find.text('CET Trivandrum'), findsNothing);
     expect(find.text('GEC Thrissur'), findsNothing);
-    expect(find.text('Select your college'), findsWidgets);
+    expect(find.text('Pick your college'), findsWidgets);
     expect(find.byKey(EditProfilePage.clearCollegeKey), findsNothing);
   });
 
@@ -295,7 +313,7 @@ void main() {
 
     expect(find.text('GEC Thrissur'), findsNothing);
     expect(find.text('CET Trivandrum'), findsNothing); // the menu stays shut
-    expect(find.text('Select your college'), findsWidgets);
+    expect(find.text('Pick your college'), findsWidgets);
     expect(find.byKey(EditProfilePage.clearCollegeKey), findsNothing);
 
     await save(tester);
@@ -337,5 +355,35 @@ void main() {
 
     expect(api.sent('POST', '/user/profile/update').single.data,
         {'full_name': 'Asha Menon', 'whatsapp': '9876543210', 'org_id': 2});
+  });
+
+  testWidgets('year of study: picked in its sheet, sent as year; none sends 0', (tester) async {
+    api.on('POST', '/user/profile/update', {'message': 'Profile updated'});
+    await pumpEdit(tester);
+    await tester.ensureVisible(find.byKey(EditProfilePage.yearKey));
+    await tester.tap(find.byKey(EditProfilePage.yearKey));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('3rd year'));
+    await tester.pumpAndSettle();
+    expect(find.text('3rd year'), findsOneWidget);
+    await save(tester);
+    expect(api.sent('POST', '/user/profile/update').single.data,
+        {'full_name': 'Asha Menon', 'whatsapp': '9876543210', 'org_id': 2, 'year': 3});
+  });
+
+  testWidgets('a year already set is left out unless changed', (tester) async {
+    api.on('POST', '/user/profile/update', {'message': 'Profile updated'});
+    await pumpEdit(tester,
+        profile: const UserProfile(
+            id: '7', fullName: 'Asha Menon', email: 'asha@example.com', whatsapp: '9876543210', year: 2));
+    expect(find.text('2nd year'), findsOneWidget);
+    await tester.ensureVisible(find.byKey(EditProfilePage.yearKey));
+    await tester.tap(find.byKey(EditProfilePage.yearKey));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('year-option-0')));
+    await tester.pumpAndSettle();
+    await save(tester);
+    expect(api.sent('POST', '/user/profile/update').single.data,
+        {'full_name': 'Asha Menon', 'whatsapp': '9876543210', 'year': 0});
   });
 }

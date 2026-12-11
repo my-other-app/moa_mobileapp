@@ -1,32 +1,35 @@
 import 'package:dio/dio.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:finnet/core/api/api_helper.dart';
+import 'package:finnet/core/design/moa_theme.dart';
+import 'package:finnet/core/utils/error_utils.dart';
+import 'package:finnet/features/profile/domain/entities/profile_entity.dart' show Organization;
 import 'package:finnet/features/profile/presentation/providers/profile_provider.dart';
+import 'package:finnet/features/profile/presentation/redesign/edit_profile_view.dart';
+import 'package:finnet/features/profile/presentation/redesign/profile_view.dart' show ordinal;
 import 'package:finnet/features/profile/presentation/widgets/change_avatar_sheet.dart';
 import 'package:finnet/features/profile/presentation/widgets/my_picture.dart';
-import 'package:finnet/features/profile/domain/entities/profile_entity.dart'
-    show Organization;
 import 'package:finnet/features/profile/presentation/widgets/organization_search_sheet.dart';
-import 'package:finnet/core/utils/error_utils.dart';
-import 'package:finnet/features/topics/presentation/widgets/interest_tags.dart';
 import 'package:finnet/shared/widgets/toast.dart';
-import 'package:finnet/shared/widgets/app_spinner.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
-/// Edit Profile Page - fully migrated to Riverpod.
+/// Edit profile (Figma P2): picture, name, college, WhatsApp number, the
+/// sign-in email (read-only), interests, year of study; SAVE CHANGES.
 class EditProfilePage extends ConsumerStatefulWidget {
   const EditProfilePage({super.key});
 
   /// Their picture at the top, which opens "Change Avatar".
   static const pictureKey = ValueKey('edit-profile-picture');
 
-  /// "Change photo or avatar", under the picture.
+  /// CHANGE, beside the picture.
   static const changePictureKey = ValueKey('edit-profile-change-picture');
 
   /// The cross that takes their college off, shown while they have one.
   static const clearCollegeKey = ValueKey('edit-profile-clear-college');
+
+  static const yearKey = ValueKey('edit-profile-year');
+  static const saveKey = ValueKey('edit-profile-save');
 
   @override
   ConsumerState<EditProfilePage> createState() => _EditProfilePageState();
@@ -34,432 +37,161 @@ class EditProfilePage extends ConsumerStatefulWidget {
 
 class _EditProfilePageState extends ConsumerState<EditProfilePage> {
   final _formKey = GlobalKey<FormState>();
-  late TextEditingController _nameController;
-  late TextEditingController _whatsappController;
+  final _name = TextEditingController();
+  final _whatsapp = TextEditingController();
+  final _college = TextEditingController();
+  final _whatsappFocus = FocusNode();
 
   /// Their college, or null for none: it is optional. SAVE sends it as
   /// `org_id`, and the server clears the college when `org_id` is left out.
-  final ValueNotifier<Organization?> _collegeNameNotifier = ValueNotifier(null);
-  bool _isLoading = false;
+  Organization? _org;
+
+  /// Year of study (null: none); sent only when changed (0 clears).
+  int? _year;
+  int? _initialYear;
+
+  /// The number is shown masked until tapped.
+  bool _editingWhatsapp = false;
+  bool _saving = false;
 
   @override
   void initState() {
     super.initState();
-    _nameController = TextEditingController();
-    _whatsappController = TextEditingController();
-
-    WidgetsBinding.instance.addPostFrameCallback((_) async {
-      final initialProfile = ref.read(profileProvider).profile;
-
-      if (initialProfile != null) {
-        _nameController.text = initialProfile.fullName;
-        _whatsappController.text = initialProfile.whatsapp ?? '';
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final p = ref.read(profileProvider).profile;
+      if (p != null) {
+        _name.text = p.fullName;
+        _whatsapp.text = p.whatsapp ?? '';
         // Their own college from the start, not one picked off the list: a
         // SAVE before the list arrives, or when it never does, keeps it.
-        final org = initialProfile.organization;
-        if (org != null) {
-          _collegeNameNotifier.value = org;
-        }
+        _setCollege(p.organization);
+        _year = _initialYear = p.year;
       }
-
       // Start reading the college list (once a session) so the search
       // answers at once when opened.
-      if (mounted) ref.read(organizationIndexProvider);
+      if (mounted) {
+        ref.read(organizationIndexProvider);
+        setState(() {});
+      }
     });
   }
 
   @override
   void dispose() {
-    _nameController.dispose();
-    _whatsappController.dispose();
-    _collegeNameNotifier.dispose();
+    _name.dispose();
+    _whatsapp.dispose();
+    _college.dispose();
+    _whatsappFocus.dispose();
     super.dispose();
   }
 
-  Widget _buildInputField({required String label, required Widget child}) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(label, style: _labelTextStyle),
-        const SizedBox(height: 8),
-        child,
-      ],
-    );
-  }
-
-  TextStyle get _labelTextStyle => const TextStyle(
-        color: Color(0xFF1E1E1E),
-        fontSize: 12,
-        fontFamily: 'DMSans',
-        fontWeight: FontWeight.w400,
-      );
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Colors.white,
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios, color: Color(0xFF2C333D)),
-          onPressed: () => Navigator.of(context).pop(),
-        ),
-        title: const Text(
-          'EDIT PROFILE',
-          style: TextStyle(
-            color: Color(0xFF2C333D),
-            fontSize: 20,
-            fontFamily: 'BebasNeue',
-            fontWeight: FontWeight.w400,
-          ),
-        ),
-        centerTitle: true,
-      ),
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-          child: Form(
-            key: _formKey,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Expanded(
-                  child: SingleChildScrollView(
-                    child: Column(
-                      children: [
-                        _buildPicture(),
-                        const SizedBox(height: 24),
-                        _buildNameField(),
-                        const SizedBox(height: 24),
-                        _buildCollegeDropdown(),
-                        const SizedBox(height: 24),
-                        _buildWhatsappField(),
-                        const SizedBox(height: 24),
-                        _buildEditInterestsButton(),
-                      ],
-                    ),
-                  ),
-                ),
-                _buildSaveButton(),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  /// Their picture, centred above the fields, and the way to change it. A
-  /// pick takes effect at once, like on sign-up; Save is for the fields.
-  Widget _buildPicture() {
-    return Column(
-      children: [
-        Semantics(
-          button: true,
-          label: 'Change your photo or avatar',
-          excludeSemantics: true,
-          child: GestureDetector(
-            key: EditProfilePage.pictureKey,
-            onTap: () => changeAvatar(context),
-            child: Stack(
-              clipBehavior: Clip.none,
-              children: [
-                const MyPicture(size: 96),
-                Positioned(
-                  right: 0,
-                  bottom: 0,
-                  child: Container(
-                    width: 32,
-                    height: 32,
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF2C333D),
-                      shape: BoxShape.circle,
-                      border: Border.all(color: Colors.white, width: 2),
-                    ),
-                    child: const Icon(Icons.photo_camera_outlined,
-                        size: 16, color: Colors.white),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-        const SizedBox(height: 4),
-        TextButton(
-          key: EditProfilePage.changePictureKey,
-          onPressed: () => changeAvatar(context),
-          style: TextButton.styleFrom(
-            foregroundColor: const Color(0xFF2C333D),
-            minimumSize: const Size(48, 48),
-          ),
-          child: const Text(
-            'Change photo or avatar',
-            style: TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w600,
-              decoration: TextDecoration.underline,
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildNameField() {
-    return _buildInputField(
-      label: 'Name',
-      child: TextFormField(
-        controller: _nameController,
-        style: _inputTextStyle,
-        decoration: _inputDecoration('Enter your name'),
-        validator: (value) =>
-            value == null || value.isEmpty ? 'Please enter your name' : null,
-      ),
-    );
+  void _setCollege(Organization? org) {
+    _org = org;
+    _college.text = org?.name.trim() ?? '';
   }
 
   Future<void> _pickCollege() async {
     final picked = await showOrganizationSearchSheet(context);
     if (!mounted || picked == null) return;
-    _collegeNameNotifier.value = picked;
+    setState(() => _setCollege(picked));
   }
 
-  /// Their college, picked by searching: the list can be every college in
-  /// the country, so it is never laid out whole in a menu.
-  Widget _buildCollegeDropdown() {
-    return ValueListenableBuilder<Organization?>(
-      valueListenable: _collegeNameNotifier,
-      builder: (_, college, __) => _buildInputField(
-        label: 'College (if you are a student)',
-        child: InkWell(
-          onTap: _pickCollege,
-          borderRadius: BorderRadius.circular(8),
-          child: InputDecorator(
-            isEmpty: college == null,
-            decoration: InputDecoration(
-              hintText: 'Select your college',
-              hintStyle: const TextStyle(
-                color: Color(0xFFB4B4B4),
-                fontSize: 16,
-                fontFamily: 'DMSans',
-                fontWeight: FontWeight.w400,
-              ),
-              prefixIcon: const Padding(
-                padding: EdgeInsets.only(left: 16, right: 8),
-                child: Icon(Icons.school, size: 18, color: Color(0xFF2C333D)),
-              ),
-              prefixIconConstraints:
-                  const BoxConstraints(minWidth: 40, minHeight: 40),
-              // Optional, so it can be taken off again.
-              suffixIcon: college == null
-                  ? const Icon(Icons.keyboard_arrow_down,
-                      color: Color(0xFF2C333D))
-                  : IconButton(
-                      key: EditProfilePage.clearCollegeKey,
-                      tooltip: 'Remove college',
-                      icon: const Icon(Icons.close,
-                          size: 18, color: Color(0xFF2C333D)),
-                      onPressed: () => _collegeNameNotifier.value = null,
-                    ),
-              contentPadding:
-                  const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(8),
-                borderSide:
-                    const BorderSide(color: Color(0xFF2C333D), width: 0.5),
-              ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(8),
-                borderSide:
-                    const BorderSide(color: Color(0xFF2C333D), width: 0.5),
-              ),
+  Future<void> _pickYear() async {
+    final picked = await showYearOfStudySheet(context, current: _year);
+    if (!mounted || picked == null) return;
+    setState(() => _year = picked == 0 ? null : picked);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final profile = ref.watch(profileProvider).profile;
+    final interests = profile?.interests ?? const [];
+    final masked = _editingWhatsapp ? null : maskedWhatsapp(_whatsapp.text);
+    return MoaThemeScope(
+      child: Builder(
+        builder: (context) => Scaffold(
+          backgroundColor: context.moa.bg,
+          body: SafeArea(
+            bottom: false,
+            child: EditProfileView(
+              formKey: _formKey,
+              picture: const MyPicture(size: 64),
+              pictureKey: EditProfilePage.pictureKey,
+              changeKey: EditProfilePage.changePictureKey,
+              // A pick takes effect at once, like on sign-up; Save is for
+              // the fields.
+              onChangePicture: () => changeAvatar(context),
+              name: _name,
+              nameValidator: (v) => v == null || v.trim().isEmpty ? 'Please enter your name' : null,
+              college: _college,
+              onCollege: _pickCollege,
+              clearCollegeKey: EditProfilePage.clearCollegeKey,
+              onClearCollege: () => setState(() => _setCollege(null)),
+              whatsapp: _whatsapp,
+              whatsappFocus: _whatsappFocus,
+              whatsappMasked: masked,
+              onEditWhatsapp: () {
+                setState(() => _editingWhatsapp = true);
+                WidgetsBinding.instance.addPostFrameCallback((_) => _whatsappFocus.requestFocus());
+              },
+              // Optional, as on sign-up, and checked the same way when given.
+              whatsappValidator: (v) {
+                final n = v?.trim() ?? '';
+                return n.isNotEmpty && n.length != 10 ? 'Please enter a valid 10-digit number' : null;
+              },
+              email: profile?.email,
+              emailHelper: emailHelperFor(profile?.provider),
+              interestsLine: interestsLine([for (final i in interests) i.name]),
+              onInterests: () => context.push('/profile/interests'),
+              year: _year == null ? null : '${ordinal(_year!)} year',
+              onYear: _pickYear,
+              yearKey: EditProfilePage.yearKey,
+              saving: _saving,
+              saveKey: EditProfilePage.saveKey,
+              onSave: _save,
             ),
-            child: college == null
-                ? null
-                : Text(
-                    college.name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: _inputTextStyle,
-                  ),
           ),
         ),
       ),
     );
   }
 
-  Widget _buildWhatsappField() {
-    return _buildInputField(
-      label: 'WhatsApp Number (Optional)',
-      child: TextFormField(
-        controller: _whatsappController,
-        style: _inputTextStyle,
-        keyboardType: TextInputType.phone,
-        inputFormatters: [
-          FilteringTextInputFormatter.digitsOnly,
-          LengthLimitingTextInputFormatter(10),
-        ],
-        decoration: _inputDecoration('Enter your WhatsApp number'),
-        // Optional, as on sign-up, and checked the same way when given.
-        validator: (value) {
-          final number = value?.trim() ?? '';
-          if (number.isNotEmpty && number.length != 10) {
-            return 'Please enter a valid 10-digit number';
-          }
-          return null;
+  Future<void> _save() async {
+    if (!(_formKey.currentState?.validate() ?? false)) return;
+    setState(() => _saving = true);
+    // /user/profile/update sets every field it is given and clears the ones
+    // left out, so a blank WhatsApp number or no college is left out. The
+    // year is sent only when changed (0 clears it; left out keeps it).
+    final whatsapp = _whatsapp.text.trim();
+    try {
+      final response = await APIService.instance.request(
+        contentType: Headers.formUrlEncodedContentType,
+        '/user/profile/update',
+        DioMethod.post,
+        param: {
+          'full_name': _name.text.trim(),
+          if (whatsapp.isNotEmpty) 'whatsapp': whatsapp,
+          if (_org != null) 'org_id': _org!.id,
+          if (_year != _initialYear) 'year': _year ?? 0,
         },
-      ),
-    );
-  }
-
-  /// "Edit Interests", with the interests chosen so far beneath it, each
-  /// marked with its topic's colour. Opens the topic-grouped picker.
-  Widget _buildEditInterestsButton() {
-    final interests =
-        ref.watch(profileProvider.select((s) => s.profile?.interests)) ??
-            const [];
-    return InkWell(
-      onTap: () {
-        context.push('/profile/interests');
-      },
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 16),
-        decoration: const BoxDecoration(
-          border: Border(bottom: BorderSide(color: Color(0xFFEEEEEE))),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text('Edit Interests', style: _inputTextStyle),
-                const Icon(Icons.arrow_forward_ios,
-                    color: Color(0xFF2C333D), size: 16),
-              ],
-            ),
-            if (interests.isNotEmpty) ...[
-              const SizedBox(height: 10),
-              InterestTags(interests: interests),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildSaveButton() {
-    return Container(
-      width: double.infinity,
-      height: 48,
-      margin: const EdgeInsets.only(top: 24),
-      child: ElevatedButton(
-        onPressed: _isLoading ? null : _onSavePressed,
-        style: ElevatedButton.styleFrom(
-          backgroundColor: const Color(0xFF2C333D),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-        ),
-        child: _isLoading
-            ? const SizedBox(
-                width: 24,
-                height: 24,
-                child: AppSpinner(
-                    color: Colors.white, strokeWidth: 2),
-              )
-            : const Text(
-                'SAVE',
-                style: TextStyle(
-                    color: Colors.white, fontSize: 24, fontFamily: 'BebasNeue'),
-              ),
-      ),
-    );
-  }
-
-  Future<void> _onSavePressed() async {
-    if (_formKey.currentState!.validate()) {
-      _formKey.currentState!.save();
-      setState(() => _isLoading = true);
-
-      // /user/profile/update sets every field it is given and clears the
-      // ones left out, so a blank WhatsApp number or no college is left out.
-      final whatsapp = _whatsappController.text.trim();
-      final college = _collegeNameNotifier.value;
-      try {
-        final response = await APIService.instance.request(
-          contentType: Headers.formUrlEncodedContentType,
-          '/user/profile/update',
-          DioMethod.post,
-          param: {
-            'full_name': _nameController.text,
-            if (whatsapp.isNotEmpty) 'whatsapp': whatsapp,
-            if (college != null) 'org_id': college.id,
-          },
-        );
-
-        if (response.statusCode == 200 && mounted) {
-          // Refresh profile using Riverpod provider
-          await ref.read(profileProvider.notifier).loadProfile();
-
-          if (mounted) {
-            showToast(context, 'Profile updated successfully');
-            Navigator.of(context).pop();
-          }
-        }
-      } catch (e) {
-        // APIService.request throws an ApiException for every failed call
-        // (never the DioException a dead branch here used to catch);
-        // extractErrorMessage reads the server's message off it.
+      );
+      if (response.statusCode == 200 && mounted) {
+        await ref.read(profileProvider.notifier).loadProfile();
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(
-                extractErrorMessage(
-                  e,
-                  defaultMessage: 'Could not save your profile.',
-                ),
-              ),
-            ),
-          );
-        }
-      } finally {
-        if (mounted) {
-          setState(() => _isLoading = false);
+          showToast(context, 'Profile updated successfully');
+          Navigator.of(context).pop();
         }
       }
+    } catch (e) {
+      // APIService.request throws an ApiException for every failed call;
+      // extractErrorMessage reads the server's message off it.
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(extractErrorMessage(e, defaultMessage: 'Could not save your profile.'))),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _saving = false);
     }
   }
-
-  InputDecoration _inputDecoration(String hintText) {
-    return InputDecoration(
-      hintText: hintText,
-      hintStyle: const TextStyle(
-        color: Color(0xFFB4B4B4),
-        fontSize: 16,
-        fontFamily: 'DMSans',
-        fontWeight: FontWeight.w400,
-      ),
-      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(8),
-        borderSide: const BorderSide(color: Color(0xFF2C333D), width: 0.5),
-      ),
-      enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(8),
-        borderSide: const BorderSide(color: Color(0xFF2C333D), width: 0.5),
-      ),
-      focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(8),
-        borderSide: const BorderSide(color: Color(0xFF2C333D), width: 1),
-      ),
-    );
-  }
-
-  TextStyle get _inputTextStyle => const TextStyle(
-        color: Color(0xFF1E1E1E),
-        fontSize: 16,
-        fontFamily: 'DMSans',
-        fontWeight: FontWeight.w400,
-      );
 }

@@ -135,3 +135,6 @@ screen-X9-location-dark.png 0,0,393,184 0,818,393,852
 # P1: status bar, avatar art (data), the three tile emoji and the five interest emoji (system-drawn; approved, drawn in a 13 px box).
 screen-P1-profile-light.png 0,0,393,54 16,73,92,149 33,257,57,285 156,257,180,285 280,257,304,285 23,171,38,191 106,171,121,191 199,171,214,191 273,171,288,191 23,203,38,223
 screen-P1-profile-dark.png 0,0,393,54 16,73,92,149 33,257,57,285 156,257,180,285 280,257,304,285 23,171,38,191 106,171,121,191 199,171,214,191 273,171,288,191 23,203,38,223
+# P2: status bar, gesture bar, avatar art (data); the college clear × (approved: needed control); the Year of study field's top under the drawing's last row (approved: needed control, not in Figma).
+screen-P2-edit-profile-light.png 0,0,393,54 0,818,393,852 16,106,80,170 0,733,393,749 338,320,370,352
+screen-P2-edit-profile-dark.png 0,0,393,54 0,818,393,852 16,106,80,170 0,733,393,749 338,320,370,352

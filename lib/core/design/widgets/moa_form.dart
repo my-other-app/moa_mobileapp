@@ -6,6 +6,7 @@ import 'package:finnet/core/design/moa_theme.dart';
 import 'package:finnet/core/design/widgets/moa_chip.dart';
 import 'package:finnet/core/design/widgets/moa_icon.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 /// DM Sans SemiBold 14/20: a field's label.
 const moaFieldLabel = TextStyle(
@@ -157,7 +158,7 @@ InputDecoration moaInputDecoration(BuildContext context,
           ),
     prefixIconConstraints: const BoxConstraints(minWidth: 41, minHeight: 20),
     suffixIcon: suffix,
-    contentPadding: EdgeInsets.fromLTRB(icon == null ? 14 : 0, 14, 14, 14),
+    contentPadding: EdgeInsets.fromLTRB(icon == null ? 11 : 0, 14, 14, 14),
     border: line(c.fieldLine),
     enabledBorder: line(c.fieldLine),
     focusedBorder: line(c.ink, 1.5),
@@ -188,10 +189,14 @@ class MoaTextField extends StatelessWidget {
     this.suffix,
     this.errorText,
     this.fieldKey,
+    this.focusNode,
+    this.inputFormatters,
   });
 
   final String label;
   final bool optional;
+  final FocusNode? focusNode;
+  final List<TextInputFormatter>? inputFormatters;
   final TextEditingController? controller;
   final String? initialValue;
   final String? hint;
@@ -217,6 +222,8 @@ class MoaTextField extends StatelessWidget {
       TextFormField(
         key: fieldKey,
         controller: controller,
+        focusNode: focusNode,
+        inputFormatters: inputFormatters,
         initialValue: initialValue,
         keyboardType: keyboardType,
         maxLines: maxLines,

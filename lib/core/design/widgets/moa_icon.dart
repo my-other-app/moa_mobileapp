@@ -68,6 +68,7 @@ enum MoaIcons {
   badgeCheck,
   scanLine,
   logOut,
+  sparkles,
 }
 
 class MoaIcon extends StatelessWidget {
