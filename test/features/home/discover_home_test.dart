@@ -2,7 +2,10 @@ import 'dart:async';
 
 import 'package:finnet/core/error/either.dart';
 import 'package:finnet/features/auth/presentation/providers/auth_provider.dart';
+import 'package:finnet/features/discover/data/device_location.dart';
 import 'package:finnet/features/discover/data/models/discover_models.dart';
+import 'package:finnet/features/discover/data/place_counts_api.dart';
+import 'package:finnet/features/discover/domain/entities/discover_where.dart';
 import 'package:finnet/features/discover/data/repositories/discover_repository_impl.dart';
 import 'package:finnet/features/home/presentation/pages/home_page.dart';
 import 'package:finnet/features/topics/presentation/providers/topics_provider.dart';
@@ -61,6 +64,9 @@ Future<_Harness> _pump(
       discoverRepositoryProvider.overrideWithValue(r),
       isAuthenticatedProvider.overrideWithValue(signedIn),
       topicDirectoryProvider.overrideWith((ref) => Stream.value(catalogue)),
+      // The phone's place refused: the connection guesses again.
+      deviceLocationProvider.overrideWithValue(const _NoLocation()),
+      placeCountsProvider.overrideWith((ref) async => const PlaceCounts()),
     ],
     child: MaterialApp.router(routerConfig: router),
   ));
@@ -195,7 +201,7 @@ void main() {
 
       await tester.tap(find.byKey(const ValueKey('discover-home-where')));
       await settle(tester);
-      await tester.tap(find.byKey(const ValueKey('discover-where-guess')));
+      await tester.tap(find.byKey(const ValueKey('discover-where-current')));
       await settle(tester);
 
       expect(h.repo.homeAts.last, isNull);
@@ -323,4 +329,11 @@ void main() {
       expect(find.byKey(const ValueKey('discover-quick-near')), findsNothing);
     });
   });
+}
+
+class _NoLocation implements DeviceLocation {
+  const _NoLocation();
+
+  @override
+  Future<DiscoverPoint?> current() async => null;
 }

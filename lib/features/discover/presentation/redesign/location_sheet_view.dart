@@ -165,7 +165,7 @@ class LocationSheetView extends StatelessWidget {
             controller: controller,
             padding: const EdgeInsets.fromLTRB(MoaSpace.s16, MoaSpace.s4, MoaSpace.s16, MoaSpace.s16),
             children: [
-              if (onCurrent != null) LocationCurrentRow(key: const ValueKey('discover-where-guess'), onTap: onCurrent!),
+              if (onCurrent != null) LocationCurrentRow(key: const ValueKey('discover-where-current'), onTap: onCurrent!),
               for (final o in options) LocationOptionRow(key: o.key, option: o),
             ],
           ),

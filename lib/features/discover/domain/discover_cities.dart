@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:finnet/features/discover/domain/entities/discover_where.dart';
 
 /// A city the person can pick as their place: the cities the website has
@@ -42,3 +44,28 @@ const discoverCities = [
   DiscoverCity('pune', 'Pune', 'Maharashtra', 18.5204, 73.8567),
   DiscoverCity('delhi', 'Delhi', 'Delhi', 28.6139, 77.209),
 ];
+
+/// The listed city nearest [p], when one is within [withinKm].
+DiscoverCity? nearestCity(DiscoverPoint p, {double withinKm = 40}) {
+  DiscoverCity? best;
+  var bestKm = withinKm;
+  for (final c in discoverCities) {
+    final km = distanceKm(p, (lat: c.lat, lng: c.lng));
+    if (km <= bestKm) {
+      best = c;
+      bestKm = km;
+    }
+  }
+  return best;
+}
+
+/// Great-circle distance between two points, in km.
+double distanceKm(DiscoverPoint a, DiscoverPoint b) {
+  const r = 6371.0;
+  double rad(double d) => d * math.pi / 180;
+  final dLat = rad(b.lat - a.lat);
+  final dLng = rad(b.lng - a.lng);
+  final h = math.pow(math.sin(dLat / 2), 2) +
+      math.cos(rad(a.lat)) * math.cos(rad(b.lat)) * math.pow(math.sin(dLng / 2), 2);
+  return 2 * r * math.asin(math.sqrt(h));
+}

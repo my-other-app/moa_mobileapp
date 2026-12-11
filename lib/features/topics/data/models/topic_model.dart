@@ -36,6 +36,7 @@ class TopicModel {
   final int? upcomingEvents;
   final int? clubs;
   final int? followers;
+  final bool? following;
   final List<InterestModel> interests;
 
   const TopicModel({
@@ -50,6 +51,7 @@ class TopicModel {
     this.upcomingEvents,
     this.clubs,
     this.followers,
+    this.following,
     this.interests = const [],
   });
 
@@ -67,8 +69,10 @@ class TopicModel {
       sortOrder: _int(json['sort_order']),
       upcomingEvents: _int(json['upcoming_events']),
       clubs: _int(json['clubs']),
-      // People following it (D4, optional): `followers`, or `following`.
-      followers: _int(json['followers']) ?? _int(json['following']),
+      // People following it, and whether the reader is one (D4, batch 22;
+      // optional: `following` is null signed out).
+      followers: _int(json['followers']),
+      following: json['following'] is bool ? json['following'] as bool : null,
       // An interest listed under a topic belongs to it, whether or not it
       // repeats the topic's id as its own `category_id`.
       interests: interests is List
@@ -102,6 +106,7 @@ class TopicModel {
       upcomingEvents: upcomingEvents,
       clubs: clubs,
       followers: followers,
+      following: following,
     );
   }
 

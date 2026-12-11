@@ -57,10 +57,12 @@ class _NoResultsListState extends ConsumerState<NoResultsList> {
     setState(() => _asking = true);
     String text;
     try {
-      final outcome = await ref.read(savedSearchApiProvider).create(widget.filters);
+      final outcome = await ref.read(savedSearchApiProvider).create(widget.filters, where: widget.where);
       text = switch (outcome) {
         SavedSearchOutcome.saved => "Saved. We'll tell you when one is posted.",
         SavedSearchOutcome.comingSoon => 'Coming soon',
+        SavedSearchOutcome.needsTopicOrPlace => 'Pick a topic or a place first, then we can tell you.',
+        SavedSearchOutcome.tooMany => 'You can save up to 10 searches. Delete one first.',
       };
     } catch (_) {
       text = 'Could not save that. Try again.';
@@ -75,15 +77,27 @@ class _NoResultsListState extends ConsumerState<NoResultsList> {
     final f = widget.filters;
     final topic = widget.names.topic(f.topic);
     final all = relaxations(f, topicLabel: topic?.label, region: widget.where.region, today: widget.today);
+    // The server counts most of them with the empty answer (`relax`,
+    // batch 22 D3); the rest (and all of them, from an older server) are
+    // asked one search each.
+    final sent = ref.watch(eventSearchProvider(f).select((s) => s.meta?.relax));
     final relaxes = <NoResultsRelax>[];
     for (final r in all) {
-      final s = ref.watch(eventSearchProvider(r.filters));
-      final known = !s.isLoading && s.error == null;
-      if (known && s.items.isEmpty) continue;
+      final counted = r.drop == null ? null : sent?[r.drop];
+      String? count;
+      if (counted != null) {
+        if (counted.total == 0) continue;
+        count = _eventsWord(counted.total, capped: counted.capped);
+      } else {
+        final s = ref.watch(eventSearchProvider(r.filters));
+        final known = !s.isLoading && s.error == null;
+        if (known && s.items.isEmpty) continue;
+        count = known ? _events(s) : null;
+      }
       relaxes.add(NoResultsRelax(
         key: ValueKey('discover-relax-${r.id}'),
         label: r.label,
-        count: known ? _events(s) : null,
+        count: count,
         onTap: () => widget.onChanged(r.filters),
       ));
     }
@@ -124,7 +138,9 @@ class _NoResultsListState extends ConsumerState<NoResultsList> {
   }
 }
 
-String _events(EventSearchState s) {
-  if (s.capped) return '${formatTotal(s.total, capped: true)} events';
-  return s.total == 1 ? '1 event' : '${formatTotal(s.total)} events';
+String _events(EventSearchState s) => _eventsWord(s.total, capped: s.capped);
+
+String _eventsWord(int total, {bool capped = false}) {
+  if (capped) return '${formatTotal(total, capped: true)} events';
+  return total == 1 ? '1 event' : '${formatTotal(total)} events';
 }

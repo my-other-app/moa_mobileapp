@@ -95,11 +95,17 @@ void main() {
     expect(place.tracking, isFalse);
     expect(
         place.purposes, ['NSPrivacyCollectedDataTypePurposeAppFunctionality']);
-    // No GPS, and no permission asked for one.
+    // X9's "Use my current location" (owner, 11 Dec): while in use only,
+    // never in the background, and the point is rounded on the phone to two
+    // decimals (about a kilometre) before it goes anywhere: coarse, not
+    // precise (device_location.dart).
     expect(collected().keys,
         isNot(contains('NSPrivacyCollectedDataTypePreciseLocation')));
-    expect(plist, isNot(contains('NSLocation')));
-    expect(android, isNot(contains('LOCATION')));
+    expect(RegExp(r'<key>(NSLocation\w*)</key>').allMatches(plist).map((m) => m.group(1)),
+        ['NSLocationWhenInUseUsageDescription']);
+    expect(android, isNot(contains('ACCESS_BACKGROUND_LOCATION')));
+    final source = File('lib/features/discover/data/device_location.dart').readAsStringSync();
+    expect(source, contains('_coarse('));
   });
 
   test('declares product interaction as linked: the server keeps event views',

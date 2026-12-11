@@ -124,26 +124,22 @@ class DiscoverRemoteDataSourceImpl implements DiscoverRemoteDataSource {
           save: page.isFirst,
         ));
     if (filters.moreTopics.isEmpty) return ask(filters);
-    // Several topics go as `topic=a,b` (owner, 11 Dec). A server that takes
-    // one answers 422, or finds nothing for "a,b": then the first topic
-    // alone, and the later pages of that search follow it.
-    if (_oneTopicOnly || _fellBack.contains(filters)) return ask(filters.firstTopicOnly);
+    // Several topics go as `topic=a,b`, ORed (batch 23). A server that
+    // takes one answers 422: then the first topic alone from then on. An
+    // empty answer stands: the topics are ORed, so the first alone could
+    // only find less, and its `relax` counts would be for one topic.
+    if (_oneTopicOnly) return ask(filters.firstTopicOnly);
     try {
-      final r = await ask(filters);
-      if (!page.isFirst || r.page.items.isNotEmpty) return r;
+      return await ask(filters);
     } on DioException catch (e) {
       if (e.response?.statusCode != 422) rethrow;
       _oneTopicOnly = true;
     }
-    _fellBack.add(filters);
     return ask(filters.firstTopicOnly);
   }
 
   /// The server refused `topic=a,b` once (422): one topic from then on.
   bool _oneTopicOnly = false;
-
-  /// Searches whose several topics found nothing, so went on with one.
-  final _fellBack = <EventFilters>{};
 
   @override
   Future<EventResults?> savedEvents(EventFilters filters,

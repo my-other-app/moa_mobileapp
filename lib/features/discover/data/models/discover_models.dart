@@ -311,7 +311,21 @@ EventResults parseEventResults(Object? body) {
     where: parseWhere(o['where']),
     categories: _list(o['categories'], _categoryCount),
     topics: _list(o['topics'], _topicFacet),
+    relax: _relax(o['relax']),
   );
+}
+
+/// `relax: [{drop, total, total_capped}]`; null when not a list.
+Map<String, RelaxCount>? _relax(Object? value) {
+  if (value is! List) return null;
+  final out = <String, RelaxCount>{};
+  for (final item in value) {
+    final o = jsonObject(item);
+    final drop = o == null ? null : _str(o['drop']);
+    if (o == null || drop == null || jsonInt(o['total']) == null) continue;
+    out[drop] = RelaxCount(total: _count(o['total']), capped: jsonBool(o['total_capped']) ?? false);
+  }
+  return out;
 }
 
 ClubResults parseClubResults(Object? body) {

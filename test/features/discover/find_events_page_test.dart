@@ -1,12 +1,16 @@
 import 'package:dio/dio.dart';
 import 'package:finnet/core/design/widgets/moa_app_bar.dart';
 import 'package:finnet/features/discover/data/saved_search_api.dart';
+import 'package:finnet/features/discover/data/device_location.dart';
+import 'package:finnet/features/discover/data/place_counts_api.dart';
+import 'package:finnet/features/discover/presentation/providers/discover_place_provider.dart';
 import 'package:finnet/core/error/either.dart';
 import 'package:finnet/features/auth/presentation/providers/auth_provider.dart';
 import 'package:finnet/features/discover/data/models/discover_models.dart';
 import 'package:finnet/features/discover/data/repositories/discover_repository_impl.dart';
 import 'package:finnet/features/discover/domain/discover_paging.dart';
 import 'package:finnet/features/discover/domain/entities/discover_results.dart';
+import 'package:finnet/features/discover/domain/entities/discover_where.dart';
 import 'package:finnet/features/discover/domain/event_filters.dart';
 import 'package:finnet/features/discover/presentation/discover_routes.dart';
 import 'package:finnet/features/topics/presentation/providers/topics_provider.dart';
@@ -33,6 +37,8 @@ Future<_Harness> _pump(
   FakeDiscoverRepository? repo,
   bool signedIn = false,
   SavedSearchApi? savedSearches,
+  PlaceCounts placeCounts = const PlaceCounts(),
+  DeviceLocation? device,
 }) async {
   tallScreen(tester);
   final r = repo ?? FakeDiscoverRepository();
@@ -62,6 +68,8 @@ Future<_Harness> _pump(
       isAuthenticatedProvider.overrideWithValue(signedIn),
       topicDirectoryProvider.overrideWith((ref) => Stream.value(catalogue)),
       if (savedSearches != null) savedSearchApiProvider.overrideWithValue(savedSearches),
+      placeCountsProvider.overrideWith((ref) async => placeCounts),
+      deviceLocationProvider.overrideWithValue(device ?? _FakeDevice(null)),
     ],
     child: MaterialApp.router(routerConfig: router),
   ));
@@ -75,9 +83,21 @@ class _FakeSavedSearches extends SavedSearchApi {
   final asked = <EventFilters>[];
 
   @override
-  Future<SavedSearchOutcome> create(EventFilters filters) async {
+  Future<SavedSearchOutcome> create(EventFilters filters, {DiscoverWhere? where}) async {
     asked.add(filters);
     return outcome;
+  }
+}
+
+class _FakeDevice implements DeviceLocation {
+  _FakeDevice(this.point);
+  DiscoverPoint? point;
+  int asked = 0;
+
+  @override
+  Future<DiscoverPoint?> current() async {
+    asked++;
+    return point;
   }
 }
 
@@ -343,6 +363,39 @@ void main() {
     expect(find.text('Coming soon'), findsOneWidget);
   });
 
+  testWidgets('nothing matches: the server\'s relax counts are used, not one search each (D3)',
+      (tester) async {
+    final repo = FakeDiscoverRepository()
+      ..onEvents = (f, __) => Either.right(parseEventResults({
+            ...eventsPage(const []),
+            if (f.price != null)
+              'relax': [
+                {'drop': 'q', 'total': 9, 'total_capped': false},
+                {'drop': 'price', 'total': 4, 'total_capped': false},
+              ],
+          }));
+    await _pump(tester, repo: repo, location: '/discover/events?q=zzz&price=free');
+
+    expect(find.descendant(of: find.byKey(const ValueKey('discover-relax-price')), matching: find.text('4 events')),
+        findsOneWidget);
+    // Only the search itself and the close matches (the words alone) were asked.
+    expect(repo.eventCalls.where((c) => c.$1.price == null && c.$1.q.isEmpty), isEmpty);
+  });
+
+  test('a saved search: topics, filters and the place when near; none without a topic or place', () {
+    const where = DiscoverWhere(city: 'Kochi', region: 'Kerala', lat: 9.98, lng: 76.3, source: WhereSource.picked);
+    expect(SavedSearchApi.body(const EventFilters(q: 'ai'), where: where), isNull);
+    expect(
+        SavedSearchApi.body(
+            const EventFilters(q: 'ai', topic: 'development', moreTopics: ['design'], price: EventPrice.free),
+            where: where),
+        {'q': 'ai', 'topics': ['development', 'design'], 'price': 'free'});
+    expect(
+        SavedSearchApi.body(const EventFilters(place: DiscoverPlace.near, radiusKm: 5, when: EventWhen.today),
+            where: where),
+        {'when': 'today', 'lat': 9.98, 'lng': 76.3, 'radius_km': 5, 'place': 'Kochi'});
+  });
+
   testWidgets('typing (X2): suggestions, top events and clubs; the words search; Cancel puts back',
       (tester) async {
     final h = await _pump(tester, location: '/discover/events?q=design');
@@ -396,6 +449,49 @@ void main() {
     await settle(tester);
     expect(_last(h.repo).format, EventFormat.online);
     expect(_last(h.repo).place, DiscoverPlace.everywhere);
+  });
+
+  testWidgets('the place sheet (X9): each city and online with its count (D2)', (tester) async {
+    await _pump(tester,
+        location: '/discover/events?near=1',
+        placeCounts: const PlaceCounts(cities: {
+          'kochi': (upcoming: 57, capped: false),
+          'kozhikode': (upcoming: 1000, capped: true),
+        }, online: (upcoming: 31, capped: false)));
+    await tester.tap(find.byKey(const ValueKey('discover-where')));
+    await settle(tester);
+    Finder detail(String id, String text) =>
+        find.descendant(of: find.byKey(ValueKey('discover-where-$id')), matching: find.text(text));
+    expect(detail('city-kochi', '57 events'), findsOneWidget);
+    expect(detail('city-kozhikode', '1,000+ events'), findsOneWidget);
+    expect(detail('online', '31 events'), findsOneWidget);
+    // Not counted: what the row is.
+    expect(detail('city-thrissur', 'Kerala'), findsOneWidget);
+  });
+
+  testWidgets('the place sheet (X9): my current location asks the phone on the tap; '
+      'refused, the connection guesses again', (tester) async {
+    final phone = _FakeDevice((lat: 9.99, lng: 76.31));
+    final h = await _pump(tester, location: '/discover/events?near=1', device: phone);
+    expect(phone.asked, 0);
+    await tester.tap(find.byKey(const ValueKey('discover-where')));
+    await settle(tester);
+    expect(phone.asked, 0);
+    await tester.tap(find.byKey(const ValueKey('discover-where-current')));
+    await settle(tester);
+    expect(phone.asked, 1);
+    expect(_last(h.repo).place, DiscoverPlace.near);
+    final container = ProviderScope.containerOf(tester.element(find.byType(MaterialApp)));
+    final kept = container.read(discoverPlaceProvider).place!;
+    expect((kept.city, kept.source, kept.lat), ('Kochi', WhereSource.browser, 9.99));
+
+    phone.point = null;
+    await tester.tap(find.byKey(const ValueKey('discover-where')));
+    await settle(tester);
+    await tester.tap(find.byKey(const ValueKey('discover-where-current')));
+    await settle(tester);
+    expect(phone.asked, 2);
+    expect(container.read(discoverPlaceProvider).place?.source, WhereSource.ip);
   });
 
   testWidgets('offline with nothing saved: an error and a retry',

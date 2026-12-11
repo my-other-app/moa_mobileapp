@@ -3,13 +3,18 @@ import 'package:finnet/features/discover/domain/event_filters.dart';
 
 /// One way to widen a search that found nothing (Figma X5's relax rows).
 class FilterRelax {
-  const FilterRelax(this.id, this.label, this.filters);
+  const FilterRelax(this.id, this.label, this.filters, {this.drop});
 
   /// Stable name for keys and tests: price, when, dates, format, category,
   /// interest, topic, place.
   final String id;
   final String label;
   final EventFilters filters;
+
+  /// The server's name for the same widening in `relax[]` (batch 22 D3),
+  /// when it counts exactly this; null when it does not (a "when" widened
+  /// to the month, an interest widened to its topic: those are asked).
+  final String? drop;
 }
 
 /// The ways to widen [f], in Figma's order (price, date, ...; the place
@@ -26,21 +31,24 @@ List<FilterRelax> relaxations(
   final month = (today ?? istDay()).substring(0, 7);
   final r = region?.trim() ?? '';
   return [
-    if (f.price != null) FilterRelax('price', 'Any price', f.without(EventFilterKey.price)),
+    if (f.price != null) FilterRelax('price', 'Any price', f.without(EventFilterKey.price), drop: 'price'),
     if (f.when != null)
       f.when == EventWhen.thisMonth
-          ? FilterRelax('when', 'Any date', f.without(EventFilterKey.when))
+          ? FilterRelax('when', 'Any date', f.without(EventFilterKey.when), drop: 'when')
           : FilterRelax('when', 'Any date in ${monthWord(month)}', f.withWhen(EventWhen.thisMonth)),
-    if (f.days != null) FilterRelax('dates', 'Any date', f.without(EventFilterKey.dates)),
-    if (f.format != null) FilterRelax('format', 'In person or online', f.without(EventFilterKey.format)),
-    if (f.category != null) FilterRelax('category', 'Any type', f.without(EventFilterKey.category)),
+    if (f.days != null) FilterRelax('dates', 'Any date', f.without(EventFilterKey.dates), drop: 'when'),
+    if (f.format != null)
+      FilterRelax('format', 'In person or online', f.without(EventFilterKey.format), drop: 'type'),
+    if (f.category != null)
+      FilterRelax('category', 'Any type', f.without(EventFilterKey.category), drop: 'category'),
     if (f.interest != null)
       FilterRelax('interest', topicLabel == null ? 'Any interest' : 'All $topicLabel',
           f.without(EventFilterKey.interest))
     else if (f.topic != null)
-      FilterRelax('topic', 'Any topic', f.without(EventFilterKey.topic)),
+      FilterRelax('topic', 'Any topic', f.without(EventFilterKey.topic), drop: 'topic'),
     if (f.isNear)
-      FilterRelax('place', r.isEmpty ? 'Everywhere' : 'All of $r', f.withPlace(DiscoverPlace.everywhere)),
+      FilterRelax('place', r.isEmpty ? 'Everywhere' : 'All of $r', f.withPlace(DiscoverPlace.everywhere),
+          drop: 'radius'),
   ];
 }
 

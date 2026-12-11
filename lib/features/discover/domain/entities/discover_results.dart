@@ -52,6 +52,18 @@ class InterestCount extends Equatable {
   List<Object?> get props => [id, name, clubs];
 }
 
+/// How many events a search that found nothing would find with one filter
+/// taken off (`relax[]` on `/discover/events`, batch 22 D3).
+class RelaxCount extends Equatable {
+  const RelaxCount({required this.total, this.capped = false});
+
+  final int total;
+  final bool capped;
+
+  @override
+  List<Object?> get props => [total, capped];
+}
+
 /// A page of `/discover/events`, with where the server placed the caller
 /// and the facets beside the list.
 class EventResults extends Equatable {
@@ -60,6 +72,7 @@ class EventResults extends Equatable {
     this.where = DiscoverWhere.unknown,
     this.categories = const [],
     this.topics = const [],
+    this.relax,
   });
 
   final DiscoverPage<DiscoverEvent> page;
@@ -67,15 +80,21 @@ class EventResults extends Equatable {
   final List<CategoryCount> categories;
   final List<TopicFacet> topics;
 
+  /// On a first page that found nothing: the count with each filter that
+  /// is on taken off, by the server's name for it (`q`, `when`,
+  /// `category`, `topic` (topic and interest), `type`, `price`, `radius`).
+  /// Null when not sent (an older server, or results were found).
+  final Map<String, RelaxCount>? relax;
+
   /// The page as asked about [place]'s point: under its name. Without one,
   /// as the server placed the caller.
   EventResults about(DiscoverWhere? place) => place == null
       ? this
       : EventResults(
-          page: page, where: place, categories: categories, topics: topics);
+          page: page, where: place, categories: categories, topics: topics, relax: relax);
 
   @override
-  List<Object?> get props => [page, where, categories, topics];
+  List<Object?> get props => [page, where, categories, topics, relax];
 }
 
 /// A page of `/discover/clubs`.

@@ -97,6 +97,9 @@ dependencies:
   # redraw them. Pinned: its native APIs (HomeWidgetProvider,
   # HomeWidgetScheduler) are used from Kotlin.
   home_widget: 0.10.0
+  # Explore's "Use my current location" (X9): while-in-use only, asked when
+  # that row is tapped (owner, 11 Dec).
+  geolocator: ^14.0.2
 
 dev_dependencies:
   flutter_test:

@@ -165,8 +165,8 @@ class _DiscoverFeedPageState extends ConsumerState<DiscoverFeedPage> with Automa
             : EventFilters.none));
       case CityPick(:final city):
         places.pick(city);
-      case GuessAgainPick():
-        places.guessAgain();
+      case CurrentLocationPick():
+        await useMyLocation(ref);
       case OnlinePick():
         context.push(findEventsLocation(const EventFilters(format: EventFormat.online)));
     }

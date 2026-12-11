@@ -15,6 +15,8 @@ import 'package:finnet/features/discover/domain/entities/discover_results.dart';
 import 'package:finnet/features/discover/domain/entities/discover_where.dart';
 import 'package:finnet/features/discover/domain/event_filters.dart';
 import 'package:finnet/features/discover/presentation/providers/discover_place_provider.dart';
+import 'package:finnet/features/discover/data/device_location.dart';
+import 'package:finnet/features/discover/data/place_counts_api.dart';
 import 'package:finnet/features/discover/presentation/providers/discover_providers.dart';
 import 'package:finnet/features/discover/presentation/redesign/filter_sheet_view.dart';
 import 'package:finnet/features/discover/presentation/widgets/discover_format.dart';
@@ -92,8 +94,8 @@ class WherePill extends ConsumerWidget {
       case CityPick(:final city):
         places.pick(city);
         onChanged(DiscoverPlace.near);
-      case GuessAgainPick():
-        places.guessAgain();
+      case CurrentLocationPick():
+        await useMyLocation(ref);
         onChanged(DiscoverPlace.near);
     }
   }
@@ -171,9 +173,22 @@ class CityPick extends WherePick {
   final DiscoverCity city;
 }
 
-/// Forget the place, for the connection to guess again.
-class GuessAgainPick extends WherePick {
-  const GuessAgainPick();
+/// "Use my current location": the phone's place ([useMyLocation]).
+class CurrentLocationPick extends WherePick {
+  const CurrentLocationPick();
+}
+
+/// X9's "Use my current location": asks for the phone's place (while in
+/// use; the permission prompt comes now, on this tap, and only once). Off
+/// or refused: the connection guesses again, as before (owner, 11 Dec).
+Future<void> useMyLocation(WidgetRef ref) async {
+  final point = await ref.read(deviceLocationProvider).current();
+  final places = ref.read(discoverPlaceProvider.notifier);
+  if (point != null) {
+    places.here(point);
+  } else {
+    places.guessAgain();
+  }
 }
 
 /// Online events only (X9's "Online only"): the list's format, everywhere.
@@ -226,15 +241,19 @@ typedef WhereChoice = ({String id, MoaIcons icon, String title, String detail, W
 /// X9's rows, in order: the person's college (when its city is known), the
 /// place the app keeps when it is not one of the cities, three cities (the
 /// place's own, then the region's), everywhere in the region, online only
-/// ([offerOnline]), then the other cities. Per-place counts wait on the backend (D2): the details say
-/// what a row is instead.
-List<WhereChoice> whereChoices(DiscoverWhere where, {Organization? college, bool offerOnline = false}) {
+/// ([offerOnline]), then the other cities. With [counts] (D2) a city's
+/// detail is its upcoming events ("57 events"); without, what the row is.
+List<WhereChoice> whereChoices(DiscoverWhere where,
+    {Organization? college, bool offerOnline = false, PlaceCounts counts = const PlaceCounts()}) {
+  String? events(PlaceCount? c) => c == null
+      ? null
+      : '${formatTotal(c.upcoming, capped: c.capped)} ${c.upcoming == 1 && !c.capped ? 'event' : 'events'}';
   final region = (where.region?.trim().isNotEmpty ?? false) ? where.region!.trim() : 'Kerala';
   final home = collegeCity(college);
   final city = where.city?.trim() ?? '';
   final known = discoverCities.any((c) => c.name.toLowerCase() == city.toLowerCase());
   WhereChoice cityRow(DiscoverCity c) =>
-      (id: 'city-${c.slug}', icon: MoaIcons.mapPin, title: c.name, detail: c.state, pick: CityPick(c));
+      (id: 'city-${c.slug}', icon: MoaIcons.mapPin, title: c.name, detail: events(counts.cities[c.slug]) ?? c.state, pick: CityPick(c));
   // The place's own city first, then the region's, then the rest; three
   // before "Everywhere" as Figma shows, the others after it.
   final cities = [
@@ -251,7 +270,7 @@ List<WhereChoice> whereChoices(DiscoverWhere where, {Organization? college, bool
         id: 'college',
         icon: MoaIcons.graduationCap,
         title: 'Near ${collegeShortName(college!.name)} · ${home.name}',
-        detail: 'Your college',
+        detail: switch (events(counts.cities[home.slug])) { final n? => 'Your college · $n', _ => 'Your college' },
         pick: CityPick(home),
       ),
     if (where.isPlaced && city.isNotEmpty && !known)
@@ -265,7 +284,13 @@ List<WhereChoice> whereChoices(DiscoverWhere where, {Organization? college, bool
       pick: const PlacePick(DiscoverPlace.everywhere),
     ),
     if (offerOnline)
-      (id: 'online', icon: MoaIcons.video, title: 'Online only', detail: 'Join from anywhere', pick: const OnlinePick()),
+      (
+        id: 'online',
+        icon: MoaIcons.video,
+        title: 'Online only',
+        detail: events(counts.online) ?? 'Join from anywhere',
+        pick: const OnlinePick(),
+      ),
     for (final c in cities.skip(3)) cityRow(c),
   ];
 }
@@ -282,9 +307,9 @@ String whereChosen(List<WhereChoice> choices, DiscoverWhere where, DiscoverPlace
   return has('near') ? 'near' : '';
 }
 
-/// The place sheet (Figma X9): "Use my current location" asks the
-/// connection to guess again at once (the app does not ask for the phone's
-/// location: owner question); a row is chosen, DONE applies it.
+/// The place sheet (Figma X9): "Use my current location" closes it with
+/// [CurrentLocationPick] (the caller asks for the phone's place); a row is
+/// chosen, DONE applies it.
 Future<WherePick?> showWhereSheet(
   BuildContext context, {
   required DiscoverWhere where,
@@ -307,7 +332,7 @@ Future<WherePick?> showWhereSheet(
   );
 }
 
-class _WhereSheet extends StatefulWidget {
+class _WhereSheet extends ConsumerStatefulWidget {
   const _WhereSheet({
     required this.where,
     required this.place,
@@ -323,21 +348,25 @@ class _WhereSheet extends StatefulWidget {
   final bool online;
 
   @override
-  State<_WhereSheet> createState() => _WhereSheetState();
+  ConsumerState<_WhereSheet> createState() => _WhereSheetState();
 }
 
-class _WhereSheetState extends State<_WhereSheet> {
-  late final List<WhereChoice> _choices =
-      whereChoices(widget.where, college: widget.college, offerOnline: widget.offerOnline);
+class _WhereSheetState extends ConsumerState<_WhereSheet> {
+  List<WhereChoice> _choicesWith(PlaceCounts counts) =>
+      whereChoices(widget.where, college: widget.college, offerOnline: widget.offerOnline, counts: counts);
+  late List<WhereChoice> _choices = _choicesWith(const PlaceCounts());
   late final String _initial = whereChosen(_choices, widget.where, widget.place, online: widget.online);
   late String _chosen = _initial;
 
   @override
   Widget build(BuildContext context) {
+    // The counts come in after the sheet opens; the rows stay the same.
+    final counts = ref.watch(placeCountsProvider).valueOrNull;
+    if (counts != null) _choices = _choicesWith(counts);
     return MoaThemeScope(
       child: LocationSheetView(
         onClose: () => Navigator.of(context).pop(),
-        onCurrent: () => Navigator.of(context).pop(const GuessAgainPick()),
+        onCurrent: () => Navigator.of(context).pop(const CurrentLocationPick()),
         options: [
           for (final c in _choices)
             (

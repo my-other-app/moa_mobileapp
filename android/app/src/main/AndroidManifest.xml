@@ -10,6 +10,12 @@
        a few minutes late is fine. -->
   <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
 
+  <!-- Explore's place sheet: "Use my current location" asks for the phone's
+       place while the app is open, only when that row is tapped (owner,
+       11 Dec). Never in the background: no background-location permission. -->
+  <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
+  <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
+
   <!-- open_filex declares these for opening files in shared storage. The app
        only opens the ticket PDF it saved in its own documents directory,
        which needs none of them, and Google Play rejects READ_MEDIA_IMAGES /

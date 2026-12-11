@@ -39,6 +39,10 @@ class Topic extends Equatable {
   /// does not count them yet (D4).
   final int? followers;
 
+  /// The reader picked one of its interests (D4); null signed out or from
+  /// a server that does not say.
+  final bool? following;
+
   const Topic({
     required this.id,
     required this.slug,
@@ -52,6 +56,7 @@ class Topic extends Equatable {
     this.upcomingEvents,
     this.clubs,
     this.followers,
+    this.following,
   });
 
   /// The name to show. The server before topics named its one category
@@ -87,6 +92,7 @@ class Topic extends Equatable {
         upcomingEvents,
         clubs,
         followers,
+        following,
       ];
 }
 

@@ -75,6 +75,9 @@ class DiscoverWhere extends Equatable {
   String get explanation {
     final c = city?.trim() ?? '';
     if (source == WhereSource.picked && c.isNotEmpty) return 'You picked $c.';
+    if (source == WhereSource.browser) {
+      return c.isEmpty ? "From your phone's location." : "From your phone's location, near $c.";
+    }
     if (source == WhereSource.ip && c.isNotEmpty) {
       return 'We guessed $c from your connection.';
     }

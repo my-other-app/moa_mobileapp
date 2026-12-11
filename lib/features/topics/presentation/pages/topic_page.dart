@@ -193,12 +193,15 @@ class _TopicBody extends ConsumerWidget {
         .toList();
     final palette = TopicPalette.of(context, topic);
     final signedIn = ref.watch(isAuthenticatedProvider);
+    final profile = signedIn ? ref.watch(profileProvider).profile : null;
     final mine = <int>{
-      if (signedIn)
-        for (final i in ref.watch(profileProvider).profile?.interests ?? const []) i.id as int,
+      for (final i in profile?.interests ?? const []) i.id as int,
     };
-    final following = topic.interests.isNotEmpty &&
-        topic.interests.every((i) => mine.contains(i.id));
+    // The profile's interests decide; until it has loaded, the server's
+    // word (D4 `following`).
+    final following = signedIn && profile == null && topic.following != null
+        ? topic.following!
+        : topic.interests.isNotEmpty && topic.interests.every((i) => mine.contains(i.id));
     final art = topic.iconType == 'image' ? imageUrlFrom(topic.icon) : null;
 
     // The topic's own numbers describe the whole topic: not shown narrowed.

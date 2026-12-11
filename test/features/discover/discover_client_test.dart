@@ -10,6 +10,7 @@ import 'package:finnet/features/discover/data/datasources/discover_remote_dataso
 import 'package:finnet/features/discover/data/repositories/discover_repository_impl.dart';
 import 'package:finnet/features/discover/domain/discover_paging.dart';
 import 'package:finnet/features/discover/domain/entities/discover_where.dart';
+import 'package:finnet/features/discover/domain/entities/discover_results.dart';
 import 'package:finnet/features/discover/domain/event_filters.dart';
 import 'package:finnet/features/discover/presentation/providers/discover_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -71,15 +72,25 @@ void main() {
   }
 
   group('the calls', () {
-    test('several topics: topic=a,b; nothing found or a 422 asks again with the first', () async {
+    test('several topics: topic=a,b, ORed; nothing found stands (with its relax counts)', () async {
       final ds = container.read(discoverRemoteDataSourceProvider);
-      const f = EventFilters(topic: 'development', moreTopics: ['design']);
-      api.on('GET', '/discover/events', eventsPage(const []));
-      api.on('GET', '/discover/events', eventsPage([eventCard(1)]));
+      const f = EventFilters(topic: 'development', moreTopics: ['design'], price: EventPrice.free);
+      api.on('GET', '/discover/events', {
+        ...eventsPage(const []),
+        'relax': [
+          {'drop': 'topic', 'total': 3, 'total_capped': false},
+          {'drop': 'price', 'total': 1001, 'total_capped': true},
+          {'drop': 7},
+        ],
+      });
       final r = await ds.events(f, const PageRequest.first());
       final topics = [for (final q in api.sent('GET', '/discover/events')) q.queryParameters['topic']];
-      expect(topics, ['development,design', 'development']);
-      expect(r.page.items.single.id, 1);
+      expect(topics, ['development,design']);
+      expect(r.page.items, isEmpty);
+      expect(r.relax, {
+        'topic': const RelaxCount(total: 3),
+        'price': const RelaxCount(total: 1001, capped: true),
+      });
     });
 
     test('several topics refused (422): the first, and one topic from then on', () async {

@@ -325,8 +325,8 @@ class _WherePill extends ConsumerWidget {
                 // The page is read again, about the new place.
                 case CityPick(:final city):
                   places.pick(city);
-                case GuessAgainPick():
-                  places.guessAgain();
+                case CurrentLocationPick():
+                  await useMyLocation(ref);
                 case OnlinePick():
                   break; // Not offered here.
               }
