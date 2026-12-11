@@ -64,6 +64,7 @@ Future<List<String>> _pump(WidgetTester tester, List<Certificate> items) async {
   final router = GoRouter(routes: [
     GoRoute(path: '/', builder: (_, __) => const page.CertificatePage()),
     GoRoute(path: '/explore', builder: (_, s) => stub(s)),
+    GoRoute(path: '/verify/certificates', builder: (_, s) => stub(s)),
     GoRoute(path: '/profile/certificates/:id', builder: (_, s) => stub(s)),
   ]);
   await tester.pumpWidget(ProviderScope(
@@ -168,5 +169,12 @@ void main() {
       'certUrl': 'https://myotherapp.in/certificates/abc',
       'certId': 'MOA-CRT-8K21-0912',
     });
+  });
+
+  testWidgets('Verify a certificate sits in the bar (moved from Profile)', (tester) async {
+    final went = await _pump(tester, items);
+    await tester.tap(find.byKey(CertificatesView.verifyKey));
+    await tester.pumpAndSettle();
+    expect(went, ['/verify/certificates']);
   });
 }

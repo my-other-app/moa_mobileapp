@@ -146,11 +146,10 @@ class CertificatesView extends StatelessWidget {
         MoaAppBar(
           title: 'Certificates',
           onBack: onBack,
-          actions: [
-            if (onVerify != null)
-              MoaAppBarIcon(
-                  key: verifyKey, icon: MoaIcons.shieldCheck, label: 'Verify a certificate', onTap: onVerify),
-          ],
+          action: onVerify == null ? null : MoaIcons.shieldCheck,
+          onAction: onVerify,
+          actionLabel: 'Verify a certificate',
+          actionKey: verifyKey,
         ),
         Expanded(
           child: Stack(children: [
