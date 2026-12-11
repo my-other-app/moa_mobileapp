@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:finnet/core/api/api_helper.dart';
+import 'package:finnet/features/speakers/presentation/widgets/followed_speakers_entry.dart';
 import 'package:finnet/core/network/network_status.dart';
 import 'package:finnet/features/auth/presentation/providers/auth_provider.dart';
 import 'package:finnet/features/auth/presentation/sign_in_gate.dart';
@@ -229,6 +230,9 @@ class _ClubsPageState extends ConsumerState<ClubsPage>
                   const _FollowingPostsCard(),
                   const SizedBox(height: 20),
                 ],
+                // The speakers they follow (moved here from Profile).
+                const FollowedSpeakersEntry(),
+                const SizedBox(height: 8),
                 // The followed clubs, with a way to more.
                 SectionHeader(
                   title: 'Clubs you follow',

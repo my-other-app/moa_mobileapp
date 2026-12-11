@@ -179,7 +179,7 @@ void main() {
     });
   });
 
-  testWidgets('the Profile menu has My Badges again, and it opens the page',
+  testWidgets('the Profile menu has My badges, and it opens the page',
       (tester) async {
     tester.view
       ..physicalSize = const Size(1170, 2532)
@@ -201,7 +201,7 @@ void main() {
     ));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('My Badges'));
+    await tester.tap(find.text('My badges'));
     await tester.pumpAndSettle();
 
     expect(find.text('BADGES'), findsOneWidget);

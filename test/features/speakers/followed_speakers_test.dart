@@ -1,11 +1,11 @@
 import 'package:finnet/features/auth/presentation/providers/auth_provider.dart';
 import 'package:finnet/features/profile/data/repositories/profile_repository_impl.dart';
-import 'package:finnet/features/profile/presentation/pages/profile_page.dart';
 import 'package:finnet/features/speakers/data/speakers_api.dart';
 import 'package:finnet/features/speakers/domain/speaker.dart';
 import 'package:finnet/features/speakers/presentation/pages/followed_speakers_page.dart';
 import 'package:finnet/features/speakers/presentation/pages/speaker_page.dart';
 import 'package:finnet/features/speakers/presentation/speakers_routes.dart';
+import 'package:finnet/features/speakers/presentation/widgets/followed_speakers_entry.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -58,7 +58,7 @@ void main() {
     });
   });
 
-  group('Profile > Speakers I Follow', () {
+  group('Community > Speakers you follow', () {
     late RouteAdapter api;
     setUp(() => api = useFakeApi());
 
@@ -71,7 +71,7 @@ void main() {
       addTearDown(tester.view.reset);
       final went = <String>[];
       final router = GoRouter(initialLocation: at, routes: [
-        GoRoute(path: '/profile', builder: (_, __) => const ProfilePage()),
+        GoRoute(path: '/profile', builder: (_, __) => const Scaffold(body: FollowedSpeakersEntry())),
         GoRoute(
           path: followedSpeakersLocation,
           builder: (_, __) => const FollowedSpeakersPage(),
@@ -101,7 +101,7 @@ void main() {
       api.on('GET', '/speakers/following', _following);
       final went = await pump(tester);
 
-      await tester.tap(find.byKey(ProfilePage.followedSpeakersKey));
+      await tester.tap(find.byKey(FollowedSpeakersEntry.rowKey));
       await tester.pumpAndSettle();
 
       expect(find.text('SPEAKERS I FOLLOW'), findsOneWidget);
@@ -176,8 +176,7 @@ void main() {
       await pump(tester);
 
       expect(api.sent('GET', '/speakers/following'), hasLength(1));
-      expect(find.byKey(ProfilePage.followedSpeakersKey), findsNothing);
-      expect(find.text('My Badges'), findsOneWidget);
+      expect(find.byKey(FollowedSpeakersEntry.rowKey), findsNothing);
     });
 
     testWidgets('a failed load keeps the row, and the list offers a retry',
@@ -187,9 +186,9 @@ void main() {
         ..on('GET', '/speakers/following', {'message': 'Down'}, status: 500)
         ..on('GET', '/speakers/following', _following);
       await pump(tester);
-      expect(find.byKey(ProfilePage.followedSpeakersKey), findsOneWidget);
+      expect(find.byKey(FollowedSpeakersEntry.rowKey), findsOneWidget);
 
-      await tester.tap(find.byKey(ProfilePage.followedSpeakersKey));
+      await tester.tap(find.byKey(FollowedSpeakersEntry.rowKey));
       await tester.pumpAndSettle();
       expect(find.text('Ananya Iyer'), findsNothing);
 

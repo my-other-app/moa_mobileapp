@@ -25,9 +25,14 @@ TextSpan moaSpacedSpan(String text, TextStyle style) {
 }
 
 class MoaTag extends StatelessWidget {
-  const MoaTag(this.label, {super.key, this.large = false});
+  const MoaTag(this.label, {super.key, this.large = false, this.emoji});
 
   final String label;
+
+  /// Drawn before [label] in a box one font size wide (Figma's emoji
+  /// advance), so the tag is as wide on every phone whatever its emoji font
+  /// draws (flutter_test has none).
+  final String? emoji;
 
   /// 13/140 in a 26 tall box (E14's topics) instead of 12/130 in 24.
   final bool large;
@@ -42,19 +47,35 @@ class MoaTag extends StatelessWidget {
         color: c.ink).opsz;
     // The tags hug their text and sit in a row: Figma rounds each width up to
     // a whole px (with DM Sans at opsz = size the widths match Figma's).
+    final lead = emoji == null || emoji!.isEmpty ? null : style.fontSize!;
+    final text = lead == null ? label : ' $label';
     final painter = TextPainter(
-      text: TextSpan(text: label, style: style),
+      text: TextSpan(text: text, style: style),
       textDirection: Directionality.of(context),
       textScaler: MediaQuery.textScalerOf(context),
       maxLines: 1,
     )..layout();
-    final width = painter.width.ceilToDouble();
+    final width = (painter.width + (lead ?? 0)).ceilToDouble();
     painter.dispose();
+    final words = Text(text, maxLines: 1, softWrap: false, style: style);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: MoaSpace.s8, vertical: MoaSpace.s4),
       decoration: BoxDecoration(color: c.subtle, borderRadius: BorderRadius.circular(4)),
       child: SizedBox(
-          width: width, height: large ? 18 : 16, child: Text(label, maxLines: 1, softWrap: false, style: style)),
+          width: width,
+          height: large ? 18 : 16,
+          child: lead == null
+              ? words
+              : Row(children: [
+                  SizedBox(
+                    width: lead,
+                    child: OverflowBox(
+                      maxWidth: double.infinity,
+                      child: Text(emoji!, maxLines: 1, softWrap: false, style: style),
+                    ),
+                  ),
+                  Expanded(child: words),
+                ])),
     );
   }
 }

@@ -132,3 +132,6 @@ screen-X2-typeahead-dark.png 0,0,393,54 16,364,104,452 16,514,104,602 0,818,393,
 
 screen-X9-location-light.png 0,0,393,184 0,818,393,852
 screen-X9-location-dark.png 0,0,393,184 0,818,393,852
+# P1: status bar, avatar art (data), the three tile emoji and the five interest emoji (system-drawn; approved, drawn in a 13 px box).
+screen-P1-profile-light.png 0,0,393,54 16,73,92,149 33,257,57,285 156,257,180,285 280,257,304,285 23,171,38,191 106,171,121,191 199,171,214,191 273,171,288,191 23,203,38,223
+screen-P1-profile-dark.png 0,0,393,54 16,73,92,149 33,257,57,285 156,257,180,285 280,257,304,285 23,171,38,191 106,171,121,191 199,171,214,191 273,171,288,191 23,203,38,223

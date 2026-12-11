@@ -198,7 +198,7 @@ void main() {
       await settle(tester);
 
       expect(find.text('Settings'), findsOneWidget);
-      expect(find.text('Log Out'), findsOneWidget);
+      expect(find.text('Log out'), findsOneWidget);
       expect(find.textContaining("You're offline"), findsOneWidget);
       expect(find.text('No Internet Connection'), findsNothing,
           reason: 'not a full-page error');

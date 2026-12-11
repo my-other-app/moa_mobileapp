@@ -146,6 +146,7 @@ class _CertificatePageState extends ConsumerState<CertificatePage> {
             onSort: _sort,
             content: content,
             below: below,
+            onVerify: () => context.push('/verify/certificates'),
           ),
         ),
       ),

@@ -95,10 +95,16 @@ class CertificatesView extends StatelessWidget {
     this.physics,
     this.rowGap = 10,
     this.below,
+    this.onVerify,
   });
 
   static const tabs = ['PINNED', 'ALL CERTIFICATES'];
   static const sortKey = ValueKey('certificates-sort');
+  static const verifyKey = ValueKey('certificates-verify');
+
+  /// "Verify a certificate" in the bar (moved here from Profile; not in
+  /// Figma's T8, which draws no right slot: approved).
+  final VoidCallback? onVerify;
 
   final int tab;
   final ValueChanged<int> onTab;
@@ -137,7 +143,15 @@ class CertificatesView extends StatelessWidget {
     return ColoredBox(
       color: c.bg,
       child: Column(children: [
-        MoaAppBar(title: 'Certificates', onBack: onBack),
+        MoaAppBar(
+          title: 'Certificates',
+          onBack: onBack,
+          actions: [
+            if (onVerify != null)
+              MoaAppBarIcon(
+                  key: verifyKey, icon: MoaIcons.shieldCheck, label: 'Verify a certificate', onTap: onVerify),
+          ],
+        ),
         Expanded(
           child: Stack(children: [
             ListView(

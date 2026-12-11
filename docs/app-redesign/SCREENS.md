@@ -7,7 +7,7 @@ Columns follow MASTER_PLAN.md's definition of done: **built** in the new design 
 
 Mark: ✓ done · ~ partly · blank = not yet. Frame IDs are the Figma node IDs (light / dark).
 
-Progress: 96 / 236 rows done in code (X1–X9 (all of explore), X6, X7, X8, H0–H7, H1A, E1–E5, E5A, E7–E9, E11 light + dark, E6 as Razorpay's screen + our confirming page, Q13, E10, E12–E18, E1A, T1–T4, T6, T7). Means re-measured 14 Dec with DM Sans at opsz = size.
+Progress: 98 / 236 rows done in code (P1, X1–X9 (all of explore), X6, X7, X8, H0–H7, H1A, E1–E5, E5A, E7–E9, E11 light + dark, E6 as Razorpay's screen + our confirming page, Q13, E10, E12–E18, E1A, T1–T4, T6, T7). Means re-measured 14 Dec with DM Sans at opsz = size.
 
 Masks (approved differences, `test/figma_refs/masks.txt`): the iOS status bar (system) and pictures (club logos, posters, which are data). The club post's 🔥 has no emoji font in flutter_test (a device draws it).
 H0: topic tiles masked whole (the art fills the tile; topic art is data), club card logos masked; the club cards' topic emoji (🚀 💡 🧑‍💻 🤖) are not masked and count in the mean.
@@ -28,6 +28,7 @@ X4: Explore behind the scrim (another screen), gesture bar.
 X7: status bar, the hero (topic art is data; the glass buttons sit on it), posters, club logos, the 3 emoji (Q6).
 X8: status bar, the two club logos. MoaAppBar `balanced: false` (Figma's bar has no right slot: the title centres after the back button).
 X1: status bar, the five event posters, the six topic tiles whole (the art fills each tile; topic art is data, as H0).
+P1: status bar, the avatar art (data), the three tile emoji and the five interest emoji (approved: emoji drawn in a fixed 13 px box, one font size, as Figma's advance).
 
 
 ## 1 · Onboarding
@@ -235,8 +236,8 @@ X1: status bar, the five event posters, the six topic tiles whole (the art fills
 
 | Frame | Theme | Node | Size | built | working | pixel light | pixel dark | scale | waits on backend | done in code | live |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| P1 · Profile | light | 563:29510 | 393x1075 |  |  |  | n/a |  |  |  |  |
-| P1 · Profile | dark | 563:29680 | 393x1075 |  |  | n/a |  |  |  |  |  |
+| P1 · Profile | light | 563:29510 | 393x1075 | ✓ ProfilePage (head 76 avatar + Bebas name + college · Nth year, interest tags, Events/Certificates/Badges tiles, lime public-profile banner, menu rows, Door mode only with a door today) | ✓ /user/profile/me (year, events_attended), certificates, badges, /events/volunteer/door-today → scanner | ✓ 1.72 | n/a | ✓ door ≤ 20; certificates list cached per session | B23 (year, events_attended, door-today) | ✓ |  |
+| P1 · Profile | dark | 563:29680 | 393x1075 | ✓ | ✓ | n/a | ✓ 1.89 | ✓ | B23 | ✓ |  |
 | P2 · Edit profile | light | 563:29756 | 393x852 |  |  |  | n/a |  |  |  |  |
 | P2 · Edit profile | dark | 563:29919 | 393x852 |  |  | n/a |  |  |  |  |  |
 | P3 · Edit interests | light | 563:29945 | 393x865 |  |  |  | n/a |  |  |  |  |

@@ -541,7 +541,7 @@ void main() {
 
       expect(find.byKey(ProfilePage.pictureKey), findsOneWidget);
       expect(find.text('Change Avatar'), findsNothing, reason: 'the menu');
-      expect(find.text('Edit Profile'), findsOneWidget);
+      expect(find.text('Edit profile'), findsOneWidget);
       await tester.tap(find.byKey(ProfilePage.pictureKey));
       await tester.pumpAndSettle();
 
